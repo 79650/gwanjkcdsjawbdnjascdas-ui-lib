@@ -798,12 +798,22 @@ function Window:_dockTip(text, y)
     self.tip.Visible = true
 end
 -- Tooltip next to the mouse (locked elements show why they are locked).
-function Window:_tip(text)
-    local mouse = Services.UserInputService:GetMouseLocation()
+-- _tip(text, anchor): the tip bubble; with an anchor (a ? mark, an info icon) it sits right next to it - on its right,
+-- level with it (on its left when the right has no room) - otherwise by the pointer.
+function Window:_tip(text, anchor)
     local viewport = Util.viewport()
     self.tipText.Text = tostring(text)
-    self.tip.AnchorPoint = Vector2.new(mouse.X > viewport.X - 220 and 1 or 0, 0)
-    self.tip.Position = UDim2.fromOffset(mouse.X + (mouse.X > viewport.X - 220 and -12 or 14), math.min(mouse.Y + 14, viewport.Y - 30))
+    if anchor and anchor.Parent and anchor.AbsoluteSize.X > 0 then
+        local at, size = Util.screenPos(anchor), anchor.AbsoluteSize
+        local width = Util.textWidth(self.tipText.Text, self.tipText.TextSize, self.tipText.Font) + 16
+        local right = at.X + size.X + 6 + width <= viewport.X
+        self.tip.AnchorPoint = Vector2.new(right and 0 or 1, 0.5)
+        self.tip.Position = UDim2.fromOffset(right and (at.X + size.X + 6) or (at.X - 6), at.Y + size.Y / 2)
+    else
+        local mouse = Services.UserInputService:GetMouseLocation()
+        self.tip.AnchorPoint = Vector2.new(mouse.X > viewport.X - 220 and 1 or 0, 0)
+        self.tip.Position = UDim2.fromOffset(mouse.X + (mouse.X > viewport.X - 220 and -12 or 14), math.min(mouse.Y + 14, viewport.Y - 30))
+    end
     self.tip.Visible = true
     -- touch screens never send MouseLeave: the tip goes away by itself
     local token = {}

@@ -135,8 +135,8 @@ function Base.row(card, cfg, height, opts)
         title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
         local function show()
             Theme.tweenTo(mark, "TextColor3", "heading", 0.1)
-            mark.BackgroundTransparency = 0.6
-            card.window:_tip(cfg.Help)
+            mark.BackgroundTransparency = 0.6 -- (the hovered ? lights up: it is clear which row the tip is about)
+            card.window:_tip(cfg.Help, mark)
         end
         mark.Activated:Connect(show)
         mark.MouseEnter:Connect(show)
@@ -154,7 +154,7 @@ function Base.row(card, cfg, height, opts)
         })
         local glyph = Icons.themed(help, "info", 12, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
         if not glyph then help.Text = "i" help.TextSize = 10 help.Font = Enum.Font.GothamMedium Theme.bind(help, "TextColor3", "muted") end
-        local function show() if glyph then Theme.tweenTo(glyph, "ImageColor3", "heading", 0.1) end card.window:_tip(cfg.Help) end
+        local function show() if glyph then Theme.tweenTo(glyph, "ImageColor3", "heading", 0.1) end card.window:_tip(cfg.Help, help) end
         help.Activated:Connect(show)
         help.MouseEnter:Connect(show)
         help.MouseLeave:Connect(function() if glyph then Theme.tweenTo(glyph, "ImageColor3", "muted", 0.1) end card.window:_hideTip() end)

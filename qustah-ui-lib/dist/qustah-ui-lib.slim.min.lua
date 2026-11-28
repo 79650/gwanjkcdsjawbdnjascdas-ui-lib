@@ -1940,7 +1940,7 @@ title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 local function show()
 Theme.tweenTo(mark,"TextColor3","heading",0.1)
 mark.BackgroundTransparency=0.6
-card.window:_tip(cfg.Help)
+card.window:_tip(cfg.Help,mark)
 end
 mark.Activated:Connect(show)
 mark.MouseEnter:Connect(show)
@@ -1957,7 +1957,7 @@ Size=UDim2.fromOffset(16,16),ZIndex=5,Parent=row,
 })
 local glyph=Icons.themed(help,"info",12,"muted",{Name="Icon",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=5})
 if not glyph then help.Text="i"help.TextSize=10 help.Font=Enum.Font.GothamMedium Theme.bind(help,"TextColor3","muted")end
-local function show()if glyph then Theme.tweenTo(glyph,"ImageColor3","heading",0.1)end card.window:_tip(cfg.Help)end
+local function show()if glyph then Theme.tweenTo(glyph,"ImageColor3","heading",0.1)end card.window:_tip(cfg.Help,help)end
 help.Activated:Connect(show)
 help.MouseEnter:Connect(show)
 help.MouseLeave:Connect(function()if glyph then Theme.tweenTo(glyph,"ImageColor3","muted",0.1)end card.window:_hideTip()end)
@@ -13958,12 +13958,20 @@ self.tip.Position=UDim2.fromOffset(dockX+(DOCK_WIDTH+8)*s,top)
 end
 self.tip.Visible=true
 end
-function Window:_tip(text)
-local mouse=Services.UserInputService:GetMouseLocation()
+function Window:_tip(text,anchor)
 local viewport=Util.viewport()
 self.tipText.Text=tostring(text)
+if anchor and anchor.Parent and anchor.AbsoluteSize.X>0 then
+local at,size=Util.screenPos(anchor),anchor.AbsoluteSize
+local width=Util.textWidth(self.tipText.Text,self.tipText.TextSize,self.tipText.Font)+16
+local right=at.X+size.X+6+width<=viewport.X
+self.tip.AnchorPoint=Vector2.new(right and 0 or 1,0.5)
+self.tip.Position=UDim2.fromOffset(right and(at.X+size.X+6)or(at.X-6),at.Y+size.Y/2)
+else
+local mouse=Services.UserInputService:GetMouseLocation()
 self.tip.AnchorPoint=Vector2.new(mouse.X>viewport.X-220 and 1 or 0,0)
 self.tip.Position=UDim2.fromOffset(mouse.X+(mouse.X>viewport.X-220 and-12 or 14),math.min(mouse.Y+14,viewport.Y-30))
+end
 self.tip.Visible=true
 local token={}
 self._tipToken=token
