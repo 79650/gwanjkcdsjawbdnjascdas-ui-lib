@@ -146,8 +146,9 @@ return function(Window)
     function Window:SetTexture(name)
         local Textures = require("textures")
         name = Textures.styles[name] and name or "None"
-        if not self.pages then return false end
-        local shown = Textures.apply(self.pages, name)
+        -- (in the body, not the pages: the pattern starts right under the header line)
+        if not self.body then return false end
+        local shown = Textures.apply(self.body, name)
         self.texture = shown and name or "None"
         return shown
     end

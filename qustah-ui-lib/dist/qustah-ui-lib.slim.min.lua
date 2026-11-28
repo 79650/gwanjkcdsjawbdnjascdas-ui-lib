@@ -14319,8 +14319,8 @@ end
 function Window:SetTexture(name)
 local Textures=require("textures")
 name=Textures.styles[name]and name or"None"
-if not self.pages then return false end
-local shown=Textures.apply(self.pages,name)
+if not self.body then return false end
+local shown=Textures.apply(self.body,name)
 self.texture=shown and name or"None"
 return shown
 end
