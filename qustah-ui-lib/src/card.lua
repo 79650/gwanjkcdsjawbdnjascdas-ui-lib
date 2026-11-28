@@ -69,7 +69,15 @@ Card.__index = function(_, key)
     if constructor then
         return function(self, cfg)
             if type(cfg) == "string" then cfg = { Title = cfg } end
-            return constructor(self, cfg or {})
+            cfg = cfg or {}
+            -- Descriptions "On hover": the line under the title goes, a small ? after the title shows it on hover
+            if self.window and self.window.descTips and cfg.Desc and not cfg.Help then
+                local copy = {}
+                for key, value in pairs(cfg) do copy[key] = value end
+                copy.Help, copy.Desc, copy.__helpAtTitle = cfg.Desc, nil, true
+                cfg = copy
+            end
+            return constructor(self, cfg)
         end
     end
     return nil

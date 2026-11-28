@@ -78,7 +78,14 @@ local constructor=Card.Elements[key]
 if constructor then
 return function(self,cfg)
 if type(cfg)=="string"then cfg={Title=cfg}end
-return constructor(self,cfg or{})
+cfg=cfg or{}
+if self.window and self.window.descTips and cfg.Desc and not cfg.Help then
+local copy={}
+for key,value in pairs(cfg)do copy[key]=value end
+copy.Help,copy.Desc,copy.__helpAtTitle=cfg.Desc,nil,true
+cfg=copy
+end
+return constructor(self,cfg)
 end
 end
 return nil
@@ -1911,7 +1918,38 @@ title.Size=UDim2.new(1,title.Size.X.Offset-22,0,title.Size.Y.Offset)
 if desc then desc.Position=UDim2.fromOffset(22,desc.Position.Y.Offset)desc.Size=UDim2.new(1,desc.Size.X.Offset-22,0,14)end
 end
 end
-if cfg.Help then
+if cfg.Help and cfg.__helpAtTitle then
+local mark=create("TextButton",{
+Name="Help",Text="?",TextSize=9,Font=Enum.Font.GothamBold,AutoButtonColor=false,BackgroundTransparency=0.82,
+BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(13,13),ZIndex=5,Parent=row,
+})
+Theme.bind(mark,"TextColor3","muted")
+Theme.bind(mark,"BackgroundColor3","muted")
+Util.create("UICorner",{CornerRadius=UDim.new(0.5,0),Parent=mark})
+local centre=title.Position.Y.Offset+title.Size.Y.Offset/2
+title.Size=UDim2.new(1,title.Size.X.Offset-20,0,title.Size.Y.Offset)
+local function place()
+local width=title.TextBounds.X
+if width<=0 then width=Util.textWidth(title.Text,title.TextSize,title.Font)end
+local room=title.AbsoluteSize.X>0 and title.AbsoluteSize.X/((card.window.scale and card.window.scale.Scale)or 1)or width
+mark.Position=UDim2.new(0,title.Position.X.Offset+math.min(width,room)+6,0,centre)
+end
+place()
+title:GetPropertyChangedSignal("TextBounds"):Connect(place)
+title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+local function show()
+Theme.tweenTo(mark,"TextColor3","heading",0.1)
+mark.BackgroundTransparency=0.6
+card.window:_tip(cfg.Help)
+end
+mark.Activated:Connect(show)
+mark.MouseEnter:Connect(show)
+mark.MouseLeave:Connect(function()
+Theme.tweenTo(mark,"TextColor3","muted",0.1)
+mark.BackgroundTransparency=0.82
+card.window:_hideTip()
+end)
+elseif cfg.Help then
 local help=create("TextButton",{
 Name="Help",Text="",AutoButtonColor=false,BackgroundTransparency=1,
 AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-(opts.helpRight or right),0,opts.helpY or height/2),
@@ -10562,6 +10600,14 @@ Callback=function(name)
 if not window:SetTexture(name)then window:Notify({Title="Texture",Content="Needs getcustomasset",Color=RED})end
 end})
 if not Util.canCustomAsset()then textureDropdown:Lock("Needs getcustomasset")end
+styleTab:Segment({Title="Descriptions",Items={"Shown","On hover"},Default=window.descTips and"On hover"or"Shown",
+Callback=function(choice)
+local wanted=choice=="On hover"and"Hover"or"Shown"
+if(window.memory.descriptions or(window.descTips and"Hover"or"Shown"))==wanted then return end
+window.memory.descriptions=wanted
+window:_saveMemory()
+window:Notify({Title="Descriptions",Content="Applies the next time the script runs"})
+end})
 styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
 Callback=function(on)window:SetIconBoxes(on)end})
 look2:Toggle({Title="Gradient border",Desc="Accent fade on the window edge",Flag="__ui_edge_gradient",
@@ -13284,6 +13330,7 @@ if type(saved)=="table"and tonumber(saved.w)and tonumber(saved.h)then
 self.width=math.clamp(tonumber(saved.w),self.minSize.X,self.maxSize.X)
 self.height=math.clamp(tonumber(saved.h),self.minSize.Y,self.maxSize.Y)
 end
+self.descTips=(self.memory.descriptions or cfg.Descriptions)=="Hover"
 self.uiScale=cfg.UIScale==false and 1 or math.clamp(tonumber(self.memory.uiScale or cfg.Scale)or 1,0.6,1.5)
 Glow.start(Lib.maid)
 self:_build()

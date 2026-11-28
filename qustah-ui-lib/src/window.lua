@@ -81,6 +81,8 @@ function Window.new(Lib, cfg)
         self.height = math.clamp(tonumber(saved.h), self.minSize.Y, self.maxSize.Y)
     end
     -- UIScale = false: no UI scale choice (Settings) and always 100 % (the sharpest: whole pixels everywhere)
+    -- Descriptions "On hover" (this PC; Settings › Style): read now, as the rows are built with or without them
+    self.descTips = (self.memory.descriptions or cfg.Descriptions) == "Hover"
     self.uiScale = cfg.UIScale == false and 1 or math.clamp(tonumber(self.memory.uiScale or cfg.Scale) or 1, 0.6, 1.5)
     Glow.start(Lib.maid)
     self:_build()

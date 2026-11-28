@@ -243,6 +243,15 @@ return function(window, cfg)
             if not window:SetTexture(name) then window:Notify({ Title = "Texture", Content = "Needs getcustomasset", Color = RED }) end
         end })
     if not Util.canCustomAsset() then textureDropdown:Lock("Needs getcustomasset") end
+    -- (this PC, not profiles: the rows are built with or without their descriptions, so it applies on the next run)
+    styleTab:Segment({ Title = "Descriptions", Items = { "Shown", "On hover" }, Default = window.descTips and "On hover" or "Shown",
+        Callback = function(choice)
+            local wanted = choice == "On hover" and "Hover" or "Shown"
+            if (window.memory.descriptions or (window.descTips and "Hover" or "Shown")) == wanted then return end
+            window.memory.descriptions = wanted
+            window:_saveMemory()
+            window:Notify({ Title = "Descriptions", Content = "Applies the next time the script runs" })
+        end })
     styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
     look2:Toggle({ Title = "Gradient border", Desc = "Accent fade on the window edge", Flag = "__ui_edge_gradient",

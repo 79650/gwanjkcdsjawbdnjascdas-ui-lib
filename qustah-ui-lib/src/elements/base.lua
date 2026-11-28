@@ -113,8 +113,40 @@ function Base.row(card, cfg, height, opts)
             if desc then desc.Position = UDim2.fromOffset(22, desc.Position.Y.Offset) desc.Size = UDim2.new(1, desc.Size.X.Offset - 22, 0, 14) end
         end
     end
+    -- A description shown on hover (Settings › Style › Descriptions): a small ? right after the title text.
+    if cfg.Help and cfg.__helpAtTitle then
+        local mark = create("TextButton", {
+            Name = "Help", Text = "?", TextSize = 9, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.82,
+            BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(13, 13), ZIndex = 5, Parent = row,
+        })
+        Theme.bind(mark, "TextColor3", "muted")
+        Theme.bind(mark, "BackgroundColor3", "muted")
+        Util.create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = mark })
+        local centre = title.Position.Y.Offset + title.Size.Y.Offset / 2
+        title.Size = UDim2.new(1, title.Size.X.Offset - 20, 0, title.Size.Y.Offset) -- (room for the mark when the title is long)
+        local function place()
+            local width = title.TextBounds.X
+            if width <= 0 then width = Util.textWidth(title.Text, title.TextSize, title.Font) end
+            local room = title.AbsoluteSize.X > 0 and title.AbsoluteSize.X / ((card.window.scale and card.window.scale.Scale) or 1) or width
+            mark.Position = UDim2.new(0, title.Position.X.Offset + math.min(width, room) + 6, 0, centre)
+        end
+        place()
+        title:GetPropertyChangedSignal("TextBounds"):Connect(place)
+        title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+        local function show()
+            Theme.tweenTo(mark, "TextColor3", "heading", 0.1)
+            mark.BackgroundTransparency = 0.6
+            card.window:_tip(cfg.Help)
+        end
+        mark.Activated:Connect(show)
+        mark.MouseEnter:Connect(show)
+        mark.MouseLeave:Connect(function()
+            Theme.tweenTo(mark, "TextColor3", "muted", 0.1)
+            mark.BackgroundTransparency = 0.82
+            card.window:_hideTip()
+        end)
     -- Help = "text": a small (i) icon left of the control; hover (or tap) shows the text next to the pointer.
-    if cfg.Help then
+    elseif cfg.Help then
         local help = create("TextButton", {
             Name = "Help", Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
             AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(opts.helpRight or right), 0, opts.helpY or height / 2),
