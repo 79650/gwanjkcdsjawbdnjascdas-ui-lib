@@ -10378,7 +10378,7 @@ local profiles=tab:Page("Profiles",{Columns=1})
 local simple=cfg.Simple==true
 local keysPage=tab:Page("Keys",{Columns=1})
 local infoPage=tab:Page("Info")
-local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Style"})or nil
+local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Text","Style"})or nil
 local look=appearanceTabs and appearanceTabs.Theme or interface:Card({Title="Theme",Side="Left",Icon="palette"})
 local editor
 local picker
@@ -10423,11 +10423,12 @@ for _,name in ipairs(wanted)do if table.find(fonts,tostring(name))then usable[#u
 local startFont=usable[1]or"Ubuntu"
 local fontOptions={}
 for _,name in ipairs(fonts)do fontOptions[#fontOptions+1]={Title=name,Font=UIFont.family(name)}end
+local textTab=appearanceTabs and appearanceTabs.Text or interface:Card({Title="Text",Side="Left",Icon="type"})
 local styleTab=appearanceTabs and appearanceTabs.Style or interface:Card({Title="Style",Side="Left",Icon="paintbrush"})
 local textSize
 local fontPicked=false
 task.defer(function()fontPicked=true end)
-styleTab:Dropdown({
+textTab:Dropdown({
 Title="Font",Items=fontOptions,Default=startFont,Flag="__ui_font",
 Callback=function(name)
 local changed=name~=UIFont.current
@@ -10439,11 +10440,11 @@ end,
 UIFont.set(startFont)
 if window.cfg.CodeFont then UIFont.setCode(window.cfg.CodeFont)end
 local TEXT_SIZES={Small=0.9,Normal=1,Large=1.1}
-textSize=styleTab:Segment({
+textSize=textTab:Segment({
 Title="Text size",Flag="__ui_textsize",Items={"Small","Normal","Large"},Default=UIFont.DefaultSize[startFont]or"Normal",
 Callback=function(choice)UIFont.setTextScale(TEXT_SIZES[choice]or 1)end,
 })
-if not simple then styleTab:Toggle({
+if not simple then textTab:Toggle({
 Title="Text glow",Desc="Shine on the title and highlights",Flag="__ui_glow",Default=Glow.enabled,
 Callback=function(on)Glow.setEnabled(on)end,
 })end

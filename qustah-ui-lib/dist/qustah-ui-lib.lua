@@ -12827,10 +12827,10 @@ return function(window, cfg)
     local infoPage = tab:Page("Info")
 
     ------------------------------------------------------------ interface
-    -- Theme (the packs as small windows, the accent dots, the theme editor folded) and Style (font, text size, corners,
-    -- cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
-    -- (Simple: Theme and Style are the two tabs of one Appearance card)
-    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Style" }) or nil
+    -- Theme (the packs as small windows, the accent dots, the theme editor folded), Text (font, text size) and Style
+    -- (corners, cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
+    -- (Simple: Theme, Text and Style are the three tabs of one Appearance card)
+    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker
@@ -12882,13 +12882,15 @@ return function(window, cfg)
     -- each name drawn in its own font
     local fontOptions = {}
     for _, name in ipairs(fonts) do fontOptions[#fontOptions + 1] = { Title = name, Font = UIFont.family(name) } end
+    local textTab = appearanceTabs and appearanceTabs.Text or interface:Card({ Title = "Text", Side = "Left", Icon = "type" })
+    -- the look of the menu: corners, cards, texture, icon boxes
     local styleTab = appearanceTabs and appearanceTabs.Style or interface:Card({ Title = "Style", Side = "Left", Icon = "paintbrush" })
     -- picking a font also picks the text size that suits it (UIFont.DefaultSize) - not while a profile loads (its
     -- own text size stays) and not while the page is built
     local textSize
     local fontPicked = false
     task.defer(function() fontPicked = true end)
-    styleTab:Dropdown({
+    textTab:Dropdown({
         Title = "Font", Items = fontOptions, Default = startFont, Flag = "__ui_font",
         Callback = function(name)
             local changed = name ~= UIFont.current
@@ -12902,11 +12904,11 @@ return function(window, cfg)
     if window.cfg.CodeFont then UIFont.setCode(window.cfg.CodeFont) end
     -- text size: every text a bit smaller / larger, the menu itself stays the same size
     local TEXT_SIZES = { Small = 0.9, Normal = 1, Large = 1.1 }
-    textSize = styleTab:Segment({
+    textSize = textTab:Segment({
         Title = "Text size", Flag = "__ui_textsize", Items = { "Small", "Normal", "Large" }, Default = UIFont.DefaultSize[startFont] or "Normal",
         Callback = function(choice) UIFont.setTextScale(TEXT_SIZES[choice] or 1) end,
     })
-    if not simple then styleTab:Toggle({
+    if not simple then textTab:Toggle({
         Title = "Text glow", Desc = "Shine on the title and highlights", Flag = "__ui_glow", Default = Glow.enabled,
         Callback = function(on) Glow.setEnabled(on) end,
     }) end
