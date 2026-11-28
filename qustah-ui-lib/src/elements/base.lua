@@ -304,11 +304,15 @@ function Base.element(card, kind, cfg, row, title, desc)
             cover.MouseEnter:Connect(function() if self._lockReason and self._lockReason ~= "" then window:_tip(self._lockReason) end end)
             cover.MouseLeave:Connect(function() window:_hideTip() end)
             self._lock = cover
-            -- reason pill over the control (rows without a description)
+            -- reason pill over the control (rows without a description): solid, so the control's own text does not show
+            -- through it (the control column is the right 45 % of the row)
             local pill = create("Frame", {
-                Name = "Reason", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
-                Size = UDim2.new(0.7, 0, 0, 16), ZIndex = 21, Visible = false, Parent = cover,
+                Name = "Reason", BackgroundTransparency = 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+                Size = UDim2.new(0.45, 0, 0, 22), ZIndex = 21, Visible = false, Parent = cover,
             })
+            Theme.bind(pill, "BackgroundColor3", "card")
+            corner(pill, 6)
+            Util.padding(pill, 6, 6, 0, 0)
             local icon = Icons.themed(pill, "lock", 11, "warning", { Name = "LockIcon", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), ZIndex = 22 })
             local text = label(pill, "", 9, { Name = "Text", Size = UDim2.new(1, icon and -16 or 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamMedium, ZIndex = 22 })
             Theme.bind(text, "TextColor3", "warning")

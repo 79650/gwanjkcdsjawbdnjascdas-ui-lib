@@ -192,7 +192,7 @@ function Card.new(page, column, cfg, order)
         self._key = tostring(page.tab and page.tab.Title or "") .. "/" .. tostring(page.Name or "") .. "/" .. tostring(cfg.Title)
     end
     self.frame, self.body = frame, frame
-    -- the window's card look (Settings › Window: Cards, Icon boxes) applies now and whenever it changes
+    -- the window's card look (Settings › Style: Cards, Icon boxes) applies now and whenever it changes
     if self.window then
         self.window._cards = self.window._cards or setmetatable({}, { __mode = "k" })
         self.window._cards[self] = true
@@ -2353,11 +2353,15 @@ function Base.element(card, kind, cfg, row, title, desc)
             cover.MouseEnter:Connect(function() if self._lockReason and self._lockReason ~= "" then window:_tip(self._lockReason) end end)
             cover.MouseLeave:Connect(function() window:_hideTip() end)
             self._lock = cover
-            -- reason pill over the control (rows without a description)
+            -- reason pill over the control (rows without a description): solid, so the control's own text does not show
+            -- through it (the control column is the right 45 % of the row)
             local pill = create("Frame", {
-                Name = "Reason", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
-                Size = UDim2.new(0.7, 0, 0, 16), ZIndex = 21, Visible = false, Parent = cover,
+                Name = "Reason", BackgroundTransparency = 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+                Size = UDim2.new(0.45, 0, 0, 22), ZIndex = 21, Visible = false, Parent = cover,
             })
+            Theme.bind(pill, "BackgroundColor3", "card")
+            corner(pill, 6)
+            Util.padding(pill, 6, 6, 0, 0)
             local icon = Icons.themed(pill, "lock", 11, "warning", { Name = "LockIcon", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), ZIndex = 22 })
             local text = label(pill, "", 9, { Name = "Text", Size = UDim2.new(1, icon and -16 or 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamMedium, ZIndex = 22 })
             Theme.bind(text, "TextColor3", "warning")
@@ -12823,10 +12827,10 @@ return function(window, cfg)
     local infoPage = tab:Page("Info")
 
     ------------------------------------------------------------ interface
-    -- Theme (the packs as small windows, the accent dots, the theme editor folded) and Text on the left; Behaviour and
-    -- Window (Look / Background / Overlays tabs) on the right.
-    -- (Simple: Theme and Text are the two tabs of one Appearance card)
-    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text" }) or nil
+    -- Theme (the packs as small windows, the accent dots, the theme editor folded) and Style (font, text size, corners,
+    -- cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
+    -- (Simple: Theme and Style are the two tabs of one Appearance card)
+    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker
@@ -12878,13 +12882,13 @@ return function(window, cfg)
     -- each name drawn in its own font
     local fontOptions = {}
     for _, name in ipairs(fonts) do fontOptions[#fontOptions + 1] = { Title = name, Font = UIFont.family(name) } end
-    local fontTab = appearanceTabs and appearanceTabs.Text or interface:Card({ Title = "Text", Side = "Left", Icon = "type" })
+    local styleTab = appearanceTabs and appearanceTabs.Style or interface:Card({ Title = "Style", Side = "Left", Icon = "paintbrush" })
     -- picking a font also picks the text size that suits it (UIFont.DefaultSize) - not while a profile loads (its
     -- own text size stays) and not while the page is built
     local textSize
     local fontPicked = false
     task.defer(function() fontPicked = true end)
-    fontTab:Dropdown({
+    styleTab:Dropdown({
         Title = "Font", Items = fontOptions, Default = startFont, Flag = "__ui_font",
         Callback = function(name)
             local changed = name ~= UIFont.current
@@ -12898,11 +12902,11 @@ return function(window, cfg)
     if window.cfg.CodeFont then UIFont.setCode(window.cfg.CodeFont) end
     -- text size: every text a bit smaller / larger, the menu itself stays the same size
     local TEXT_SIZES = { Small = 0.9, Normal = 1, Large = 1.1 }
-    textSize = fontTab:Segment({
+    textSize = styleTab:Segment({
         Title = "Text size", Flag = "__ui_textsize", Items = { "Small", "Normal", "Large" }, Default = UIFont.DefaultSize[startFont] or "Normal",
         Callback = function(choice) UIFont.setTextScale(TEXT_SIZES[choice] or 1) end,
     })
-    if not simple then fontTab:Toggle({
+    if not simple then styleTab:Toggle({
         Title = "Text glow", Desc = "Shine on the title and highlights", Flag = "__ui_glow", Default = Glow.enabled,
         Callback = function(on) Glow.setEnabled(on) end,
     }) end
@@ -12996,7 +13000,7 @@ return function(window, cfg)
         end, "Reset")
     end }) end
 
-    -- Window: Look (transparency, where the tab icons and page names sit, edge glow, blur), Background (image,
+    -- Window: Look (transparency, where the tab icons and page names sit, edge glow, gradient border, blur), Background (image,
     -- animated glow), Overlays
     local windowCard = menuTabs and menuTabs.Window or interface:Card({ Title = "Window", Side = "Right", Icon = "app-window" })
     -- (Simple: one plain card, no Background / Overlays tabs)
@@ -13024,16 +13028,16 @@ return function(window, cfg)
     end
     if not simple then look2:Toggle({ Title = "Edge glow", Desc = "Pulsing accent border", Flag = "__ui_edge_glow",
         Default = window.accentGlow == true, Callback = function(on) window:SetAccentGlow(on) end }) end
-    look2:Segment({ Title = "Corners", Items = { "Sharp", "Normal", "Round" }, Default = window.corners or Util.Roundness, Flag = "__ui_corners",
+    styleTab:Segment({ Title = "Corners", Items = { "Sharp", "Normal", "Round" }, Default = window.corners or Util.Roundness, Flag = "__ui_corners",
         Callback = function(mode) window:SetCorners(mode) end })
-    look2:Segment({ Title = "Cards", Items = { "Normal", "Outlined" }, Default = window.cardStyle or "Normal", Flag = "__ui_cards",
+    styleTab:Segment({ Title = "Cards", Items = { "Normal", "Outlined" }, Default = window.cardStyle or "Normal", Flag = "__ui_cards",
         Callback = function(style) window:SetCardStyle(style) end })
-    local textureDropdown = look2:Dropdown({ Title = "Texture", Items = require("textures").order, Default = window.texture or "None", Flag = "__ui_texture",
+    local textureDropdown = styleTab:Dropdown({ Title = "Texture", Items = require("textures").order, Default = window.texture or "None", Flag = "__ui_texture",
         Callback = function(name)
             if not window:SetTexture(name) then window:Notify({ Title = "Texture", Content = "Needs getcustomasset", Color = RED }) end
         end })
     if not Util.canCustomAsset() then textureDropdown:Lock("Needs getcustomasset") end
-    look2:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
+    styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
     look2:Toggle({ Title = "Gradient border", Desc = "Accent fade on the window edge", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
@@ -14295,7 +14299,7 @@ return { Tab = Tab, Page = Page, DOCK_BUTTON = DOCK_BUTTON, DOCK_TOP = DOCK_TOP,
 end
 
 __modules["textures"] = function()
--- Background textures behind the cards (Settings › Window › Texture). The tiles are part of the lib
+-- Background textures behind the cards (Settings › Style › Texture). The tiles are part of the lib
 -- (textures_data.lua, from tools/gen_textures.py): written once to QustahUI/textures and shown through getcustomasset,
 -- so nothing is downloaded. Without getcustomasset there is no texture.
 local Util = require("util")
@@ -15210,7 +15214,7 @@ function Util.create(class, props, children)
 end
 local create = Util.create
 
--- Roundness of the whole UI (Settings › Window › Corners): every Util.corner keeps its own radius and shows it per the
+-- Roundness of the whole UI (Settings › Style › Corners): every Util.corner keeps its own radius and shows it per the
 -- mode. Sharp: 3 px at most; Round: corners of 6 px and up 1.8 times as round, 16 px at most.
 Util.Roundness = "Normal"
 local corners = setmetatable({}, { __mode = "k" }) -- UICorner -> its own radius

@@ -177,7 +177,7 @@ function Card.new(page, column, cfg, order)
         self._key = tostring(page.tab and page.tab.Title or "") .. "/" .. tostring(page.Name or "") .. "/" .. tostring(cfg.Title)
     end
     self.frame, self.body = frame, frame
-    -- the window's card look (Settings › Window: Cards, Icon boxes) applies now and whenever it changes
+    -- the window's card look (Settings › Style: Cards, Icon boxes) applies now and whenever it changes
     if self.window then
         self.window._cards = self.window._cards or setmetatable({}, { __mode = "k" })
         self.window._cards[self] = true

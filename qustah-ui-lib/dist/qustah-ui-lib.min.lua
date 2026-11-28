@@ -2080,9 +2080,12 @@ cover.MouseEnter:Connect(function()if self._lockReason and self._lockReason~=""t
 cover.MouseLeave:Connect(function()window:_hideTip()end)
 self._lock=cover
 local pill=create("Frame",{
-Name="Reason",BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-4,0.5,0),
-Size=UDim2.new(0.7,0,0,16),ZIndex=21,Visible=false,Parent=cover,
+Name="Reason",BackgroundTransparency=0,BorderSizePixel=0,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),
+Size=UDim2.new(0.45,0,0,22),ZIndex=21,Visible=false,Parent=cover,
 })
+Theme.bind(pill,"BackgroundColor3","card")
+corner(pill,6)
+Util.padding(pill,6,6,0,0)
 local icon=Icons.themed(pill,"lock",11,"warning",{Name="LockIcon",AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),ZIndex=22})
 local text=label(pill,"",9,{Name="Text",Size=UDim2.new(1,icon and-16 or 0,1,0),TextXAlignment=Enum.TextXAlignment.Right,Font=Enum.Font.GothamMedium,ZIndex=22})
 Theme.bind(text,"TextColor3","warning")
@@ -11259,7 +11262,7 @@ local profiles=tab:Page("Profiles",{Columns=1})
 local simple=cfg.Simple==true
 local keysPage=tab:Page("Keys",{Columns=1})
 local infoPage=tab:Page("Info")
-local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Text"})or nil
+local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Style"})or nil
 local look=appearanceTabs and appearanceTabs.Theme or interface:Card({Title="Theme",Side="Left",Icon="palette"})
 local editor
 local picker
@@ -11304,11 +11307,11 @@ for _,name in ipairs(wanted)do if table.find(fonts,tostring(name))then usable[#u
 local startFont=usable[1]or"Ubuntu"
 local fontOptions={}
 for _,name in ipairs(fonts)do fontOptions[#fontOptions+1]={Title=name,Font=UIFont.family(name)}end
-local fontTab=appearanceTabs and appearanceTabs.Text or interface:Card({Title="Text",Side="Left",Icon="type"})
+local styleTab=appearanceTabs and appearanceTabs.Style or interface:Card({Title="Style",Side="Left",Icon="paintbrush"})
 local textSize
 local fontPicked=false
 task.defer(function()fontPicked=true end)
-fontTab:Dropdown({
+styleTab:Dropdown({
 Title="Font",Items=fontOptions,Default=startFont,Flag="__ui_font",
 Callback=function(name)
 local changed=name~=UIFont.current
@@ -11320,11 +11323,11 @@ end,
 UIFont.set(startFont)
 if window.cfg.CodeFont then UIFont.setCode(window.cfg.CodeFont)end
 local TEXT_SIZES={Small=0.9,Normal=1,Large=1.1}
-textSize=fontTab:Segment({
+textSize=styleTab:Segment({
 Title="Text size",Flag="__ui_textsize",Items={"Small","Normal","Large"},Default=UIFont.DefaultSize[startFont]or"Normal",
 Callback=function(choice)UIFont.setTextScale(TEXT_SIZES[choice]or 1)end,
 })
-if not simple then fontTab:Toggle({
+if not simple then styleTab:Toggle({
 Title="Text glow",Desc="Shine on the title and highlights",Flag="__ui_glow",Default=Glow.enabled,
 Callback=function(on)Glow.setEnabled(on)end,
 })end
@@ -11433,16 +11436,16 @@ Default=window.liveBackground==true,Callback=function(on)window:SetLiveBackgroun
 end
 if not simple then look2:Toggle({Title="Edge glow",Desc="Pulsing accent border",Flag="__ui_edge_glow",
 Default=window.accentGlow==true,Callback=function(on)window:SetAccentGlow(on)end})end
-look2:Segment({Title="Corners",Items={"Sharp","Normal","Round"},Default=window.corners or Util.Roundness,Flag="__ui_corners",
+styleTab:Segment({Title="Corners",Items={"Sharp","Normal","Round"},Default=window.corners or Util.Roundness,Flag="__ui_corners",
 Callback=function(mode)window:SetCorners(mode)end})
-look2:Segment({Title="Cards",Items={"Normal","Outlined"},Default=window.cardStyle or"Normal",Flag="__ui_cards",
+styleTab:Segment({Title="Cards",Items={"Normal","Outlined"},Default=window.cardStyle or"Normal",Flag="__ui_cards",
 Callback=function(style)window:SetCardStyle(style)end})
-local textureDropdown=look2:Dropdown({Title="Texture",Items=require("textures").order,Default=window.texture or"None",Flag="__ui_texture",
+local textureDropdown=styleTab:Dropdown({Title="Texture",Items=require("textures").order,Default=window.texture or"None",Flag="__ui_texture",
 Callback=function(name)
 if not window:SetTexture(name)then window:Notify({Title="Texture",Content="Needs getcustomasset",Color=RED})end
 end})
 if not Util.canCustomAsset()then textureDropdown:Lock("Needs getcustomasset")end
-look2:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
+styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
 Callback=function(on)window:SetIconBoxes(on)end})
 look2:Toggle({Title="Gradient border",Desc="Accent fade on the window edge",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})

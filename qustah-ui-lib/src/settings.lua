@@ -31,10 +31,10 @@ return function(window, cfg)
     local infoPage = tab:Page("Info")
 
     ------------------------------------------------------------ interface
-    -- Theme (the packs as small windows, the accent dots, the theme editor folded) and Text on the left; Behaviour and
-    -- Window (Look / Background / Overlays tabs) on the right.
-    -- (Simple: Theme and Text are the two tabs of one Appearance card)
-    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text" }) or nil
+    -- Theme (the packs as small windows, the accent dots, the theme editor folded) and Style (font, text size, corners,
+    -- cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
+    -- (Simple: Theme and Style are the two tabs of one Appearance card)
+    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker
@@ -86,13 +86,13 @@ return function(window, cfg)
     -- each name drawn in its own font
     local fontOptions = {}
     for _, name in ipairs(fonts) do fontOptions[#fontOptions + 1] = { Title = name, Font = UIFont.family(name) } end
-    local fontTab = appearanceTabs and appearanceTabs.Text or interface:Card({ Title = "Text", Side = "Left", Icon = "type" })
+    local styleTab = appearanceTabs and appearanceTabs.Style or interface:Card({ Title = "Style", Side = "Left", Icon = "paintbrush" })
     -- picking a font also picks the text size that suits it (UIFont.DefaultSize) - not while a profile loads (its
     -- own text size stays) and not while the page is built
     local textSize
     local fontPicked = false
     task.defer(function() fontPicked = true end)
-    fontTab:Dropdown({
+    styleTab:Dropdown({
         Title = "Font", Items = fontOptions, Default = startFont, Flag = "__ui_font",
         Callback = function(name)
             local changed = name ~= UIFont.current
@@ -106,11 +106,11 @@ return function(window, cfg)
     if window.cfg.CodeFont then UIFont.setCode(window.cfg.CodeFont) end
     -- text size: every text a bit smaller / larger, the menu itself stays the same size
     local TEXT_SIZES = { Small = 0.9, Normal = 1, Large = 1.1 }
-    textSize = fontTab:Segment({
+    textSize = styleTab:Segment({
         Title = "Text size", Flag = "__ui_textsize", Items = { "Small", "Normal", "Large" }, Default = UIFont.DefaultSize[startFont] or "Normal",
         Callback = function(choice) UIFont.setTextScale(TEXT_SIZES[choice] or 1) end,
     })
-    if not simple then fontTab:Toggle({
+    if not simple then styleTab:Toggle({
         Title = "Text glow", Desc = "Shine on the title and highlights", Flag = "__ui_glow", Default = Glow.enabled,
         Callback = function(on) Glow.setEnabled(on) end,
     }) end
@@ -204,7 +204,7 @@ return function(window, cfg)
         end, "Reset")
     end }) end
 
-    -- Window: Look (transparency, where the tab icons and page names sit, edge glow, blur), Background (image,
+    -- Window: Look (transparency, where the tab icons and page names sit, edge glow, gradient border, blur), Background (image,
     -- animated glow), Overlays
     local windowCard = menuTabs and menuTabs.Window or interface:Card({ Title = "Window", Side = "Right", Icon = "app-window" })
     -- (Simple: one plain card, no Background / Overlays tabs)
@@ -232,16 +232,16 @@ return function(window, cfg)
     end
     if not simple then look2:Toggle({ Title = "Edge glow", Desc = "Pulsing accent border", Flag = "__ui_edge_glow",
         Default = window.accentGlow == true, Callback = function(on) window:SetAccentGlow(on) end }) end
-    look2:Segment({ Title = "Corners", Items = { "Sharp", "Normal", "Round" }, Default = window.corners or Util.Roundness, Flag = "__ui_corners",
+    styleTab:Segment({ Title = "Corners", Items = { "Sharp", "Normal", "Round" }, Default = window.corners or Util.Roundness, Flag = "__ui_corners",
         Callback = function(mode) window:SetCorners(mode) end })
-    look2:Segment({ Title = "Cards", Items = { "Normal", "Outlined" }, Default = window.cardStyle or "Normal", Flag = "__ui_cards",
+    styleTab:Segment({ Title = "Cards", Items = { "Normal", "Outlined" }, Default = window.cardStyle or "Normal", Flag = "__ui_cards",
         Callback = function(style) window:SetCardStyle(style) end })
-    local textureDropdown = look2:Dropdown({ Title = "Texture", Items = require("textures").order, Default = window.texture or "None", Flag = "__ui_texture",
+    local textureDropdown = styleTab:Dropdown({ Title = "Texture", Items = require("textures").order, Default = window.texture or "None", Flag = "__ui_texture",
         Callback = function(name)
             if not window:SetTexture(name) then window:Notify({ Title = "Texture", Content = "Needs getcustomasset", Color = RED }) end
         end })
     if not Util.canCustomAsset() then textureDropdown:Lock("Needs getcustomasset") end
-    look2:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
+    styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
     look2:Toggle({ Title = "Gradient border", Desc = "Accent fade on the window edge", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })

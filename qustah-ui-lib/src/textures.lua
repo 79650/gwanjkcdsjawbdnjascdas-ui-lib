@@ -1,4 +1,4 @@
--- Background textures behind the cards (Settings › Window › Texture). The tiles are part of the lib
+-- Background textures behind the cards (Settings › Style › Texture). The tiles are part of the lib
 -- (textures_data.lua, from tools/gen_textures.py): written once to QustahUI/textures and shown through getcustomasset,
 -- so nothing is downloaded. Without getcustomasset there is no texture.
 local Util = require("util")

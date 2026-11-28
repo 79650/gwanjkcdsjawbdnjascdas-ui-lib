@@ -35,7 +35,7 @@ function Util.create(class, props, children)
 end
 local create = Util.create
 
--- Roundness of the whole UI (Settings › Window › Corners): every Util.corner keeps its own radius and shows it per the
+-- Roundness of the whole UI (Settings › Style › Corners): every Util.corner keeps its own radius and shows it per the
 -- mode. Sharp: 3 px at most; Round: corners of 6 px and up 1.8 times as round, 16 px at most.
 Util.Roundness = "Normal"
 local corners = setmetatable({}, { __mode = "k" }) -- UICorner -> its own radius
