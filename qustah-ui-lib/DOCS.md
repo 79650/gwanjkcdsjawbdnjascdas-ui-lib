@@ -36,7 +36,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `LiveBackground`, `AccentGlow` | `false` | slow accent light drifting behind the content; window edge that pulses in the accent colour |
 | `Corners` | `"Normal"` | `"Sharp"` (3 px at most) / `"Normal"` / `"Round"` (corners of 6 px and up 1.8× as round); Settings › Window › Corners, `Window:SetCorners` |
 | `Cards` | `"Normal"` | `"Outlined"`: cards without their fill, only the outline; Settings › Window › Cards, `Window:SetCardStyle` |
-| `Texture` | `"None"` | `"Dots"` / `"Lines"` / `"Grid"` (with a soft dark edge): a faint pattern behind the cards; the tiles are in the lib (written to QustahUI/textures, needs getcustomasset); Settings › Window › Texture, `Window:SetTexture` |
+| `Texture` | `"None"` | `"Dots"` / `"Lines"` / `"Grid"`: a faint pattern behind the cards; the tiles are in the lib (written to QustahUI/textures, needs getcustomasset); Settings › Window › Texture, `Window:SetTexture` |
 | `IconBoxes` | `false` | card title icons in a small accent-tinted box; Settings › Window › Icon boxes, `Window:SetIconBoxes` |
 | `EdgeGradient` | `true` | the window edge in the accent colour, lit at the top-left and bottom-right corners and fading out between them; Settings › Window › Gradient border, `Window:SetEdgeGradient` |
 | `Animations` | `true` | click feedback: a ripple from the pointer on buttons, segment words and tabs, the filled Pills pill sliding to the chosen word, a check box that pops and draws its tick; Settings › Menu › Animations (other transitions stay) |

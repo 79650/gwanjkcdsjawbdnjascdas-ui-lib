@@ -8,12 +8,11 @@ local Textures = {}
 Textures.Folder = "QustahUI/textures"
 Textures.order = { "None", "Dots", "Lines", "Grid" }
 
--- the layers of each texture: a tile repeated at `tile` px, or one image stretched over the page area
+-- the layers of each texture: a tile repeated at `tile` px (or, without `tile`, one image stretched over the page area)
 Textures.styles = {
     Dots = { { file = "dots", tile = 14, transparency = 0.93, role = "heading" } },
     Lines = { { file = "lines", tile = 12, transparency = 0.95, role = "heading" } },
-    -- the grid fades into a soft dark edge
-    Grid = { { file = "grid", tile = 24, transparency = 0.95, role = "heading" }, { file = "vignette", transparency = 0.45 } },
+    Grid = { { file = "grid", tile = 24, transparency = 0.95, role = "heading" } },
 }
 
 local ids = {}
