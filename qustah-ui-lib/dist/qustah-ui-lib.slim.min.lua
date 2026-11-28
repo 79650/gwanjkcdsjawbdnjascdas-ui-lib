@@ -5884,8 +5884,27 @@ BackgroundTransparency=1,BorderSizePixel=0,Text="",TextSize=10,Font=Enum.Font.Go
 TextXAlignment=Enum.TextXAlignment.Right,ClearTextOnFocus=false,Parent=row,
 })
 local boxPad=Util.padding(box,0,0,0,0)
+local hovered=false
+box.MouseEnter:Connect(function()
+hovered=true
+if not box:IsFocused()then
+box.BackgroundTransparency=0.6
+boxPad.PaddingRight,boxPad.PaddingLeft=UDim.new(0,6),UDim.new(0,6)
+end
+end)
+box.MouseLeave:Connect(function()
+hovered=false
+if not box:IsFocused()then
+box.BackgroundTransparency=1
+boxPad.PaddingRight,boxPad.PaddingLeft=UDim.new(0,0),UDim.new(0,0)
+end
+end)
 box.Focused:Connect(function()box.BackgroundTransparency=0.2 boxPad.PaddingRight=UDim.new(0,6)boxPad.PaddingLeft=UDim.new(0,6)end)
-box.FocusLost:Connect(function()box.BackgroundTransparency=1 boxPad.PaddingRight=UDim.new(0,0)boxPad.PaddingLeft=UDim.new(0,0)end)
+box.FocusLost:Connect(function()
+box.BackgroundTransparency=hovered and 0.6 or 1
+local pad=hovered and 6 or 0
+boxPad.PaddingRight,boxPad.PaddingLeft=UDim.new(0,pad),UDim.new(0,pad)
+end)
 Theme.bind(box,"TextColor3","text")
 Theme.bind(box,"BackgroundColor3","base")
 corner(box,6)
@@ -5978,7 +5997,13 @@ click.MouseLeave:Connect(function()Theme.tweenTo(icon,"ImageColor3","muted",0.1)
 end
 end
 end
-box.Focused:Connect(function()focused=true end)
+box.Focused:Connect(function()
+if element.Locked then box:ReleaseFocus()return end
+focused=true
+box.Text=decimals>0 and string.format("%."..decimals.."f",element.Value)or tostring(math.floor(element.Value+0.5))
+box.CursorPosition=#box.Text+1
+box.SelectionStart=1
+end)
 box.FocusLost:Connect(function()
 focused=false
 local number=tonumber((box.Text:gsub("[^%d%.%-]","")))

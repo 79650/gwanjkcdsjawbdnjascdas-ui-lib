@@ -221,7 +221,7 @@ Card:Slider({
 Card:Range({ Title = "Health filter", Flag = "hp", Min = 0, Max = 100, Default = { 20, 80 }, MinGap = 5 })  -- value is { low, high }
 ```
 
-Click the value to type a number. `slider:SetRange(min, max)`.
+Click the value to type a number (it shows a field on hover; on click just the number, selected, so typing replaces it; Enter or clicking away applies it, clamped to the range). `slider:SetRange(min, max)`.
 
 ```lua
 Card:Stepper({ Title = "Clicks per second", Flag = "cps", Min = 1, Max = 20, Step = 1, Default = 8, Suffix = "" })
