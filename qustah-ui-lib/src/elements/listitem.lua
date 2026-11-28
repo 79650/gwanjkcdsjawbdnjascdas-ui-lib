@@ -32,7 +32,7 @@ return function(card, cfg)
         local tag = Parts.chip(row, tostring(cfg.Badge), cfg.Risky and "danger" or "muted", nil, { Name = "Badge", AnchorPoint = Vector2.new(0, 0.5),
             Position = UDim2.new(0, x + Util.textWidth(tostring(cfg.Title or ""), 11, Enum.Font.Gotham) + 6, 0, cfg.Desc and 14 or 18) })
         tag.Size = UDim2.fromOffset(tag.Size.X.Offset, 15)
-        tag:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 4)
+        Util.setCornerRadius(tag:FindFirstChildOfClass("UICorner"), 4)
     end
     local desc
     if cfg.Desc then

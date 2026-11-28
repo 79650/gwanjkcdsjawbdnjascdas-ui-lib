@@ -4,6 +4,9 @@
 --     Solid tags pick black or white text from the fill, so any colour stays readable.
 --   Window:SetLiveBackground(on)  a slow drifting accent gradient behind the content (LiveBackground = true)
 --   Window:SetAccentGlow(on)      the window edge breathes in the accent colour (AccentGlow = true)
+--   Window:SetCorners(mode)       "Sharp" / "Normal" / "Round": how round every corner of the menu is (Corners = ...)
+--   Window:SetCardStyle(style)    "Normal" / "Outlined": cards with their fill, or only their outline (Cards = ...)
+--   Window:SetIconBoxes(on)       card title icons in a small accent-tinted box (IconBoxes = true)
 --   Window:SetEdgeGradient(on)    the window edge in the accent, bright at two corners and fading out between them
 --                                 (on by default; EdgeGradient = false / Settings turns it off)
 --   Welcome toast: "Signed in as <name>" the first time an account opens this UI (Welcome = false turns it off).
@@ -121,6 +124,23 @@ return function(Window)
         end)
         self._glowConnection = { Disconnect = stop }
         self.maid:give(stop)
+    end
+
+    ------------------------------------------------------------------ corners and cards
+    function Window:SetCorners(mode)
+        Util.setRoundness(mode)
+        self.corners = Util.Roundness
+    end
+    local function restyleCards(window)
+        for card in pairs(window._cards or {}) do pcall(card._style, card) end
+    end
+    function Window:SetCardStyle(style)
+        self.cardStyle = style == "Outlined" and "Outlined" or "Normal"
+        restyleCards(self)
+    end
+    function Window:SetIconBoxes(on)
+        self.iconBoxes = on == true
+        restyleCards(self)
     end
 
     ------------------------------------------------------------------ gradient edge
@@ -285,6 +305,9 @@ return function(Window)
         if glow == nil then glow = cfg.AccentGlow == true end
         if glow then self:SetAccentGlow(true) end
         self:SetEdgeGradient(cfg.EdgeGradient ~= false)
+        if cfg.Corners then self:SetCorners(cfg.Corners) end
+        self.cardStyle = cfg.Cards == "Outlined" and "Outlined" or "Normal"
+        self.iconBoxes = cfg.IconBoxes == true
         local blur = memory.blur
         if blur == nil then blur = cfg.Blur == true end
         -- (BlurSize holds even when the blur starts off and the Settings switch turns it on later)

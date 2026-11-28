@@ -667,7 +667,7 @@ end
 function Window:_dockShape(side)
     local parent = side and self.main or self.dockParent
     if self.dock.Parent ~= parent then self.dock.Parent = parent end
-    if self.dockCorner then self.dockCorner.CornerRadius = UDim.new(0, side and 0 or 20) end
+    if self.dockCorner then Util.setCornerRadius(self.dockCorner, side and 0 or 20) end
     if self.dockStroke then self.dockStroke.Enabled = not side end
     self.sideLine.Visible = side
     self.dockGrip.Visible = not side

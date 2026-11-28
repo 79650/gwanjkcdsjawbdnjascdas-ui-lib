@@ -75,6 +75,41 @@ Card.__index = function(_, key)
     return nil
 end
 
+-- The window's card look: Cards = "Outlined" (no fill, the outline only) and Icon boxes (the title icon in a small
+-- accent-tinted box). Window:SetCardStyle / Window:SetIconBoxes restyle every card.
+function Card:_style()
+    local window, frame = self.window, self.frame
+    if not frame then return end
+    local entry = Theme._bound()[frame]
+    if window.cardStyle == "Outlined" then
+        if entry then entry.__alpha = nil end -- (the window transparency leaves a fill-less card alone)
+        frame.BackgroundTransparency = 1
+    elseif frame.BackgroundTransparency >= 1 then
+        frame.BackgroundTransparency = 0
+        Theme.refreshGlass(frame)
+    end
+    local icon = self.icon
+    if not icon then return end
+    local boxed = window.iconBoxes == true
+    if boxed and not self._iconBox then
+        local box = create("Frame", {
+            Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -2, 0, 10), Size = UDim2.fromOffset(20, 20),
+            BackgroundTransparency = 0.82, BorderSizePixel = 0, ZIndex = icon.ZIndex, Parent = icon.Parent,
+        })
+        Theme.bind(box, "BackgroundColor3", "accent")
+        corner(box, 5)
+        icon.ZIndex = box.ZIndex + 1
+        self._iconBox = box
+    end
+    if self._iconBox then self._iconBox.Visible = boxed end
+    icon.Position = UDim2.new(0, boxed and 1 or -1, 0, 10)
+    local lead = boxed and 24 or 18
+    if self.titleLabel then
+        self.titleLabel.Position = UDim2.fromOffset(lead, 0)
+        self.titleLabel.Size = UDim2.new(1, -lead - (self._collapsible and 22 or 0), 0, 20)
+    end
+end
+
 function Card.new(page, column, cfg, order)
     local self = setmetatable({ page = page, window = page.window, order = 0, title = cfg.Title }, Card)
     -- Compact = true (on the card, its page or its tab): tighter padding and rows, a line under the title,
@@ -117,6 +152,7 @@ function Card.new(page, column, cfg, order)
         local title = label(head, tostring(cfg.Title), 10, { Position = UDim2.fromOffset(lead, 0), Size = UDim2.new(1, -lead - (collapsible and 22 or 0), 0, 20), Font = Enum.Font.GothamMedium })
         Theme.bind(title, "TextColor3", "heading")
         self.titleLabel = title
+        self.icon, self._collapsible = icon, collapsible
         -- Desc = "...": a muted line under the title
         if cfg.Desc then
             local desc = label(frame, tostring(cfg.Desc), 9, { Name = "CardDesc", Size = UDim2.new(1, 0, 0, 12), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1 })
@@ -141,6 +177,12 @@ function Card.new(page, column, cfg, order)
         self._key = tostring(page.tab and page.tab.Title or "") .. "/" .. tostring(page.Name or "") .. "/" .. tostring(cfg.Title)
     end
     self.frame, self.body = frame, frame
+    -- the window's card look (Settings › Window: Cards, Icon boxes) applies now and whenever it changes
+    if self.window then
+        self.window._cards = self.window._cards or setmetatable({}, { __mode = "k" })
+        self.window._cards[self] = true
+        self:_style()
+    end
     -- an empty card (nothing added yet, or everything hidden by DependsOn / SetVisible) says so; Empty = false turns it off
     if cfg.Empty ~= false then
         local empty = label(frame, tostring(cfg.Empty or "Nothing here"), 10, {

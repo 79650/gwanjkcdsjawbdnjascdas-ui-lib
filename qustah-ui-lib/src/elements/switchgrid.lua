@@ -41,7 +41,7 @@ return function(card, cfg)
             local tag = Parts.chip(box, tostring(spec.Badge), spec.Risky and "danger" or "muted", nil, { Name = "Badge", AnchorPoint = Vector2.new(0, 0.5),
                 Position = UDim2.new(0, x + Util.textWidth(tostring(spec.Title or ""), 10, Enum.Font.Gotham) + 6, 0.5, 0) })
             tag.Size = UDim2.fromOffset(tag.Size.X.Offset, 15)
-            tag:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 4)
+            Util.setCornerRadius(tag:FindFirstChildOfClass("UICorner"), 4)
         end
         if spec.Tooltip then
             box.MouseEnter:Connect(function() card.window:_tip(tostring(spec.Tooltip)) end)

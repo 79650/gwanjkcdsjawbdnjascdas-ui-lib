@@ -508,7 +508,7 @@ end
 function Tab:_shape(side, width, height)
     local button, icon = self.button, self.icon
     button.Size = side and UDim2.fromOffset(width, height) or UDim2.fromOffset(DOCK_BUTTON, DOCK_BUTTON)
-    if self.buttonCorner then self.buttonCorner.CornerRadius = UDim.new(0, side and 8 or 15) end
+    if self.buttonCorner then Util.setCornerRadius(self.buttonCorner, side and 8 or 15) end
     self.nameLabel.Visible = side == true
     if self.iconProperty == "ImageColor3" then
         icon.Position = side and UDim2.new(0, 17, 0.5, 0) or UDim2.fromScale(0.5, 0.5)

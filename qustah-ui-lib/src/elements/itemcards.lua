@@ -69,7 +69,7 @@ return function(card, cfg)
                 if type(tag) ~= "table" then tag = { Text = tag } end
                 local chip = Parts.chip(tags, tostring(tag.Text), tag.Role or "muted", nil, { LayoutOrder = order })
                 chip.Size = UDim2.fromOffset(chip.Size.X.Offset, 16)
-                chip:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 4)
+                Util.setCornerRadius(chip:FindFirstChildOfClass("UICorner"), 4)
             end
             if item.Action ~= false then
                 local action = button(box, tostring(item.Action or "Open"), { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -8) })

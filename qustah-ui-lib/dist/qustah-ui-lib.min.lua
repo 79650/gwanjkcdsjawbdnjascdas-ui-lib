@@ -83,6 +83,38 @@ end
 end
 return nil
 end
+function Card:_style()
+local window,frame=self.window,self.frame
+if not frame then return end
+local entry=Theme._bound()[frame]
+if window.cardStyle=="Outlined"then
+if entry then entry.__alpha=nil end
+frame.BackgroundTransparency=1
+elseif frame.BackgroundTransparency>=1 then
+frame.BackgroundTransparency=0
+Theme.refreshGlass(frame)
+end
+local icon=self.icon
+if not icon then return end
+local boxed=window.iconBoxes==true
+if boxed and not self._iconBox then
+local box=create("Frame",{
+Name="IconBox",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,-2,0,10),Size=UDim2.fromOffset(20,20),
+BackgroundTransparency=0.82,BorderSizePixel=0,ZIndex=icon.ZIndex,Parent=icon.Parent,
+})
+Theme.bind(box,"BackgroundColor3","accent")
+corner(box,5)
+icon.ZIndex=box.ZIndex+1
+self._iconBox=box
+end
+if self._iconBox then self._iconBox.Visible=boxed end
+icon.Position=UDim2.new(0,boxed and 1 or-1,0,10)
+local lead=boxed and 24 or 18
+if self.titleLabel then
+self.titleLabel.Position=UDim2.fromOffset(lead,0)
+self.titleLabel.Size=UDim2.new(1,-lead-(self._collapsible and 22 or 0),0,20)
+end
+end
 function Card.new(page,column,cfg,order)
 local self=setmetatable({page=page,window=page.window,order=0,title=cfg.Title},Card)
 local compact=cfg.Compact
@@ -121,6 +153,7 @@ local collapsible=cfg.Collapsible~=false
 local title=label(head,tostring(cfg.Title),10,{Position=UDim2.fromOffset(lead,0),Size=UDim2.new(1,-lead-(collapsible and 22 or 0),0,20),Font=Enum.Font.GothamMedium})
 Theme.bind(title,"TextColor3","heading")
 self.titleLabel=title
+self.icon,self._collapsible=icon,collapsible
 if cfg.Desc then
 local desc=label(frame,tostring(cfg.Desc),9,{Name="CardDesc",Size=UDim2.new(1,0,0,12),AutomaticSize=Enum.AutomaticSize.Y,TextWrapped=true,TextTruncate=Enum.TextTruncate.None,LayoutOrder=1})
 Theme.bind(desc,"TextColor3","muted")
@@ -143,6 +176,11 @@ end
 self._key=tostring(page.tab and page.tab.Title or"").."/"..tostring(page.Name or"").."/"..tostring(cfg.Title)
 end
 self.frame,self.body=frame,frame
+if self.window then
+self.window._cards=self.window._cards or setmetatable({},{__mode="k"})
+self.window._cards[self]=true
+self:_style()
+end
 if cfg.Empty~=false then
 local empty=label(frame,tostring(cfg.Empty or"Nothing here"),10,{
 Name="Empty",Size=UDim2.new(1,0,0,30),TextXAlignment=Enum.TextXAlignment.Center,Visible=false,LayoutOrder=1,
@@ -5096,7 +5134,7 @@ for order,tag in ipairs(item.Badges or{})do
 if type(tag)~="table"then tag={Text=tag}end
 local chip=Parts.chip(tags,tostring(tag.Text),tag.Role or"muted",nil,{LayoutOrder=order})
 chip.Size=UDim2.fromOffset(chip.Size.X.Offset,16)
-chip:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
+Util.setCornerRadius(chip:FindFirstChildOfClass("UICorner"),4)
 end
 if item.Action~=false then
 local action=button(box,tostring(item.Action or"Open"),{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-9,1,-8)})
@@ -5411,7 +5449,7 @@ if cfg.Badge then
 local tag=Parts.chip(row,tostring(cfg.Badge),cfg.Risky and"danger"or"muted",nil,{Name="Badge",AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,x+Util.textWidth(tostring(cfg.Title or""),11,Enum.Font.Gotham)+6,0,cfg.Desc and 14 or 18)})
 tag.Size=UDim2.fromOffset(tag.Size.X.Offset,15)
-tag:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
+Util.setCornerRadius(tag:FindFirstChildOfClass("UICorner"),4)
 end
 local desc
 if cfg.Desc then
@@ -7307,7 +7345,7 @@ if spec.Badge then
 local tag=Parts.chip(box,tostring(spec.Badge),spec.Risky and"danger"or"muted",nil,{Name="Badge",AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,x+Util.textWidth(tostring(spec.Title or""),10,Enum.Font.Gotham)+6,0.5,0)})
 tag.Size=UDim2.fromOffset(tag.Size.X.Offset,15)
-tag:FindFirstChildOfClass("UICorner").CornerRadius=UDim.new(0,4)
+Util.setCornerRadius(tag:FindFirstChildOfClass("UICorner"),4)
 end
 if spec.Tooltip then
 box.MouseEnter:Connect(function()card.window:_tip(tostring(spec.Tooltip))end)
@@ -11357,7 +11395,7 @@ window:Confirm("Unload "..window.Title.."?","The menu and everything it runs wil
 end,
 })
 local LOOK_FLAGS={"__ui_theme","__ui_accent","__ui_font","__ui_textsize","__ui_glow","__ui_transparency","__ui_bg","__ui_bg_alpha",
-"__ui_live","__ui_edge_glow","__ui_edge_gradient","__ui_motion","__ui_blur","__ui_hud_watermark","__ui_hud_keys","__ui_hud_session","__ui_hud_stats","__ui_dock","__ui_pagetabs"}
+"__ui_live","__ui_edge_glow","__ui_edge_gradient","__ui_motion","__ui_corners","__ui_cards","__ui_iconboxes","__ui_blur","__ui_hud_watermark","__ui_hud_keys","__ui_hud_session","__ui_hud_stats","__ui_dock","__ui_pagetabs"}
 if not simple then menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=function()
 window:Confirm("Reset the interface?","Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.",function()
 for _,flag in ipairs(LOOK_FLAGS)do
@@ -11395,6 +11433,12 @@ Default=window.liveBackground==true,Callback=function(on)window:SetLiveBackgroun
 end
 if not simple then look2:Toggle({Title="Edge glow",Desc="Pulsing accent border",Flag="__ui_edge_glow",
 Default=window.accentGlow==true,Callback=function(on)window:SetAccentGlow(on)end})end
+look2:Segment({Title="Corners",Items={"Sharp","Normal","Round"},Default=window.corners or Util.Roundness,Flag="__ui_corners",
+Callback=function(mode)window:SetCorners(mode)end})
+look2:Segment({Title="Cards",Items={"Normal","Outlined"},Default=window.cardStyle or"Normal",Flag="__ui_cards",
+Callback=function(style)window:SetCardStyle(style)end})
+look2:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
+Callback=function(on)window:SetIconBoxes(on)end})
 look2:Toggle({Title="Gradient border",Desc="Accent fade on the window edge",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
 look2:Toggle({Title="Blur game",Desc="Blurs the game while open",Flag="__ui_blur",
@@ -12373,7 +12417,7 @@ end
 function Tab:_shape(side,width,height)
 local button,icon=self.button,self.icon
 button.Size=side and UDim2.fromOffset(width,height)or UDim2.fromOffset(DOCK_BUTTON,DOCK_BUTTON)
-if self.buttonCorner then self.buttonCorner.CornerRadius=UDim.new(0,side and 8 or 15)end
+if self.buttonCorner then Util.setCornerRadius(self.buttonCorner,side and 8 or 15)end
 self.nameLabel.Visible=side==true
 if self.iconProperty=="ImageColor3"then
 icon.Position=side and UDim2.new(0,17,0.5,0)or UDim2.fromScale(0.5,0.5)
@@ -13186,8 +13230,29 @@ if parent then object.Parent=parent end
 return object
 end
 local create=Util.create
+Util.Roundness="Normal"
+local corners=setmetatable({},{__mode="k"})
+local function shaped(radius)
+if Util.Roundness=="Sharp"then return math.min(radius,3)end
+if Util.Roundness=="Round"and radius>=6 then return math.max(radius,math.min(radius*1.8,16))end
+return radius
+end
 function Util.corner(object,radius)
-return create("UICorner",{CornerRadius=UDim.new(0,radius or 6),Parent=object})
+radius=radius or 6
+local round=create("UICorner",{CornerRadius=UDim.new(0,shaped(radius)),Parent=object})
+corners[round]=radius
+return round
+end
+function Util.setCornerRadius(round,radius)
+if not round then return end
+corners[round]=radius
+round.CornerRadius=UDim.new(0,shaped(radius))
+end
+function Util.setRoundness(mode)
+Util.Roundness=(mode=="Sharp"or mode=="Round")and mode or"Normal"
+for round,radius in pairs(corners)do
+if round.Parent then round.CornerRadius=UDim.new(0,shaped(radius))end
+end
 end
 function Util.stroke(object,color,transparency,thickness)
 return create("UIStroke",{
@@ -14550,7 +14615,7 @@ end
 function Window:_dockShape(side)
 local parent=side and self.main or self.dockParent
 if self.dock.Parent~=parent then self.dock.Parent=parent end
-if self.dockCorner then self.dockCorner.CornerRadius=UDim.new(0,side and 0 or 20)end
+if self.dockCorner then Util.setCornerRadius(self.dockCorner,side and 0 or 20)end
 if self.dockStroke then self.dockStroke.Enabled=not side end
 self.sideLine.Visible=side
 self.dockGrip.Visible=not side
@@ -15053,6 +15118,21 @@ end)
 self._glowConnection={Disconnect=stop}
 self.maid:give(stop)
 end
+function Window:SetCorners(mode)
+Util.setRoundness(mode)
+self.corners=Util.Roundness
+end
+local function restyleCards(window)
+for card in pairs(window._cards or{})do pcall(card._style,card)end
+end
+function Window:SetCardStyle(style)
+self.cardStyle=style=="Outlined"and"Outlined"or"Normal"
+restyleCards(self)
+end
+function Window:SetIconBoxes(on)
+self.iconBoxes=on==true
+restyleCards(self)
+end
 function Window:SetEdgeGradient(on)
 self.edgeGradient=on==true
 local edge=self.mainStroke
@@ -15198,6 +15278,9 @@ local glow=memory.accentGlow
 if glow==nil then glow=cfg.AccentGlow==true end
 if glow then self:SetAccentGlow(true)end
 self:SetEdgeGradient(cfg.EdgeGradient~=false)
+if cfg.Corners then self:SetCorners(cfg.Corners)end
+self.cardStyle=cfg.Cards=="Outlined"and"Outlined"or"Normal"
+self.iconBoxes=cfg.IconBoxes==true
 local blur=memory.blur
 if blur==nil then blur=cfg.Blur==true end
 if tonumber(cfg.BlurSize)then self.blurSize=math.clamp(tonumber(cfg.BlurSize),2,40)end

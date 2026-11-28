@@ -35,8 +35,33 @@ function Util.create(class, props, children)
 end
 local create = Util.create
 
+-- Roundness of the whole UI (Settings › Window › Corners): every Util.corner keeps its own radius and shows it per the
+-- mode. Sharp: 3 px at most; Round: corners of 6 px and up 1.8 times as round, 16 px at most.
+Util.Roundness = "Normal"
+local corners = setmetatable({}, { __mode = "k" }) -- UICorner -> its own radius
+local function shaped(radius)
+    if Util.Roundness == "Sharp" then return math.min(radius, 3) end
+    -- (small corners - check boxes, tags - stay: rounder they would turn into circles)
+    if Util.Roundness == "Round" and radius >= 6 then return math.max(radius, math.min(radius * 1.8, 16)) end
+    return radius
+end
 function Util.corner(object, radius)
-    return create("UICorner", { CornerRadius = UDim.new(0, radius or 6), Parent = object })
+    radius = radius or 6
+    local round = create("UICorner", { CornerRadius = UDim.new(0, shaped(radius)), Parent = object })
+    corners[round] = radius
+    return round
+end
+-- a corner made by Util.corner gets a radius of its own (the roundness still applies)
+function Util.setCornerRadius(round, radius)
+    if not round then return end
+    corners[round] = radius
+    round.CornerRadius = UDim.new(0, shaped(radius))
+end
+function Util.setRoundness(mode)
+    Util.Roundness = (mode == "Sharp" or mode == "Round") and mode or "Normal"
+    for round, radius in pairs(corners) do
+        if round.Parent then round.CornerRadius = UDim.new(0, shaped(radius)) end
+    end
 end
 function Util.stroke(object, color, transparency, thickness)
     return create("UIStroke", {
