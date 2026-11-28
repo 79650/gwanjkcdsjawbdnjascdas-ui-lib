@@ -71,6 +71,10 @@ ThemeGallery=require("elements/themegallery"),
 Canvas=require("elements/canvas"),
 ItemList=require("elements/itemlist"),
 }
+Card.TipRows={
+Toggle=true,Checkbox=true,Slider=true,Dropdown=true,Keybind=true,ColorPicker=true,Input=true,
+Segment=true,Button=true,ActionInput=true,
+}
 Card.__index=function(_,key)
 local method=rawget(Card,key)
 if method~=nil then return method end
@@ -79,7 +83,7 @@ if constructor then
 return function(self,cfg)
 if type(cfg)=="string"then cfg={Title=cfg}end
 cfg=cfg or{}
-if self.window and self.window.descTips and cfg.Desc and not cfg.Help then
+if self.window and self.window.descTips and cfg.Desc and not cfg.Help and Card.TipRows[key]then
 local copy={}
 for key,value in pairs(cfg)do copy[key]=value end
 copy.Help,copy.Desc,copy.__helpAtTitle=cfg.Desc,nil,true
@@ -13532,10 +13536,10 @@ local tip=create("Frame",{Name="Tooltip",AutomaticSize=Enum.AutomaticSize.X,Size
 Theme.bind(tip,"BackgroundColor3","card")
 corner(tip,6)
 Theme.bind(stroke(tip),"Color","line")
-Util.padding(tip,8,8,0,0)
+local tipPad=Util.padding(tip,8,8,0,0)
 local tipText=label(tip,"",10,{AutomaticSize=Enum.AutomaticSize.X,Size=UDim2.fromScale(0,1),ZIndex=301,TextTruncate=Enum.TextTruncate.None})
 Theme.bind(tipText,"TextColor3","heading")
-self.tip,self.tipText=tip,tipText
+self.tip,self.tipText,self._tipPad=tip,tipText,tipPad
 local function moveWindow(input)
 if not Util.isPress(input)then return end
 local start,origin=Util.pointer(input),self.topLeft
@@ -13958,12 +13962,23 @@ self.tip.Position=UDim2.fromOffset(dockX+(DOCK_WIDTH+8)*s,top)
 end
 self.tip.Visible=true
 end
+Window.TipWidth=220
 function Window:_tip(text,anchor)
 local viewport=Util.viewport()
 self.tipText.Text=tostring(text)
+local long=Util.textWidth(self.tipText.Text,self.tipText.TextSize,self.tipText.Font)+16>Window.TipWidth
+if long then
+self.tip.AutomaticSize,self.tip.Size=Enum.AutomaticSize.Y,UDim2.fromOffset(Window.TipWidth,0)
+self.tipText.AutomaticSize,self.tipText.Size,self.tipText.TextWrapped=Enum.AutomaticSize.Y,UDim2.new(1,0,0,0),true
+self._tipPad.PaddingTop,self._tipPad.PaddingBottom=UDim.new(0,5),UDim.new(0,5)
+else
+self.tip.AutomaticSize,self.tip.Size=Enum.AutomaticSize.X,UDim2.fromOffset(0,22)
+self.tipText.AutomaticSize,self.tipText.Size,self.tipText.TextWrapped=Enum.AutomaticSize.X,UDim2.fromScale(0,1),false
+self._tipPad.PaddingTop,self._tipPad.PaddingBottom=UDim.new(0,0),UDim.new(0,0)
+end
 if anchor and anchor.Parent and anchor.AbsoluteSize.X>0 then
 local at,size=Util.screenPos(anchor),anchor.AbsoluteSize
-local width=Util.textWidth(self.tipText.Text,self.tipText.TextSize,self.tipText.Font)+16
+local width=long and Window.TipWidth or(Util.textWidth(self.tipText.Text,self.tipText.TextSize,self.tipText.Font)+16)
 local right=at.X+size.X+6+width<=viewport.X
 self.tip.AnchorPoint=Vector2.new(right and 0 or 1,0.5)
 self.tip.Position=UDim2.fromOffset(right and(at.X+size.X+6)or(at.X-6),at.Y+size.Y/2)

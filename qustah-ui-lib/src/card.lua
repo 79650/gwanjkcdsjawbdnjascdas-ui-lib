@@ -62,6 +62,11 @@ Card.Elements = {
     Canvas      = require("elements/canvas"),
     ItemList    = require("elements/itemlist"),
 }
+-- the rows whose description can move into a hover tip (Settings › Style › Descriptions)
+Card.TipRows = {
+    Toggle = true, Checkbox = true, Slider = true, Dropdown = true, Keybind = true, ColorPicker = true, Input = true,
+    Segment = true, Button = true, ActionInput = true,
+}
 Card.__index = function(_, key)
     local method = rawget(Card, key)
     if method ~= nil then return method end
@@ -71,7 +76,8 @@ Card.__index = function(_, key)
             if type(cfg) == "string" then cfg = { Title = cfg } end
             cfg = cfg or {}
             -- Descriptions "On hover": the line under the title goes, a small ? after the title shows it on hover
-            if self.window and self.window.descTips and cfg.Desc and not cfg.Help then
+            -- (setting rows only: a notice, a paragraph or a list keeps its text)
+            if self.window and self.window.descTips and cfg.Desc and not cfg.Help and Card.TipRows[key] then
                 local copy = {}
                 for key, value in pairs(cfg) do copy[key] = value end
                 copy.Help, copy.Desc, copy.__helpAtTitle = cfg.Desc, nil, true
