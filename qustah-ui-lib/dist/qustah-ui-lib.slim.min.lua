@@ -3838,6 +3838,7 @@ local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
 local ITEM,ITEM_DESC,MAX_HEIGHT,SEARCH,CHUNK=24,34,176,28,60
 return function(card,cfg)
+local noneText=cfg.NoneText and tostring(cfg.NoneText)or"None"
 local window=card.window
 local multi=cfg.Multi==true
 local options,info={},{}
@@ -3909,7 +3910,7 @@ local scale=window.scale and window.scale.Scale or 1
 local room=button.AbsoluteSize.X>0 and(button.AbsoluteSize.X/scale-30)or 140
 local titles={}
 for _,key in ipairs(element.Value)do titles[#titles+1]=titleOf(key)end
-text=#titles>0 and table.concat(titles,", ")or"None"
+text=#titles>0 and table.concat(titles,", ")or noneText
 if#titles>1 and Util.textWidth(text,10,Enum.Font.Gotham)>room then
 local shown=titles[1]
 for count=2,#titles do
@@ -3923,7 +3924,7 @@ shown=try
 end
 end
 else
-text=element.Value and titleOf(element.Value)or"None"
+text=element.Value and titleOf(element.Value)or noneText
 end
 valueLabel.Text=text
 local entry=not multi and element.Value and info[element.Value]
@@ -10495,7 +10496,7 @@ local scaleDropdown
 local menuTabs=simple and interface:Card({Title="Menu",Side="Right",Icon="settings-2",Compact=true}):Tabs({"Behaviour","Window"})or nil
 local menu=menuTabs and menuTabs.Behaviour or interface:Card({Title="Behaviour",Side="Right",Icon="settings-2"})
 local menuKey=menu:Keybind({
-Title="Menu key",Desc="Opens and closes the menu",Flag="__ui_menu_key",Default=window.key,
+Title="Menu key",Flag="__ui_menu_key",Default=window.key,
 Callback=function(key)window:SetToggleKey(key)end,
 })
 window._menuListeners=window._menuListeners or{}
@@ -10509,7 +10510,7 @@ if math.abs(value-percent)<math.abs(nearest-percent)then nearest=value end
 end
 if window.cfg.UIScale~=false then
 scaleDropdown=menu:Dropdown({
-Title="UI scale",Desc="Bigger or smaller menu",Items=SCALES,Default=nearest.."%",
+Title="UI scale",Items=SCALES,Default=nearest.."%",
 Callback=function(text)window:SetUIScale((tonumber(text:match("%d+"))or 100)/100)end,
 })
 end
@@ -10615,7 +10616,7 @@ window:Notify({Title="Descriptions",Content="Applies the next time the script ru
 end})
 styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
 Callback=function(on)window:SetIconBoxes(on)end})
-look2:Toggle({Title="Gradient border",Desc="Accent fade on the window edge",Flag="__ui_edge_gradient",
+look2:Toggle({Title="Gradient border",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
 look2:Toggle({Title="Blur game",Desc="Blurs the game while open",Flag="__ui_blur",
 Default=window.blur==true,Callback=function(on)window:SetBlur(on)end})

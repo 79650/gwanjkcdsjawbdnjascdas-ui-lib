@@ -241,6 +241,7 @@ Card:Dropdown({ Title = "Font", Flag = "font", Items = { "Gotham", "Code", "Arca
 
 Card:Dropdown({ Title = "Show", Flag = "parts", Multi = true, Items = { "Name", "Health", "Distance" }, Default = { "Name" } })
 -- (a multi box shows as many names as fit, then "+N": "Name, Health +2")
+-- NoneText = "All": what the box says while nothing is chosen (default "None"), for a filter where none means all
 
 Card:Dropdown({ Title = "Target", Flag = "priority", AllowNone = true, Items = {
     { Title = "Closest",   Icon = "footprints", Desc = "Nearest to you" },

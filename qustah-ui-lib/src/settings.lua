@@ -122,7 +122,7 @@ return function(window, cfg)
     local menuTabs = simple and interface:Card({ Title = "Menu", Side = "Right", Icon = "settings-2", Compact = true }):Tabs({ "Behaviour", "Window" }) or nil
     local menu = menuTabs and menuTabs.Behaviour or interface:Card({ Title = "Behaviour", Side = "Right", Icon = "settings-2" })
     local menuKey = menu:Keybind({
-        Title = "Menu key", Desc = "Opens and closes the menu", Flag = "__ui_menu_key", Default = window.key,
+        Title = "Menu key", Flag = "__ui_menu_key", Default = window.key,
         Callback = function(key) window:SetToggleKey(key) end,
     })
     window._menuListeners = window._menuListeners or {}
@@ -138,7 +138,7 @@ return function(window, cfg)
     end
     if window.cfg.UIScale ~= false then
         scaleDropdown = menu:Dropdown({
-            Title = "UI scale", Desc = "Bigger or smaller menu", Items = SCALES, Default = nearest .. "%",
+            Title = "UI scale", Items = SCALES, Default = nearest .. "%",
             Callback = function(text) window:SetUIScale((tonumber(text:match("%d+")) or 100) / 100) end,
         })
     end
@@ -255,7 +255,7 @@ return function(window, cfg)
         end })
     styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
-    look2:Toggle({ Title = "Gradient border", Desc = "Accent fade on the window edge", Flag = "__ui_edge_gradient",
+    look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
     look2:Toggle({ Title = "Blur game", Desc = "Blurs the game while open", Flag = "__ui_blur",
         Default = window.blur == true, Callback = function(on) window:SetBlur(on) end })

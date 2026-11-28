@@ -1,4 +1,4 @@
--- card:Dropdown({ Title, Desc, Flag, Items = {...}, Default, Multi, AllowNone, Search, DragSelect, Callback, Locked })
+-- card:Dropdown({ Title, Desc, Flag, Items = {...}, Default, Multi, AllowNone, NoneText, Search, DragSelect, Callback, Locked })
 -- Single: Value is the chosen option. Multi: Value is a list of chosen options.
 -- Options can be:
 --   strings                                   { "Head", "Body" }
@@ -7,6 +7,7 @@
 -- Search = true (automatic above 8 options) puts a filter box at the top; long lists are drawn in chunks while
 -- scrolling, so thousands of options stay fast. Multi lists can be ticked by dragging over them (DragSelect = false
 -- turns it off). AllowNone = true lets a single dropdown be cleared by clicking the chosen option again.
+-- NoneText = "All": what the button says while nothing is chosen (default "None").
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -16,6 +17,8 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 local ITEM, ITEM_DESC, MAX_HEIGHT, SEARCH, CHUNK = 24, 34, 176, 28, 60
 
 return function(card, cfg)
+    -- what the button says when nothing is chosen ("All" for a filter where nothing chosen means everything)
+    local noneText = cfg.NoneText and tostring(cfg.NoneText) or "None"
     local window = card.window
     local multi = cfg.Multi == true
     local options, info = {}, {} -- options: keys in order; info[key] = { Title, Icon, Image, Desc, Locked }
@@ -97,7 +100,7 @@ return function(card, cfg)
             local room = button.AbsoluteSize.X > 0 and (button.AbsoluteSize.X / scale - 30) or 140
             local titles = {}
             for _, key in ipairs(element.Value) do titles[#titles + 1] = titleOf(key) end
-            text = #titles > 0 and table.concat(titles, ", ") or "None"
+            text = #titles > 0 and table.concat(titles, ", ") or noneText
             if #titles > 1 and Util.textWidth(text, 10, Enum.Font.Gotham) > room then
                 local shown = titles[1]
                 for count = 2, #titles do
@@ -111,7 +114,7 @@ return function(card, cfg)
                 end
             end
         else
-            text = element.Value and titleOf(element.Value) or "None"
+            text = element.Value and titleOf(element.Value) or noneText
         end
         valueLabel.Text = text
         -- single value with an icon / picture: show it in the box
