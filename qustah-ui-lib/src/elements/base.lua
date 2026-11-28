@@ -117,8 +117,9 @@ function Base.row(card, cfg, height, opts)
     -- title text; hovered, it fills with the accent.
     if cfg.Help and cfg.__helpAtTitle then
         local mark = create("TextButton", {
-            Name = "Help", Text = "?", TextSize = 9, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.8,
-            BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(13, 13), ZIndex = 5, Parent = row,
+            Name = "Help", Text = "?", TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.8,
+            TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center,
+            BorderSizePixel = 0, Size = UDim2.fromOffset(13, 13), ZIndex = 5, Parent = row,
         })
         Theme.bind(mark, "TextColor3", "accent")
         Theme.bind(mark, "BackgroundColor3", "accent")
@@ -129,7 +130,8 @@ function Base.row(card, cfg, height, opts)
             local width = title.TextBounds.X
             if width <= 0 then width = Util.textWidth(title.Text, title.TextSize, title.Font) end
             local room = title.AbsoluteSize.X > 0 and title.AbsoluteSize.X / ((card.window.scale and card.window.scale.Scale) or 1) or width
-            mark.Position = UDim2.new(0, title.Position.X.Offset + math.min(width, room) + 5, 0, centre) -- (always 5 px after the text)
+            -- always 5 px after the text, on whole pixels (a half-pixel box draws its ? off centre)
+            mark.Position = UDim2.fromOffset(math.floor(title.Position.X.Offset + math.min(width, room) + 5 + 0.5), math.floor(centre - 6.5 + 0.5))
         end
         place()
         -- the drawn text width (TextBounds) is exact once Roblox has laid the text out: placed again then, and on any change
