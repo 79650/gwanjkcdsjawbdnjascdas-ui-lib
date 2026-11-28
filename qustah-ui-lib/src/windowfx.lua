@@ -7,6 +7,7 @@
 --   Window:SetCorners(mode)       "Sharp" / "Normal" / "Round": how round every corner of the menu is (Corners = ...)
 --   Window:SetCardStyle(style)    "Normal" / "Outlined": cards with their fill, or only their outline (Cards = ...)
 --   Window:SetIconBoxes(on)       card title icons in a small accent-tinted box (IconBoxes = true)
+--   Window:SetTexture(name)       "None" / "Dots" / "Lines" / "Grid": a faint pattern behind the cards (Texture = ...)
 --   Window:SetEdgeGradient(on)    the window edge in the accent, bright at two corners and fading out between them
 --                                 (on by default; EdgeGradient = false / Settings turns it off)
 --   Welcome toast: "Signed in as <name>" the first time an account opens this UI (Welcome = false turns it off).
@@ -141,6 +142,14 @@ return function(Window)
     function Window:SetIconBoxes(on)
         self.iconBoxes = on == true
         restyleCards(self)
+    end
+    function Window:SetTexture(name)
+        local Textures = require("textures")
+        name = Textures.styles[name] and name or "None"
+        if not self.pages then return false end
+        local shown = Textures.apply(self.pages, name)
+        self.texture = shown and name or "None"
+        return shown
     end
 
     ------------------------------------------------------------------ gradient edge
@@ -308,6 +317,7 @@ return function(Window)
         if cfg.Corners then self:SetCorners(cfg.Corners) end
         self.cardStyle = cfg.Cards == "Outlined" and "Outlined" or "Normal"
         self.iconBoxes = cfg.IconBoxes == true
+        if cfg.Texture then self:SetTexture(cfg.Texture) end
         local blur = memory.blur
         if blur == nil then blur = cfg.Blur == true end
         -- (BlurSize holds even when the blur starts off and the Settings switch turns it on later)

@@ -187,7 +187,7 @@ return function(window, cfg)
     })
     -- the look of the menu back to its defaults (theme, accent, font, window, overlays, scale) - nothing else changes
     local LOOK_FLAGS = { "__ui_theme", "__ui_accent", "__ui_font", "__ui_textsize", "__ui_glow", "__ui_transparency", "__ui_bg", "__ui_bg_alpha",
-        "__ui_live", "__ui_edge_glow", "__ui_edge_gradient", "__ui_motion", "__ui_corners", "__ui_cards", "__ui_iconboxes", "__ui_blur", "__ui_hud_watermark", "__ui_hud_keys", "__ui_hud_session", "__ui_hud_stats", "__ui_dock", "__ui_pagetabs" }
+        "__ui_live", "__ui_edge_glow", "__ui_edge_gradient", "__ui_motion", "__ui_corners", "__ui_cards", "__ui_iconboxes", "__ui_texture", "__ui_blur", "__ui_hud_watermark", "__ui_hud_keys", "__ui_hud_session", "__ui_hud_stats", "__ui_dock", "__ui_pagetabs" }
     if not simple then menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = function()
         window:Confirm("Reset the interface?", "Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.", function()
             for _, flag in ipairs(LOOK_FLAGS) do
@@ -236,6 +236,11 @@ return function(window, cfg)
         Callback = function(mode) window:SetCorners(mode) end })
     look2:Segment({ Title = "Cards", Items = { "Normal", "Outlined" }, Default = window.cardStyle or "Normal", Flag = "__ui_cards",
         Callback = function(style) window:SetCardStyle(style) end })
+    local textureDropdown = look2:Dropdown({ Title = "Texture", Items = require("textures").order, Default = window.texture or "None", Flag = "__ui_texture",
+        Callback = function(name)
+            if not window:SetTexture(name) then window:Notify({ Title = "Texture", Content = "Needs getcustomasset", Color = RED }) end
+        end })
+    if not Util.canCustomAsset() then textureDropdown:Lock("Needs getcustomasset") end
     look2:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
     look2:Toggle({ Title = "Gradient border", Desc = "Accent fade on the window edge", Flag = "__ui_edge_gradient",

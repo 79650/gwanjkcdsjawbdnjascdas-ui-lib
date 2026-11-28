@@ -36,6 +36,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `LiveBackground`, `AccentGlow` | `false` | slow accent light drifting behind the content; window edge that pulses in the accent colour |
 | `Corners` | `"Normal"` | `"Sharp"` (3 px at most) / `"Normal"` / `"Round"` (corners of 6 px and up 1.8× as round); Settings › Window › Corners, `Window:SetCorners` |
 | `Cards` | `"Normal"` | `"Outlined"`: cards without their fill, only the outline; Settings › Window › Cards, `Window:SetCardStyle` |
+| `Texture` | `"None"` | `"Dots"` / `"Lines"` / `"Grid"` (with a soft dark edge): a faint pattern behind the cards; the tiles are in the lib (written to QustahUI/textures, needs getcustomasset); Settings › Window › Texture, `Window:SetTexture` |
 | `IconBoxes` | `false` | card title icons in a small accent-tinted box; Settings › Window › Icon boxes, `Window:SetIconBoxes` |
 | `EdgeGradient` | `true` | the window edge in the accent colour, lit at the top-left and bottom-right corners and fading out between them; Settings › Window › Gradient border, `Window:SetEdgeGradient` |
 | `Animations` | `true` | click feedback: a ripple from the pointer on buttons, segment words and tabs, the filled Pills pill sliding to the chosen word, a check box that pops and draws its tick; Settings › Menu › Animations (other transitions stay) |
@@ -535,7 +536,7 @@ Tab:Page("Movement", { Compact = true })                               -- one pa
 Page:Card({ Title = "FOV", Compact = false })                          -- a card can opt out (or in)
 Window:SettingsTab({ Compact = true })
 Window:SettingsTab({ Icon = false })   -- no icon in the sidebar (like tabs made without one)
-Window:SettingsTab({ Simple = true })   -- a small script: all four pages, Interface with the everyday settings only (Appearance with Theme | Text tabs, a compact Menu card with Behaviour | Window tabs, no dock choice) (theme, font, text size, menu key, scale, free mouse, animations, anonymous, reset layout / unload, transparency, corners, cards, icon boxes, gradient border, dock, blur)
+Window:SettingsTab({ Simple = true })   -- a small script: all four pages, Interface with the everyday settings only (Appearance with Theme | Text tabs, a compact Menu card with Behaviour | Window tabs, no dock choice) (theme, font, text size, menu key, scale, free mouse, animations, anonymous, reset layout / unload, transparency, corners, cards, texture, icon boxes, gradient border, dock, blur)
 ```
 Compact cards have tighter padding, a line under the title, 6 px shorter rows, slimmer buttons and sliders, and a check box in place of each toggle's switch (same element, same flag).
 

@@ -226,6 +226,7 @@ local function makeFolders(path)
         if not isfolder(built) then makefolder(built) end
     end
 end
+Util.makeFolders = makeFolders -- (the folders of a file path, made where missing)
 
 -- Util.cacheFiles({ { path = "QustahUI/x.png", url = "https://...", check = function(body) return ok end }, ... },
 --     (urls = { "https://a/...", "https://b/..." } instead of url: tried in order until one works)
