@@ -1924,12 +1924,12 @@ end
 end
 if cfg.Help and cfg.__helpAtTitle then
 local mark=create("TextButton",{
-Name="Help",Text="?",TextSize=9,Font=Enum.Font.GothamBold,AutoButtonColor=false,BackgroundTransparency=0.82,
+Name="Help",Text="?",TextSize=9,Font=Enum.Font.GothamBold,AutoButtonColor=false,BackgroundTransparency=0.8,
 BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(13,13),ZIndex=5,Parent=row,
 })
-Theme.bind(mark,"TextColor3","muted")
-Theme.bind(mark,"BackgroundColor3","muted")
-Util.create("UICorner",{CornerRadius=UDim.new(0.5,0),Parent=mark})
+Theme.bind(mark,"TextColor3","accent")
+Theme.bind(mark,"BackgroundColor3","accent")
+Util.corner(mark,3)
 local centre=title.Position.Y.Offset+title.Size.Y.Offset/2
 title.Size=UDim2.new(1,title.Size.X.Offset-20,0,title.Size.Y.Offset)
 local function place()
@@ -1943,15 +1943,15 @@ title:GetPropertyChangedSignal("TextBounds"):Connect(place)
 title:GetPropertyChangedSignal("Text"):Connect(place)
 title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 local function show()
-Theme.tweenTo(mark,"TextColor3","heading",0.1)
-mark.BackgroundTransparency=0.6
+Theme.bind(mark,"TextColor3","onAccent")
+Util.tween(mark,0.1,{BackgroundTransparency=0})
 card.window:_tip(cfg.Help,mark)
 end
 mark.Activated:Connect(show)
 mark.MouseEnter:Connect(show)
 mark.MouseLeave:Connect(function()
-Theme.tweenTo(mark,"TextColor3","muted",0.1)
-mark.BackgroundTransparency=0.82
+Theme.bind(mark,"TextColor3","accent")
+Util.tween(mark,0.1,{BackgroundTransparency=0.8})
 card.window:_hideTip()
 end)
 elseif cfg.Help then

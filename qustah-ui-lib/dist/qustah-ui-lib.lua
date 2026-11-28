@@ -2176,15 +2176,16 @@ function Base.row(card, cfg, height, opts)
             if desc then desc.Position = UDim2.fromOffset(22, desc.Position.Y.Offset) desc.Size = UDim2.new(1, desc.Size.X.Offset - 22, 0, 14) end
         end
     end
-    -- A description shown on hover (Settings › Style › Descriptions): a small ? right after the title text.
+    -- A description shown on hover (Settings › Style › Descriptions): a small accent-tinted square ? right after the
+    -- title text; hovered, it fills with the accent.
     if cfg.Help and cfg.__helpAtTitle then
         local mark = create("TextButton", {
-            Name = "Help", Text = "?", TextSize = 9, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.82,
+            Name = "Help", Text = "?", TextSize = 9, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.8,
             BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(13, 13), ZIndex = 5, Parent = row,
         })
-        Theme.bind(mark, "TextColor3", "muted")
-        Theme.bind(mark, "BackgroundColor3", "muted")
-        Util.create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = mark })
+        Theme.bind(mark, "TextColor3", "accent")
+        Theme.bind(mark, "BackgroundColor3", "accent")
+        Util.corner(mark, 3)
         local centre = title.Position.Y.Offset + title.Size.Y.Offset / 2
         title.Size = UDim2.new(1, title.Size.X.Offset - 20, 0, title.Size.Y.Offset) -- (room for the mark when the title is long)
         local function place()
@@ -2199,15 +2200,16 @@ function Base.row(card, cfg, height, opts)
         title:GetPropertyChangedSignal("Text"):Connect(place)
         title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
         local function show()
-            Theme.tweenTo(mark, "TextColor3", "heading", 0.1)
-            mark.BackgroundTransparency = 0.6 -- (the hovered ? lights up: it is clear which row the tip is about)
+            -- (the hovered ? fills: it is clear which row the tip is about)
+            Theme.bind(mark, "TextColor3", "onAccent")
+            Util.tween(mark, 0.1, { BackgroundTransparency = 0 })
             card.window:_tip(cfg.Help, mark)
         end
         mark.Activated:Connect(show)
         mark.MouseEnter:Connect(show)
         mark.MouseLeave:Connect(function()
-            Theme.tweenTo(mark, "TextColor3", "muted", 0.1)
-            mark.BackgroundTransparency = 0.82
+            Theme.bind(mark, "TextColor3", "accent")
+            Util.tween(mark, 0.1, { BackgroundTransparency = 0.8 })
             card.window:_hideTip()
         end)
     -- Help = "text": a small (i) icon left of the control; hover (or tap) shows the text next to the pointer.
