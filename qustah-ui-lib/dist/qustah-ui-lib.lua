@@ -2191,10 +2191,12 @@ function Base.row(card, cfg, height, opts)
             local width = title.TextBounds.X
             if width <= 0 then width = Util.textWidth(title.Text, title.TextSize, title.Font) end
             local room = title.AbsoluteSize.X > 0 and title.AbsoluteSize.X / ((card.window.scale and card.window.scale.Scale) or 1) or width
-            mark.Position = UDim2.new(0, title.Position.X.Offset + math.min(width, room) + 6, 0, centre)
+            mark.Position = UDim2.new(0, title.Position.X.Offset + math.min(width, room) + 5, 0, centre) -- (always 5 px after the text)
         end
         place()
+        -- the drawn text width (TextBounds) is exact once Roblox has laid the text out: placed again then, and on any change
         title:GetPropertyChangedSignal("TextBounds"):Connect(place)
+        title:GetPropertyChangedSignal("Text"):Connect(place)
         title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
         local function show()
             Theme.tweenTo(mark, "TextColor3", "heading", 0.1)
