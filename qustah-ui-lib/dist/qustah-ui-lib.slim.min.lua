@@ -1931,6 +1931,7 @@ BorderSizePixel=0,Size=UDim2.fromOffset(13,13),ZIndex=5,Parent=row,
 Theme.bind(mark,"TextColor3","accent")
 Theme.bind(mark,"BackgroundColor3","accent")
 Util.corner(mark,3)
+Util.padding(mark,0,0,0,2)
 local centre=title.Position.Y.Offset+title.Size.Y.Offset/2
 title.Size=UDim2.new(1,title.Size.X.Offset-20,0,title.Size.Y.Offset)
 local function place()

@@ -124,6 +124,9 @@ function Base.row(card, cfg, height, opts)
         Theme.bind(mark, "TextColor3", "accent")
         Theme.bind(mark, "BackgroundColor3", "accent")
         Util.corner(mark, 3)
+        -- (Roblox draws the ? glyph a pixel low in its line: 2 px of bottom padding lifts it 1 px, so the space above and
+        -- below it is the same)
+        Util.padding(mark, 0, 0, 0, 2)
         local centre = title.Position.Y.Offset + title.Size.Y.Offset / 2
         title.Size = UDim2.new(1, title.Size.X.Offset - 20, 0, title.Size.Y.Offset) -- (room for the mark when the title is long)
         local function place()
