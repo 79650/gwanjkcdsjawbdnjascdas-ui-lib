@@ -38,7 +38,10 @@ local create = Util.create
 -- Roundness of the whole UI (Settings › Style › Corners): every Util.corner keeps its own radius and shows it per the
 -- mode. Sharp: 3 px at most; Round: corners of 6 px and up 1.8 times as round, 16 px at most.
 Util.Roundness = "Normal"
-local corners = setmetatable({}, { __mode = "k" }) -- UICorner -> its own radius
+-- UICorner -> its own radius. A strong table: Roblox can collect an Instance's Lua handle while the Instance is still
+-- in the game, so a weak table loses corners nothing else in Lua points at (then only some corners changed).
+-- Entries go when the corner is destroyed.
+local corners = {}
 local function shaped(radius)
     if Util.Roundness == "Sharp" then return math.min(radius, 3) end
     -- (small corners - check boxes, tags - stay: rounder they would turn into circles)
@@ -49,6 +52,7 @@ function Util.corner(object, radius)
     radius = radius or 6
     local round = create("UICorner", { CornerRadius = UDim.new(0, shaped(radius)), Parent = object })
     corners[round] = radius
+    pcall(function() round.Destroying:Connect(function() corners[round] = nil end) end)
     return round
 end
 -- a corner made by Util.corner gets a radius of its own (the roundness still applies)
@@ -60,7 +64,7 @@ end
 function Util.setRoundness(mode)
     Util.Roundness = (mode == "Sharp" or mode == "Round") and mode or "Normal"
     for round, radius in pairs(corners) do
-        if round.Parent then round.CornerRadius = UDim.new(0, shaped(radius)) end
+        if round.Parent then round.CornerRadius = UDim.new(0, shaped(radius)) else corners[round] = nil end
     end
 end
 function Util.stroke(object, color, transparency, thickness)

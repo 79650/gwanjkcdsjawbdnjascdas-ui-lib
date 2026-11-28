@@ -1135,6 +1135,11 @@ end
 
 function Window:Destroy()
     if not self.alive then return end
+    -- a window save still waiting (it waits half a second) is written now, or it would be lost
+    if self._memoryQueued and self.cfg.SaveWindow ~= false then
+        self._memoryQueued = false
+        pcall(function() self.Config:WriteMemory(self.memory) end)
+    end
     self.alive = false
     self._drag, self._capture = nil, nil
     self.maid:clean()

@@ -10610,7 +10610,7 @@ Callback=function(choice)
 local wanted=choice=="On hover"and"Hover"or"Shown"
 if(window.memory.descriptions or(window.descTips and"Hover"or"Shown"))==wanted then return end
 window.memory.descriptions=wanted
-window:_saveMemory()
+pcall(function()window.Config:WriteMemory(window.memory)end)
 window:Notify({Title="Descriptions",Content="Applies the next time the script runs"})
 end})
 styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
@@ -12464,7 +12464,7 @@ return object
 end
 local create=Util.create
 Util.Roundness="Normal"
-local corners=setmetatable({},{__mode="k"})
+local corners={}
 local function shaped(radius)
 if Util.Roundness=="Sharp"then return math.min(radius,3)end
 if Util.Roundness=="Round"and radius>=6 then return math.max(radius,math.min(radius*1.8,16))end
@@ -12474,6 +12474,7 @@ function Util.corner(object,radius)
 radius=radius or 6
 local round=create("UICorner",{CornerRadius=UDim.new(0,shaped(radius)),Parent=object})
 corners[round]=radius
+pcall(function()round.Destroying:Connect(function()corners[round]=nil end)end)
 return round
 end
 function Util.setCornerRadius(round,radius)
@@ -12484,7 +12485,7 @@ end
 function Util.setRoundness(mode)
 Util.Roundness=(mode=="Sharp"or mode=="Round")and mode or"Normal"
 for round,radius in pairs(corners)do
-if round.Parent then round.CornerRadius=UDim.new(0,shaped(radius))end
+if round.Parent then round.CornerRadius=UDim.new(0,shaped(radius))else corners[round]=nil end
 end
 end
 function Util.stroke(object,color,transparency,thickness)
@@ -14257,6 +14258,10 @@ end
 end
 function Window:Destroy()
 if not self.alive then return end
+if self._memoryQueued and self.cfg.SaveWindow~=false then
+self._memoryQueued=false
+pcall(function()self.Config:WriteMemory(self.memory)end)
+end
 self.alive=false
 self._drag,self._capture=nil,nil
 self.maid:clean()

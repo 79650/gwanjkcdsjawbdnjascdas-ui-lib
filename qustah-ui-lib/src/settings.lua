@@ -249,7 +249,8 @@ return function(window, cfg)
             local wanted = choice == "On hover" and "Hover" or "Shown"
             if (window.memory.descriptions or (window.descTips and "Hover" or "Shown")) == wanted then return end
             window.memory.descriptions = wanted
-            window:_saveMemory()
+            -- (written now: the usual save waits half a second, and a re-run right away unloads this window first)
+            pcall(function() window.Config:WriteMemory(window.memory) end)
             window:Notify({ Title = "Descriptions", Content = "Applies the next time the script runs" })
         end })
     styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
