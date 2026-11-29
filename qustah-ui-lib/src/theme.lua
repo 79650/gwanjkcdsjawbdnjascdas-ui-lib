@@ -307,6 +307,31 @@ function Theme.makePack(p)
     return pack
 end
 Theme.packOrder = { "Ash", "Charcoal", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Peach", "Rust" }
+-- Colour variants to try out ("Ash 2", "Ash 3", ...): made from a few colours like custom themes, each listed right
+-- after the theme it varies; it keeps that theme's state colours and extras.
+local VARIANTS = {
+    { "Ash", { base = "#1E1F22", text = "#E6E6EA", muted = "#9C9DA6", accent = "#C9CBD6" }, { base = "#1D1C1B", text = "#E8E6E3", muted = "#A09D98", accent = "#E2DED6" } },
+    { "Charcoal", { base = "#131316", text = "#E4E5EA", muted = "#9497A0", accent = "#A9B4C9" }, { base = "#141414", text = "#E6E6E6", muted = "#94949A", accent = "#E4E4E7" } },
+    { "Onyx", { base = "#0A0A0B", text = "#E2E2E2", muted = "#8C8C90", accent = "#FFFFFF" }, { base = "#0E0E10", text = "#DEE0E4", muted = "#8B8F96", accent = "#C7CCD4" } },
+    { "Charcoal Rose", { base = "#17151A", text = "#E8E4EA", muted = "#9C96A2", accent = "#F2A7C3" }, { base = "#151316", text = "#E6E2E4", muted = "#9A9498", accent = "#E8899F" } },
+    { "Ice", { base = "#10141A", text = "#E0E8F2", muted = "#8C98A8", accent = "#9FD2FF" }, { base = "#111315", text = "#E4E8EC", muted = "#929AA3", accent = "#CDE6F7" } },
+    { "Forest", { base = "#18201C", text = "#E0EBE4", muted = "#8FA698", accent = "#7FD49E" }, { base = "#1C2420", text = "#E2EBE2", muted = "#97A897", accent = "#B5D98C" } },
+    { "Wine", { base = "#22181B", text = "#EEE2E5", muted = "#A8939A", accent = "#E58FA6" }, { base = "#2A1E22", text = "#EEE2E8", muted = "#AA96A2", accent = "#D9A0C8" } },
+    { "Peach", { base = "#1C1716", text = "#F0E6E1", muted = "#A8988F", accent = "#FFC39E" }, { base = "#211B1A", text = "#EEE4E0", muted = "#A6968F", accent = "#F2A98A" } },
+    { "Rust", { base = "#1A1311", text = "#EEE2DC", muted = "#A8948A", accent = "#E8875A" }, { base = "#201715", text = "#EEE4DE", muted = "#A8968C", accent = "#D9A06A" } },
+}
+for _, entry in ipairs(VARIANTS) do
+    local parent = Theme.packs[entry[1]]
+    local at = table.find(Theme.packOrder, entry[1])
+    for index = 2, 3 do
+        local pack = Theme.makePack(entry[index])
+        for _, role in ipairs({ "success", "warning", "danger" }) do pack[role] = parent[role] end
+        pack.extras = parent.extras
+        local name = entry[1] .. " " .. index
+        Theme.packs[name] = pack
+        table.insert(Theme.packOrder, at + index - 1, name)
+    end
+end
 Theme.defaultPack = "Ash"
 local DEFAULTS = {}
 for role, color in pairs(Theme.colors) do DEFAULTS[role] = color end
