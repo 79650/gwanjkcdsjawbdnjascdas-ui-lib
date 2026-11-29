@@ -141,12 +141,17 @@ return function(card, cfg)
     end
     element.BindMode = cfg.BindMode == "Hold" and "Hold" or "Toggle"
     function element:SetBindMode(mode) self.BindMode = mode == "Hold" and "Hold" or "Toggle" end
+    -- (pressed while the menu is hidden: a short pill says what the key did)
+    local function told()
+        if not window.visible and window._keyPill then window:_keyPill(element.Title, element.Value) end
+    end
     function element:_onBind()
         if self.Locked then return end
         if self.BindMode == "Hold" then self._held = true self:Set(true) else self:Set(not self.Value) end
+        told()
     end
     function element:_onRelease()
-        if self.BindMode == "Hold" and self._held then self._held = false self:Set(false) end
+        if self.BindMode == "Hold" and self._held then self._held = false self:Set(false) told() end
     end
     if bindable then
         -- the bound key: a small key cap left of the switch (same look as the Keybind element, smaller)

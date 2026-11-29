@@ -984,6 +984,50 @@ function Window:_checkKeys()
 end
 function Window:GetKeyConflicts() return self._keyConflicts or {} end
 
+-- A switch flipped with its key while the menu is hidden shows a short pill at the top of the screen: a dot in the
+-- theme's live colour, the switch's name and an ON / OFF badge (grey while off). Its corners follow Settings ›
+-- Style › Corners. A new press replaces the one on screen.
+function Window:_keyPill(title, on)
+    local pill = self._keyPillFrame
+    if not pill or not pill.Parent then
+        pill = create("Frame", { Name = "KeyPill", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 58),
+            Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BorderSizePixel = 0, Visible = false, ZIndex = 320, Parent = self.gui })
+        Theme.bind(pill, "BackgroundColor3", "card")
+        Util.corner(pill, 9)
+        Theme.bind(Util.stroke(pill), "Color", "line")
+        Util.padding(pill, 14, 8, 0, 0)
+        Util.list(pill, 10, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)
+        local dot = create("Frame", { Name = "Dot", Size = UDim2.fromOffset(8, 8), BorderSizePixel = 0, LayoutOrder = 1, ZIndex = 321, Parent = pill })
+        Util.corner(dot, 4)
+        local name = Util.label(pill, "", 11, { Name = "Title", Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X,
+            TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2, ZIndex = 321 })
+        Theme.bind(name, "TextColor3", "heading")
+        local badge = create("Frame", { Name = "Badge", Size = UDim2.fromOffset(40, 20), BorderSizePixel = 0, LayoutOrder = 3, ZIndex = 321, Parent = pill })
+        Util.corner(badge, 6)
+        Util.label(badge, "", 9, { Name = "State", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center,
+            Font = Enum.Font.GothamBold, ZIndex = 322 })
+        self._keyPillFrame = pill
+    end
+    local badge = pill.Badge
+    pill.Title.Text = tostring(title or "")
+    badge.State.Text = on and "ON" or "OFF"
+    Theme.bind(pill.Dot, "BackgroundColor3", on and "live" or "buttonEdge")
+    Theme.bind(badge, "BackgroundColor3", on and "live" or "input")
+    badge.BackgroundTransparency = on and 0.8 or 0
+    badge:SetAttribute("QRestBackgroundTransparency", badge.BackgroundTransparency)
+    Theme.bind(badge.State, "TextColor3", on and "live" or "muted")
+    local shown = pill.Visible
+    pill.Visible = true
+    Util.fadeTree(pill, 0.15, 0, not shown)
+    local token = {}
+    self._keyPillToken = token
+    task.delay(1.6, function()
+        if self._keyPillToken ~= token or not pill.Parent then return end
+        Util.fadeTree(pill, 0.25, 1)
+        task.delay(0.3, function() if self._keyPillToken == token then pill.Visible = false end end)
+    end)
+end
+
 -- A key picked for `element` that something else already uses is refused: the old key stays and a notification says
 -- who has it. `menu` = the pick is for the menu key itself. Returns true when refused.
 function Window:_refuseKey(key, element, menu)
