@@ -283,7 +283,7 @@ Card:Keybind({ Title = "Hold to aim", Default = Enum.KeyCode.E, Mode = "Hold",
 
 Click the badge, then press a key (Backspace clears, Esc cancels). `Callback` runs when the key changes. `Pressed` runs on every press.
 
-**Key conflicts.** When two binds (toggles, buttons, keybinds, key hints) use the same key, or one uses the menu key, their key tags turn yellow and hovering one says what else uses the key. A conflict made after the start also shows a notification. `Window:GetKeyConflicts()` returns `{ [key] = { titles } }`.
+**Key conflicts.** Picking a key that another bind (toggle, button, keybind, key hint) or the menu key already uses is refused: the old key stays and a notification says who has it (the menu key and Settings › Keys too). Conflicts a script starts with (two binds given the same key) are marked: their key tags turn yellow and hovering one says what else uses the key. `Window:GetKeyConflicts()` returns `{ [key] = { titles } }`.
 
 ### ColorPicker, Gradient and Swatches
 

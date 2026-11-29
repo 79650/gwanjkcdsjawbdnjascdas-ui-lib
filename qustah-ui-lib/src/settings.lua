@@ -442,7 +442,8 @@ return function(window, cfg)
                 window._capture = function(key)
                     if key == Enum.KeyCode.Escape then refresh() return end
                     if key == Enum.KeyCode.Backspace then key = nil end
-                    if row.element and key == window.key then refresh() return end -- the menu key stays the menu key
+                    -- a key something else uses is refused (with a notification); the menu row is the menu key itself
+                    if window:_refuseKey(key, row.element or window.flags.__ui_menu_key, row.element == nil) then refresh() return end
                     pcall(rebind, row, key)
                     refresh()
                 end

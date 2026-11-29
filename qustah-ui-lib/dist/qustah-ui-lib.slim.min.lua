@@ -4969,7 +4969,7 @@ end
 element:Set({modifier,key})
 return
 end
-if key==window.key then element:Set(element.Value,true)return end
+if window:_refuseKey(key,element,element.Flag=="__ui_menu_key")then element:Set(element.Value,true)return end
 element:Set(key)
 end
 window._capture=capture
@@ -7504,7 +7504,7 @@ if element.Locked then return end
 tag.Text,tag.Visible="...",true
 title.Size=UDim2.new(1,-(100-(box and 20 or 0)+(cfg.Help and 16 or 0)),0,title.Size.Y.Offset)
 window._capture=function(key)
-if key==Enum.KeyCode.Escape or key==window.key then element:SetBind(element.BindKey)
+if key==Enum.KeyCode.Escape or window:_refuseKey(key,element)then element:SetBind(element.BindKey)
 elseif key==Enum.KeyCode.Backspace then element:SetBind(nil)
 else element:SetBind(key)end
 end
@@ -10985,7 +10985,7 @@ list:UpdateRow(index,{"Press a key...",row.title,row.place})
 window._capture=function(key)
 if key==Enum.KeyCode.Escape then refresh()return end
 if key==Enum.KeyCode.Backspace then key=nil end
-if row.element and key==window.key then refresh()return end
+if window:_refuseKey(key,row.element or window.flags.__ui_menu_key,row.element==nil)then refresh()return end
 pcall(rebind,row,key)
 refresh()
 end
@@ -14340,6 +14340,23 @@ end
 self._keyConflicts=conflicts
 end
 function Window:GetKeyConflicts()return self._keyConflicts or{}end
+function Window:_refuseKey(key,element,menu)
+if key==nil or key==Enum.KeyCode.Escape or key==Enum.KeyCode.Backspace then return false end
+local users={}
+if not menu and key==self.key then users[#users+1]="Menu"end
+for other,bound in pairs(self.binds)do
+if other~=element and bound==key and not(other.Row and not other.Row.Parent)
+and not(other.Chord and other.Chord[1]~=nil)
+and not(type(other.Flag)=="string"and other.Flag:sub(1,2)=="__")then
+users[#users+1]=tostring(other.Title or other.Type or"Key")
+end
+end
+if#users==0 then return false end
+table.sort(users)
+self:Notify({Title="Key in use",Content=Util.keyName(key).." is already used by "..table.concat(users," and "),
+Icon="triangle-alert",Color="warning",History=false})
+return true
+end
 function Window:Tab(cfg)
 if type(cfg)=="string"then cfg={Title=cfg}end
 local tab=Tab.new(self,cfg or{})
@@ -14434,7 +14451,7 @@ badge.MouseLeave:Connect(function()Util.tween(outline,0.12,{Transparency=0.3})en
 badge.Activated:Connect(function()
 show("...")
 window._capture=function(key)
-if key==Enum.KeyCode.Escape or(not cfg.Menu and key==window.key)then hint:Set(hint.Value,true)
+if key==Enum.KeyCode.Escape or window:_refuseKey(key,hint,cfg.Menu)then hint:Set(hint.Value,true)
 elseif key==Enum.KeyCode.Backspace and not cfg.Menu then hint:Set(nil)
 else hint:Set(key)end
 end

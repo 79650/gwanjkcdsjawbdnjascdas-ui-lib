@@ -984,6 +984,26 @@ function Window:_checkKeys()
 end
 function Window:GetKeyConflicts() return self._keyConflicts or {} end
 
+-- A key picked for `element` that something else already uses is refused: the old key stays and a notification says
+-- who has it. `menu` = the pick is for the menu key itself. Returns true when refused.
+function Window:_refuseKey(key, element, menu)
+    if key == nil or key == Enum.KeyCode.Escape or key == Enum.KeyCode.Backspace then return false end
+    local users = {}
+    if not menu and key == self.key then users[#users + 1] = "Menu" end
+    for other, bound in pairs(self.binds) do
+        if other ~= element and bound == key and not (other.Row and not other.Row.Parent)
+            and not (other.Chord and other.Chord[1] ~= nil)
+            and not (type(other.Flag) == "string" and other.Flag:sub(1, 2) == "__") then
+            users[#users + 1] = tostring(other.Title or other.Type or "Key")
+        end
+    end
+    if #users == 0 then return false end
+    table.sort(users)
+    self:Notify({ Title = "Key in use", Content = Util.keyName(key) .. " is already used by " .. table.concat(users, " and "),
+        Icon = "triangle-alert", Color = "warning", History = false })
+    return true
+end
+
 -------------------------------------------------------------------------------- public API
 function Window:Tab(cfg)
     if type(cfg) == "string" then cfg = { Title = cfg } end
@@ -1093,7 +1113,7 @@ function Window:KeyHint(cfg)
         show("...")
         window._capture = function(key)
             -- Escape cancels; another hint can't take the menu key
-            if key == Enum.KeyCode.Escape or (not cfg.Menu and key == window.key) then hint:Set(hint.Value, true)
+            if key == Enum.KeyCode.Escape or window:_refuseKey(key, hint, cfg.Menu) then hint:Set(hint.Value, true)
             elseif key == Enum.KeyCode.Backspace and not cfg.Menu then hint:Set(nil)
             else hint:Set(key) end
         end

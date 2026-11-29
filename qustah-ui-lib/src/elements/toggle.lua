@@ -165,7 +165,8 @@ return function(card, cfg)
             tag.Text, tag.Visible = "...", true
             title.Size = UDim2.new(1, -(100 - (box and 20 or 0) + (cfg.Help and 16 or 0)), 0, title.Size.Y.Offset)
             window._capture = function(key)
-                if key == Enum.KeyCode.Escape or key == window.key then element:SetBind(element.BindKey) -- (the menu key stays the menu key)
+                -- (a key something else uses - the menu key included - is refused with a notification)
+                if key == Enum.KeyCode.Escape or window:_refuseKey(key, element) then element:SetBind(element.BindKey)
                 elseif key == Enum.KeyCode.Backspace then element:SetBind(nil)
                 else element:SetBind(key) end
             end

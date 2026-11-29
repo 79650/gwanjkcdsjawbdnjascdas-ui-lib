@@ -126,7 +126,8 @@ return function(card, cfg)
                 element:Set({ modifier, key })
                 return
             end
-            if key == window.key then element:Set(element.Value, true) return end -- the menu key stays the menu key
+            -- a key something else uses (the menu key included) is refused with a notification
+            if window:_refuseKey(key, element, element.Flag == "__ui_menu_key") then element:Set(element.Value, true) return end
             element:Set(key)
         end
         window._capture = capture
