@@ -11562,7 +11562,7 @@ end})end
 local windowCard=menuTabs and menuTabs.Window or interface:Card({Title="Window",Side="Right",Icon="app-window"})
 local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"})or nil
 local look2=windowTabs and windowTabs.Look or windowCard
-look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=25,Default=0,Suffix="%",
+look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=25,Default=math.floor(Theme.glass*100+0.5),Suffix="%",
 Callback=function(value)window:SetBackgroundTransparency(value/100)end})
 if not simple then look2:Segment({Title="Dock",Items={"Right","Bottom","Sidebar"},Default=window.dockSide=="Side"and"Sidebar"or window.dockSide,
 Flag="__ui_dock",Callback=function(side)window:SetDockSide(side=="Sidebar"and"Side"or side)end})end
