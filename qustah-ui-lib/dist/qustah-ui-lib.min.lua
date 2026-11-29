@@ -11440,7 +11440,7 @@ end
 menu:Toggle({Title="Mobile button",Desc="Reopen button while da menu is hidden",Default=window.mobileButton==true,
 Callback=function(on)window:SetMobileButton(on,true)end})
 menu:Toggle({
-Title="Welcome toast",Desc="Greets new accounts on da first open",
+Title="Welcome toast",Desc="Greets new acc on da first open",
 Default=window:_state("welcomeToast")~=false and window.cfg.Welcome~=false,
 Callback=function(on)window:_state("welcomeToast",on)end,
 })
