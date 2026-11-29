@@ -61,6 +61,7 @@ Card.Elements = {
     ThemeGallery = require("elements/themegallery"),
     Canvas      = require("elements/canvas"),
     ItemList    = require("elements/itemlist"),
+    MasterSwitch = require("elements/masterswitch"),
 }
 -- the rows whose description can move into a hover tip (Settings › Style › Descriptions)
 Card.TipRows = {
