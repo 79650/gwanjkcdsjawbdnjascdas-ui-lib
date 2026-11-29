@@ -207,10 +207,11 @@ end
 -- Theme packs: the background / text roles (the accent stays the user's unless it is the neutral one: then the pack's
 -- own accent), and what else the pack brings to the window (Theme.packs[name].extras: see Theme.extras). Built in:
 --   Ash            grey, white accent (the default) Charcoal      dark grey
+--   Midnight       night blue, electric blue       Onyx           near black, white accent
 --   Charcoal Rose  Charcoal with a rose accent     Ice            near black with ice blue
---   Forest         soft dark green, mint accent    Wine           soft red-brown, pink accent
---   Peach          charcoal-brown, peach accent    Onyx           near black, white accent
---   Rust           burnt brown, copper accent
+--   Forest         deep emerald, bright green      Wine           soft red-brown, pink accent
+--   Amethyst       purple wine, lavender accent    Peach          charcoal-brown, peach accent
+--   Latte          light coffee, cream accent      Rust           burnt brown, copper accent
 -- extras.plainSelection: the selected sidebar row keeps a grey fill instead of the accent's tint.
 -- A pack may also bring its own success / warning / danger (footer dot, profile dot, module rows); the rest keep the defaults.
 Theme.packs = {
@@ -248,13 +249,6 @@ Theme.packs = {
         buttonEdge = rgb(63, 63, 66), text = rgb(229, 229, 232), muted = rgb(156, 156, 164), heading = rgb(242, 242, 244), knob = rgb(255, 255, 255),
         accent = rgb(214, 214, 220),
         success = rgb(159, 214, 176), warning = rgb(226, 200, 150), danger = rgb(230, 160, 164),
-    },
-    Forest = {
-        base = rgb(34, 40, 37), footer = rgb(32, 37, 34), dock = rgb(34, 40, 37), selected = rgb(65, 73, 69), icon = rgb(199, 211, 204),
-        card = rgb(42, 49, 45), input = rgb(56, 62, 59), hover = rgb(65, 73, 69), line = rgb(61, 69, 65), edge = rgb(55, 60, 58),
-        buttonEdge = rgb(85, 92, 89), text = rgb(225, 233, 228), muted = rgb(151, 170, 160), heading = rgb(238, 244, 240), knob = rgb(255, 255, 255),
-        accent = rgb(143, 209, 168),
-        success = rgb(143, 209, 168), warning = rgb(222, 196, 128), danger = rgb(226, 138, 128),
     },
     Wine = {
         base = rgb(44, 35, 38), footer = rgb(40, 32, 35), dock = rgb(44, 35, 38), selected = rgb(77, 66, 70), icon = rgb(215, 200, 205),
@@ -306,31 +300,21 @@ function Theme.makePack(p)
     for _ = 1, 10 do if contrast(pack.buttonEdge, pack.card) >= 1.35 then break end pack.buttonEdge = pack.buttonEdge:Lerp(text, 0.08) end
     return pack
 end
-Theme.packOrder = { "Ash", "Charcoal", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Peach", "Rust" }
--- Two more looks per theme to try out ("Ash 2", "Ash 3", ...): own colours and accent, made from a few colours like
--- custom themes and listed right after the theme; they keep that theme's state colours and extras.
-local VARIANTS = {
-    { "Ash", { base = "#2A2B30", text = "#ECEDF1", muted = "#A2A4AE", accent = "#7CC4FF" }, { base = "#1A1B1E", text = "#E8E9E4", muted = "#9B9D97", accent = "#C6F36B" } },
-    { "Charcoal", { base = "#17171A", text = "#ECE9E6", muted = "#A09A94", accent = "#FF9F43" }, { base = "#121620", text = "#E4E8F2", muted = "#8E96AA", accent = "#5B8CFF" } },
-    { "Onyx", { base = "#070707", text = "#E6E6E6", muted = "#8A8A8A", accent = "#3DF5B0" }, { base = "#080808", text = "#E8E4E4", muted = "#8E8888", accent = "#FF4D5E" } },
-    { "Charcoal Rose", { base = "#1B1220", text = "#F0E6F2", muted = "#A493AA", accent = "#FF7EB6" }, { base = "#201618", text = "#F0E6E4", muted = "#A8948F", accent = "#F5C76B" } },
-    { "Ice", { base = "#0B1324", text = "#E2EAF8", muted = "#8A98B4", accent = "#4FD8FF" }, { base = "#2B3340", text = "#EEF3F8", muted = "#A9B4C2", accent = "#D8EEFF" } },
-    { "Forest", { base = "#1E1F14", text = "#ECEBDD", muted = "#A3A28A", accent = "#E6B84A" }, { base = "#0D1F1A", text = "#DFF0E8", muted = "#86A69A", accent = "#34E0A1" } },
-    { "Wine", { base = "#2B0F17", text = "#F4E2E6", muted = "#B08F98", accent = "#FF5C7A" }, { base = "#221326", text = "#F0E4F4", muted = "#A592AC", accent = "#C69CFF" } },
-    { "Peach", { base = "#1D1824", text = "#F2E8EE", muted = "#A598A8", accent = "#FFB28F" }, { base = "#3A2F2B", text = "#F6ECE6", muted = "#BCA9A0", accent = "#FFD3B0" } },
-    { "Rust", { base = "#10191A", text = "#E2EEEC", muted = "#8DA3A1", accent = "#E8763A" }, { base = "#2A2118", text = "#F2E8DC", muted = "#B2A28E", accent = "#F0A04B" } },
+Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Amethyst", "Peach", "Latte", "Rust" }
+-- Themes made from a few colours like custom themes (Theme.makePack); the state colours come from `states` (a built-in
+-- theme with the same feel) unless given.
+local MADE = {
+    Midnight = { colors = { base = "#121620", text = "#E4E8F2", muted = "#8E96AA", accent = "#5B8CFF" }, states = "Charcoal" },
+    Forest = { colors = { base = "#0D1F1A", text = "#DFF0E8", muted = "#86A69A", accent = "#34E0A1" },
+        success = rgb(143, 209, 168), warning = rgb(222, 196, 128), danger = rgb(226, 138, 128) },
+    Amethyst = { colors = { base = "#221326", text = "#F0E4F4", muted = "#A592AC", accent = "#C69CFF" }, states = "Wine" },
+    Latte = { colors = { base = "#3A2F2B", text = "#F6ECE6", muted = "#BCA9A0", accent = "#FFD3B0" }, states = "Peach" },
 }
-for _, entry in ipairs(VARIANTS) do
-    local parent = Theme.packs[entry[1]]
-    local at = table.find(Theme.packOrder, entry[1])
-    for index = 2, 3 do
-        local pack = Theme.makePack(entry[index])
-        for _, role in ipairs({ "success", "warning", "danger" }) do pack[role] = parent[role] end
-        pack.extras = parent.extras
-        local name = entry[1] .. " " .. index
-        Theme.packs[name] = pack
-        table.insert(Theme.packOrder, at + index - 1, name)
-    end
+for name, entry in pairs(MADE) do
+    local pack = Theme.makePack(entry.colors)
+    local from = entry.states and Theme.packs[entry.states] or entry
+    for _, role in ipairs({ "success", "warning", "danger" }) do pack[role] = from[role] end
+    Theme.packs[name] = pack
 end
 Theme.defaultPack = "Ash"
 local DEFAULTS = {}
