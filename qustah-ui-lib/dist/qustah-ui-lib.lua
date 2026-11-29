@@ -12550,7 +12550,59 @@ return function(window, page, defaults)
         if store.Active then saveProfile(store.Active)
         else say("Default is locked - type a name under the table and press Create", "warn") end
     end)
+    -- Hovering "· N unsaved" lists what changed: each setting with its saved value -> the current one.
+    local diff = create("Frame", { Name = "ChangesTip", Size = UDim2.fromOffset(196, 0), AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0,
+        Visible = false, ZIndex = 300, Parent = window.tip.Parent })
+    Theme.bind(diff, "BackgroundColor3", "card")
+    corner(diff, 8)
+    Theme.bind(stroke(diff), "Color", "line")
+    Util.padding(diff, 10, 10, 7, 7)
+    Util.list(diff, 1)
+    local function shown(value)
+        if type(value) == "boolean" then return value and "on" or "off" end
+        if type(value) == "number" then return (string.format("%.2f", value):gsub("%.?0+$", "")) end
+        if type(value) == "table" then return "..." end
+        local text = tostring(value)
+        return #text > 10 and (text:sub(1, 9) .. "...") or text
+    end
+    local function showChanges()
+        local changes, names = store:Changes()
+        if changes == 0 then return end
+        for _, child in ipairs(diff:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+        local saved, now = store.ActiveFlags or defaults or {}, store:Snapshot()
+        local list = {}
+        for _, flag in ipairs(names) do
+            local element = window.flags[flag]
+            list[#list + 1] = { title = element and element.Title and tostring(element.Title) or flag, old = shown(saved[flag]), new = shown(now[flag]) }
+        end
+        table.sort(list, function(a, b) return a.title < b.title end)
+        local head = label(diff, changes .. " unsaved · click to see all", 9, { Name = "Title", Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 0, ZIndex = 301 })
+        Theme.bind(head, "TextColor3", "muted")
+        for index = 1, math.min(#list, 6) do
+            local item = list[index]
+            local line = create("Frame", { Name = "Change", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 17), LayoutOrder = index, ZIndex = 301, Parent = diff })
+            local name = label(line, item.title, 10, { Name = "Setting", Size = UDim2.new(1, -80, 1, 0), ZIndex = 301 })
+            Theme.bind(name, "TextColor3", "heading")
+            local new = label(line, item.new, 10, { Name = "Now", Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 301 })
+            Theme.bind(new, "TextColor3", YELLOW)
+            local old = label(line, item.old .. "  →", 10, { Name = "Saved", Size = UDim2.new(1, -(Util.textWidth(item.new, 10, new.Font) + 5), 1, 0),
+                TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 301 })
+            Theme.bind(old, "TextColor3", "muted")
+        end
+        if #list > 6 then
+            local more = label(diff, "and " .. (#list - 6) .. " more", 9, { Name = "More", Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 7, ZIndex = 301 })
+            Theme.bind(more, "TextColor3", "muted")
+        end
+        -- under the text, left-aligned with it, kept on screen
+        local at = Util.screenPos(changesText)
+        local viewport = Util.viewport()
+        diff.Position = UDim2.fromOffset(math.max(math.min(at.X, viewport.X - 204), 4), at.Y + changesText.AbsoluteSize.Y / 2 + 12)
+        diff.Visible = true
+    end
+    changesButton.MouseEnter:Connect(function() window:_safe("Profiles", showChanges) end)
+    changesButton.MouseLeave:Connect(function() diff.Visible = false end)
     changesButton.Activated:Connect(function()
+        diff.Visible = false
         local changes, names = store:Changes()
         if changes == 0 then return say("No changes since \"" .. (store.Active or "Default") .. "\"") end
         -- flags -> element titles
@@ -12640,7 +12692,9 @@ return function(window, page, defaults)
     Theme.bind(autoHead, "TextColor3", "muted")
     local rowsFrame = create("Frame", { Name = "Rows", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = box })
     Util.list(rowsFrame, 0)
-    local empty = label(card.body, "", 9, { Name = "Empty", Size = UDim2.new(1, 0, 0, 14), LayoutOrder = card:_order(), Visible = false })
+    -- no saved profile (or no match for the search): a quiet centred line inside the table, under the rows
+    local empty = label(rowsFrame, "", 9, { Name = "Empty", Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1e6, Visible = false,
+        TextXAlignment = Enum.TextXAlignment.Center })
     Theme.bind(empty, "TextColor3", "muted")
 
     -- the colour of a profile: Default white, the others from the name
@@ -12815,7 +12869,7 @@ return function(window, page, defaults)
 
     ------------------------------------------------------------ refresh
     function refresh()
-        for _, child in ipairs(rowsFrame:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+        for _, child in ipairs(rowsFrame:GetChildren()) do if child:IsA("GuiObject") and child ~= empty then child:Destroy() end end
         local auto = store:GetAutoLoad()
         local data = meta()
         local rows = {}
@@ -12859,15 +12913,18 @@ return function(window, page, defaults)
             add("Default", true)
             table.insert(rows, 1, table.remove(rows))
         end
-        for order, info in ipairs(rows) do drawRow(info, order, order == #rows) end
+        local emptyText = #names == 0 and "No saved profiles yet  ·  type a name below and press Create"
+            or (#rows == 0 and ("No profile matches \"" .. query .. "\"") or nil)
+        -- (the last row closes the table, unless the empty line is under it)
+        for order, info in ipairs(rows) do drawRow(info, order, order == #rows and not emptyText) end
         for key, header in pairs(headers) do
             local on = sortKey == key
             -- (the sorted column's title is in the accent colour; no arrow)
             Theme.bind(header.text, "TextColor3", on and "accent" or "muted")
         end
         search.Visible = #names > 3 or q ~= ""
-        empty.Text = #names == 0 and "No saved profiles yet - type a name below and press Create." or (#rows == 0 and ("No profile matches \"" .. query .. "\"") or "")
-        empty.Visible = empty.Text ~= ""
+        empty.Text = emptyText or ""
+        empty.Visible = emptyText ~= nil
         updateCurrent()
         updateShare()
     end
