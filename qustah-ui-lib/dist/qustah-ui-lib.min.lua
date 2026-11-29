@@ -11485,7 +11485,7 @@ Callback=function(key)window:SetToggleKey(key)end,
 })
 window._menuListeners=window._menuListeners or{}
 table.insert(window._menuListeners,function(key)if menuKey.Value~=key then menuKey:Set(key,true)end end)
-local SCALES={"80%","100%","110%","120%"}
+local SCALES={"100%","110%","120%"}
 local percent=math.floor((window:GetUIScale()*100)+0.5)
 local nearest=100
 for _,text in ipairs(SCALES)do

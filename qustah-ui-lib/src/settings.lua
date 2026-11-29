@@ -128,7 +128,7 @@ return function(window, cfg)
     window._menuListeners = window._menuListeners or {}
     table.insert(window._menuListeners, function(key) if menuKey.Value ~= key then menuKey:Set(key, true) end end)
     -- UI scale: this PC only (not part of profiles)
-    local SCALES = { "80%", "100%", "110%", "120%" }
+    local SCALES = { "100%", "110%", "120%" }
     -- another scale (CreateWindow({ Scale = 0.9 })) stays as it is; the list shows the nearest
     local percent = math.floor((window:GetUIScale() * 100) + 0.5)
     local nearest = 100
