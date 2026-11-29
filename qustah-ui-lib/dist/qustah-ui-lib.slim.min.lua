@@ -1923,8 +1923,10 @@ if desc then desc.Position=UDim2.fromOffset(22,desc.Position.Y.Offset)desc.Size=
 end
 end
 if cfg.Help and cfg.__helpAtTitle then
+local resting=Util.isTouch()
 local mark=create("TextButton",{
-Name="Help",Text="?",TextSize=11,Font=Enum.Font.GothamBold,AutoButtonColor=false,BackgroundTransparency=0.8,
+Name="Help",Text="?",TextSize=11,Font=Enum.Font.GothamBold,AutoButtonColor=false,
+BackgroundTransparency=resting and 0.8 or 1,TextTransparency=resting and 0 or 1,
 TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,
 BorderSizePixel=0,Size=UDim2.fromOffset(13,13),ZIndex=5,Parent=row,
 })
@@ -1932,30 +1934,45 @@ Theme.bind(mark,"TextColor3","accent")
 Theme.bind(mark,"BackgroundColor3","accent")
 Util.corner(mark,3)
 Util.padding(mark,0,0,0,2)
+local hit=create("Frame",{Name="HelpHit",BackgroundTransparency=1,BorderSizePixel=0,ZIndex=4,Parent=row})
 local centre=title.Position.Y.Offset+title.Size.Y.Offset/2
 title.Size=UDim2.new(1,title.Size.X.Offset-20,0,title.Size.Y.Offset)
 local function place()
 local width=title.TextBounds.X
 if width<=0 then width=Util.textWidth(title.Text,title.TextSize,title.Font)end
 local room=title.AbsoluteSize.X>0 and title.AbsoluteSize.X/((card.window.scale and card.window.scale.Scale)or 1)or width
-mark.Position=UDim2.fromOffset(math.floor(title.Position.X.Offset+math.min(width,room)+5+0.5),math.floor(centre-6.5+0.5))
+local x=math.floor(title.Position.X.Offset+math.min(width,room)+5+0.5)
+mark.Position=UDim2.fromOffset(x,math.floor(centre-6.5+0.5))
+hit.Position=UDim2.fromOffset(title.Position.X.Offset,title.Position.Y.Offset)
+hit.Size=UDim2.fromOffset(math.max(x-title.Position.X.Offset,0),title.Size.Y.Offset)
 end
 place()
 title:GetPropertyChangedSignal("TextBounds"):Connect(place)
 title:GetPropertyChangedSignal("Text"):Connect(place)
 title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-local function show()
+local onRow,onMark,onTitle,open=false,false,false,false
+local function refresh()
+local want=onMark or onTitle
+if want then
 Theme.bind(mark,"TextColor3","onAccent")
-Util.tween(mark,0.1,{BackgroundTransparency=0})
-card.window:_tip(cfg.Help,mark)
-end
-mark.Activated:Connect(show)
-mark.MouseEnter:Connect(show)
-mark.MouseLeave:Connect(function()
+Util.tween(mark,0.1,{BackgroundTransparency=0,TextTransparency=0})
+else
 Theme.bind(mark,"TextColor3","accent")
-Util.tween(mark,0.1,{BackgroundTransparency=0.8})
-card.window:_hideTip()
-end)
+local shown=resting or onRow
+Util.tween(mark,0.12,{BackgroundTransparency=shown and 0.8 or 1,TextTransparency=shown and 0 or 1})
+end
+if want then card.window:_tip(cfg.Help,mark)
+elseif open then card.window:_hideTip()end
+open=want
+end
+local function later()task.defer(refresh)end
+row.MouseEnter:Connect(function()onRow=true later()end)
+row.MouseLeave:Connect(function()onRow=false later()end)
+hit.MouseEnter:Connect(function()onTitle=true later()end)
+hit.MouseLeave:Connect(function()onTitle=false later()end)
+mark.MouseEnter:Connect(function()onMark=true later()end)
+mark.MouseLeave:Connect(function()onMark=false later()end)
+mark.Activated:Connect(function()onMark=true refresh()end)
 elseif cfg.Help then
 local help=create("TextButton",{
 Name="Help",Text="",AutoButtonColor=false,BackgroundTransparency=1,
@@ -10491,7 +10508,7 @@ Title="Text size",Flag="__ui_textsize",Items={"Small","Normal","Large"},Default=
 Callback=function(choice)UIFont.setTextScale(TEXT_SIZES[choice]or 1)end,
 })
 if not simple then textTab:Toggle({
-Title="Text glow",Desc="Shine on the title and highlights",Flag="__ui_glow",Default=Glow.enabled,
+Title="Text glow",Desc="Shine on da title and highlights",Flag="__ui_glow",Default=Glow.enabled,
 Callback=function(on)Glow.setEnabled(on)end,
 })end
 local scaleDropdown
@@ -10517,11 +10534,11 @@ Callback=function(text)window:SetUIScale((tonumber(text:match("%d+"))or 100)/100
 })
 end
 window._scaleDropdown=scaleDropdown
-menu:Toggle({Title="Free mouse",Desc="Free cursor while open",Flag="__ui_mouse",
+menu:Toggle({Title="Free mouse",Desc="Free da cursor while open",Flag="__ui_mouse",
 Default=window.unlockMouse~=false,Callback=function(on)window:SetMouseUnlock(on)end})
 menu:Toggle({Title="Animations",Desc="Ripples, sliding pills, ticks",Flag="__ui_motion",Default=Util.Motion,
 Callback=function(on)Util.Motion=on end})
-menu:Toggle({Title="Anonymous mode",Desc="Hides your name and avatar",Flag="__ui_anon",Default=window.anonymous==true,
+menu:Toggle({Title="Anonymous mode",Desc="Hides ur name and avatar",Flag="__ui_anon",Default=window.anonymous==true,
 Callback=function(on)window:SetAnonymous(on)end})
 if window.OnAnonymousChanged then
 window:OnAnonymousChanged(function(on)local t=window.flags.__ui_anon if t and t.Value~=on then t:Set(on,true)end end)
@@ -10529,17 +10546,17 @@ end
 local Sounds=require("sounds")
 if not simple then
 menu:Toggle({
-Title="UI sounds",Desc="Soft clicks on buttons and switches",Flag="__ui_sounds",Default=Sounds.Enabled,
+Title="UI sounds",Desc="Soft clicks on da buttons and switches",Flag="__ui_sounds",Default=Sounds.Enabled,
 Callback=function(on)Sounds.Enabled=on end,
 })
 local Haptics=require("haptics")
 if Util.Services.UserInputService.TouchEnabled then
 menu:Toggle({Title="Haptics",Desc="Buzz on taps",Default=Haptics.Enabled,Callback=function(on)Haptics.Enabled=on end})
 end
-menu:Toggle({Title="Mobile button",Desc="Reopen button while hidden",Default=window.mobileButton==true,
+menu:Toggle({Title="Mobile button",Desc="Reopen button while da menu is hidden",Default=window.mobileButton==true,
 Callback=function(on)window:SetMobileButton(on,true)end})
 menu:Toggle({
-Title="Welcome toast",Desc="Greets a new account on first open",
+Title="Welcome toast",Desc="Greets new accounts on da first open",
 Default=window:_state("welcomeToast")~=false and window.cfg.Welcome~=false,
 Callback=function(on)window:_state("welcomeToast",on)end,
 })
@@ -10594,7 +10611,7 @@ Callback=function(text)window:SetBackgroundImage(text~=""and text or nil,bgAlpha
 bgAlpha=background:Slider({Title="Background visibility",Flag="__ui_bg_alpha",Min=0,Max=60,Default=15,Suffix="%",
 DependsOn={Flag="__ui_bg",Value=function(text)return type(text)=="string"and text~=""end,Mode="Hide"},
 Callback=function(value)if window._background then window._background.ImageTransparency=1-value/100 end end})
-background:Toggle({Title="Animated background",Desc="Slow glow behind the menu",Flag="__ui_live",
+background:Toggle({Title="Animated background",Desc="Slow glow behind da menu",Flag="__ui_live",
 Default=window.liveBackground==true,Callback=function(on)window:SetLiveBackground(on)end})
 end
 if not simple then look2:Toggle({Title="Edge glow",Desc="Pulsing accent border",Flag="__ui_edge_glow",
@@ -10620,12 +10637,12 @@ styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui
 Callback=function(on)window:SetIconBoxes(on)end})
 look2:Toggle({Title="Gradient border",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
-look2:Toggle({Title="Blur game",Desc="Blurs the game while open",Flag="__ui_blur",
+look2:Toggle({Title="Blur game",Desc="Blurs da game while open",Flag="__ui_blur",
 Default=window.blur==true,Callback=function(on)window:SetBlur(on)end})
 if not simple then
 local overlays=windowTabs.Overlays
 overlays:Toggle({Title="Watermark",Desc="Name · FPS · ping · clock",Flag="__ui_hud_watermark",Callback=function(on)window:Watermark(on)end})
-overlays:Toggle({Title="Keybind list",Desc="Bound keys on screen",Flag="__ui_hud_keys",Callback=function(on)window:KeybindList(on)end})
+overlays:Toggle({Title="Keybind list",Desc="Bound keys on da screen",Flag="__ui_hud_keys",Callback=function(on)window:KeybindList(on)end})
 overlays:Toggle({Title="Session bar",Desc="FPS · ping · players · time",Flag="__ui_hud_session",Callback=function(on)window:SessionBar(on)end})
 overlays:Dropdown({
 Title="Performance",Items={"Off","Header","Floating"},Default="Off",Flag="__ui_hud_stats",

@@ -2177,10 +2177,13 @@ function Base.row(card, cfg, height, opts)
         end
     end
     -- A description shown on hover (Settings › Style › Descriptions): a small accent-tinted square ? right after the
-    -- title text; hovered, it fills with the accent.
+    -- title text. It appears while the pointer is on the row (always on touch screens); the ? or the title text,
+    -- hovered, fills the ? with the accent and shows the description next to it.
     if cfg.Help and cfg.__helpAtTitle then
+        local resting = Util.isTouch()
         local mark = create("TextButton", {
-            Name = "Help", Text = "?", TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, BackgroundTransparency = 0.8,
+            Name = "Help", Text = "?", TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false,
+            BackgroundTransparency = resting and 0.8 or 1, TextTransparency = resting and 0 or 1,
             TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center,
             BorderSizePixel = 0, Size = UDim2.fromOffset(13, 13), ZIndex = 5, Parent = row,
         })
@@ -2190,6 +2193,8 @@ function Base.row(card, cfg, height, opts)
         -- (Roblox draws the ? glyph a pixel low in its line: 2 px of bottom padding lifts it 1 px, so the space above and
         -- below it is the same)
         Util.padding(mark, 0, 0, 0, 2)
+        -- the title text's own area also opens the tip; a plain Frame, so a click still reaches the row
+        local hit = create("Frame", { Name = "HelpHit", BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 4, Parent = row })
         local centre = title.Position.Y.Offset + title.Size.Y.Offset / 2
         title.Size = UDim2.new(1, title.Size.X.Offset - 20, 0, title.Size.Y.Offset) -- (room for the mark when the title is long)
         local function place()
@@ -2197,26 +2202,41 @@ function Base.row(card, cfg, height, opts)
             if width <= 0 then width = Util.textWidth(title.Text, title.TextSize, title.Font) end
             local room = title.AbsoluteSize.X > 0 and title.AbsoluteSize.X / ((card.window.scale and card.window.scale.Scale) or 1) or width
             -- always 5 px after the text, on whole pixels (a half-pixel box draws its ? off centre)
-            mark.Position = UDim2.fromOffset(math.floor(title.Position.X.Offset + math.min(width, room) + 5 + 0.5), math.floor(centre - 6.5 + 0.5))
+            local x = math.floor(title.Position.X.Offset + math.min(width, room) + 5 + 0.5)
+            mark.Position = UDim2.fromOffset(x, math.floor(centre - 6.5 + 0.5))
+            hit.Position = UDim2.fromOffset(title.Position.X.Offset, title.Position.Y.Offset)
+            hit.Size = UDim2.fromOffset(math.max(x - title.Position.X.Offset, 0), title.Size.Y.Offset)
         end
         place()
         -- the drawn text width (TextBounds) is exact once Roblox has laid the text out: placed again then, and on any change
         title:GetPropertyChangedSignal("TextBounds"):Connect(place)
         title:GetPropertyChangedSignal("Text"):Connect(place)
         title:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-        local function show()
-            -- (the hovered ? fills: it is clear which row the tip is about)
-            Theme.bind(mark, "TextColor3", "onAccent")
-            Util.tween(mark, 0.1, { BackgroundTransparency = 0 })
-            card.window:_tip(cfg.Help, mark)
+        local onRow, onMark, onTitle, open = false, false, false, false
+        local function refresh()
+            local want = onMark or onTitle
+            if want then
+                -- (the hovered ? fills: it is clear which row the tip is about)
+                Theme.bind(mark, "TextColor3", "onAccent")
+                Util.tween(mark, 0.1, { BackgroundTransparency = 0, TextTransparency = 0 })
+            else
+                Theme.bind(mark, "TextColor3", "accent")
+                local shown = resting or onRow
+                Util.tween(mark, 0.12, { BackgroundTransparency = shown and 0.8 or 1, TextTransparency = shown and 0 or 1 })
+            end
+            if want then card.window:_tip(cfg.Help, mark)
+            elseif open then card.window:_hideTip() end
+            open = want
         end
-        mark.Activated:Connect(show)
-        mark.MouseEnter:Connect(show)
-        mark.MouseLeave:Connect(function()
-            Theme.bind(mark, "TextColor3", "accent")
-            Util.tween(mark, 0.1, { BackgroundTransparency = 0.8 })
-            card.window:_hideTip()
-        end)
+        -- (leaving the title for the ? fires the leave first: decided a frame later, so the tip does not blink)
+        local function later() task.defer(refresh) end
+        row.MouseEnter:Connect(function() onRow = true later() end)
+        row.MouseLeave:Connect(function() onRow = false later() end)
+        hit.MouseEnter:Connect(function() onTitle = true later() end)
+        hit.MouseLeave:Connect(function() onTitle = false later() end)
+        mark.MouseEnter:Connect(function() onMark = true later() end)
+        mark.MouseLeave:Connect(function() onMark = false later() end)
+        mark.Activated:Connect(function() onMark = true refresh() end)
     -- Help = "text": a small (i) icon left of the control; hover (or tap) shows the text next to the pointer.
     elseif cfg.Help then
         local help = create("TextButton", {
@@ -12967,7 +12987,7 @@ return function(window, cfg)
         Callback = function(choice) UIFont.setTextScale(TEXT_SIZES[choice] or 1) end,
     })
     if not simple then textTab:Toggle({
-        Title = "Text glow", Desc = "Shine on the title and highlights", Flag = "__ui_glow", Default = Glow.enabled,
+        Title = "Text glow", Desc = "Shine on da title and highlights", Flag = "__ui_glow", Default = Glow.enabled,
         Callback = function(on) Glow.setEnabled(on) end,
     }) end
 
@@ -12997,11 +13017,11 @@ return function(window, cfg)
         })
     end
     window._scaleDropdown = scaleDropdown
-    menu:Toggle({ Title = "Free mouse", Desc = "Free cursor while open", Flag = "__ui_mouse",
+    menu:Toggle({ Title = "Free mouse", Desc = "Free da cursor while open", Flag = "__ui_mouse",
         Default = window.unlockMouse ~= false, Callback = function(on) window:SetMouseUnlock(on) end })
     menu:Toggle({ Title = "Animations", Desc = "Ripples, sliding pills, ticks", Flag = "__ui_motion", Default = Util.Motion,
         Callback = function(on) Util.Motion = on end })
-    menu:Toggle({ Title = "Anonymous mode", Desc = "Hides your name and avatar", Flag = "__ui_anon", Default = window.anonymous == true,
+    menu:Toggle({ Title = "Anonymous mode", Desc = "Hides ur name and avatar", Flag = "__ui_anon", Default = window.anonymous == true,
         Callback = function(on) window:SetAnonymous(on) end })
     if window.OnAnonymousChanged then
         window:OnAnonymousChanged(function(on) local t = window.flags.__ui_anon if t and t.Value ~= on then t:Set(on, true) end end)
@@ -13009,7 +13029,7 @@ return function(window, cfg)
     local Sounds = require("sounds")
     if not simple then
     menu:Toggle({
-        Title = "UI sounds", Desc = "Soft clicks on buttons and switches", Flag = "__ui_sounds", Default = Sounds.Enabled,
+        Title = "UI sounds", Desc = "Soft clicks on da buttons and switches", Flag = "__ui_sounds", Default = Sounds.Enabled,
         Callback = function(on) Sounds.Enabled = on end,
     })
     local Haptics = require("haptics")
@@ -13017,10 +13037,10 @@ return function(window, cfg)
     if Util.Services.UserInputService.TouchEnabled then
         menu:Toggle({ Title = "Haptics", Desc = "Buzz on taps", Default = Haptics.Enabled, Callback = function(on) Haptics.Enabled = on end })
     end
-    menu:Toggle({ Title = "Mobile button", Desc = "Reopen button while hidden", Default = window.mobileButton == true,
+    menu:Toggle({ Title = "Mobile button", Desc = "Reopen button while da menu is hidden", Default = window.mobileButton == true,
         Callback = function(on) window:SetMobileButton(on, true) end })
     menu:Toggle({
-        Title = "Welcome toast", Desc = "Greets a new account on first open",
+        Title = "Welcome toast", Desc = "Greets new accounts on da first open",
         Default = window:_state("welcomeToast") ~= false and window.cfg.Welcome ~= false,
         Callback = function(on) window:_state("welcomeToast", on) end,
     })
@@ -13083,7 +13103,7 @@ return function(window, cfg)
     bgAlpha = background:Slider({ Title = "Background visibility", Flag = "__ui_bg_alpha", Min = 0, Max = 60, Default = 15, Suffix = "%",
         DependsOn = { Flag = "__ui_bg", Value = function(text) return type(text) == "string" and text ~= "" end, Mode = "Hide" },
         Callback = function(value) if window._background then window._background.ImageTransparency = 1 - value / 100 end end })
-    background:Toggle({ Title = "Animated background", Desc = "Slow glow behind the menu", Flag = "__ui_live",
+    background:Toggle({ Title = "Animated background", Desc = "Slow glow behind da menu", Flag = "__ui_live",
         Default = window.liveBackground == true, Callback = function(on) window:SetLiveBackground(on) end })
     end
     if not simple then look2:Toggle({ Title = "Edge glow", Desc = "Pulsing accent border", Flag = "__ui_edge_glow",
@@ -13111,13 +13131,13 @@ return function(window, cfg)
         Callback = function(on) window:SetIconBoxes(on) end })
     look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
-    look2:Toggle({ Title = "Blur game", Desc = "Blurs the game while open", Flag = "__ui_blur",
+    look2:Toggle({ Title = "Blur game", Desc = "Blurs da game while open", Flag = "__ui_blur",
         Default = window.blur == true, Callback = function(on) window:SetBlur(on) end })
 
     if not simple then
     local overlays = windowTabs.Overlays
     overlays:Toggle({ Title = "Watermark", Desc = "Name · FPS · ping · clock", Flag = "__ui_hud_watermark", Callback = function(on) window:Watermark(on) end })
-    overlays:Toggle({ Title = "Keybind list", Desc = "Bound keys on screen", Flag = "__ui_hud_keys", Callback = function(on) window:KeybindList(on) end })
+    overlays:Toggle({ Title = "Keybind list", Desc = "Bound keys on da screen", Flag = "__ui_hud_keys", Callback = function(on) window:KeybindList(on) end })
     overlays:Toggle({ Title = "Session bar", Desc = "FPS · ping · players · time", Flag = "__ui_hud_session", Callback = function(on) window:SessionBar(on) end })
     overlays:Dropdown({
         Title = "Performance", Items = { "Off", "Header", "Floating" }, Default = "Off", Flag = "__ui_hud_stats",
