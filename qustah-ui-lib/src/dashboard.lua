@@ -25,7 +25,7 @@ return function(window, cfg)
     ------------------------------------------------------------ profile (Hero) and live numbers (StatTiles)
     local profile = page:Card({ Wide = true })
     local function names(on)
-        return on and "Anonymous" or player.DisplayName, on and "hidden" or ("@" .. player.Name .. " · #" .. player.UserId)
+        return on and window.AnonymousName or player.DisplayName, on and "hidden" or ("@" .. player.Name .. " · #" .. player.UserId)
     end
     local displayName, userLine = names(window.anonymous)
     local hero = profile:Hero({ Name = "Profile", Title = displayName, Desc = userLine, Label = "SESSION", Value = "00:00:00", AvatarSize = 56,

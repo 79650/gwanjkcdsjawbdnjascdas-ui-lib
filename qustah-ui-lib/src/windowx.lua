@@ -86,6 +86,9 @@ return function(Window)
     end
 
     ------------------------------------------------------------------ profile button in the dock + anonymous mode
+    -- the name shown in place of yours while anonymous
+    Window.AnonymousName = "xxx"
+
     function Window:SetAnonymous(on)
         self.anonymous = on == true
         for _, listener in ipairs(self._anonListeners or {}) do Util.safe(listener, self.anonymous) end
@@ -115,7 +118,7 @@ return function(Window)
     end
 
     -- Sidebar profile card: avatar with an online dot, the display name, the session time under it and an eye that
-    -- switches anonymous mode (the name becomes "Anonymous", the avatar a mask).
+    -- switches anonymous mode (the name becomes Window.AnonymousName, the avatar a mask).
     function Window:_profileCardMake(player, avatar)
         local width = self._sideWidth - 16
         local card = create("Frame", {
@@ -164,7 +167,7 @@ return function(Window)
         local function rest() return self.anonymous and "heading" or "muted" end
         local eyeIcon = Icons.themed(eye, "hat-glasses", 14, rest(), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 44 })
         local function tip()
-            self:_dockTip(self.anonymous and "Anonymous · click to show" or (player.DisplayName .. " · click to hide"),
+            self:_dockTip(self.anonymous and (self.AnonymousName .. " · click to show") or (player.DisplayName .. " · click to hide"),
                 self.dock.Size.Y.Offset - 46)
         end
         eye.MouseEnter:Connect(function()
@@ -182,7 +185,7 @@ return function(Window)
         self:OnAnonymousChanged(function(on)
             picture.Image = on and "" or avatar
             if mask then mask.Visible = on end
-            name.Text = on and "Anonymous" or player.DisplayName
+            name.Text = on and self.AnonymousName or player.DisplayName
             if eyeIcon then Theme.tweenTo(eyeIcon, "ImageColor3", rest(), 0.1) end
         end)
         -- session time, once a second while the card is on screen
@@ -317,7 +320,7 @@ return function(Window)
                 Theme.tweenTo(ring, "Color", on and "accent" or "buttonEdge", 0.12)
             end)
             button.MouseEnter:Connect(function()
-                self:_dockTip(self.anonymous and "Anonymous · click to show" or (player.DisplayName .. " · click to hide"),
+                self:_dockTip(self.anonymous and (self.AnonymousName .. " · click to show") or (player.DisplayName .. " · click to hide"),
                     self.dockSide == "Bottom" and button.Position.X.Offset or button.Position.Y.Offset)
             end)
             button.MouseLeave:Connect(function() self:_hideTip() end)

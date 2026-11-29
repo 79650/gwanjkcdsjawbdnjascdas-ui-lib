@@ -923,6 +923,7 @@ Window:SetBlur(true, 20)                        -- blurs the game behind the ope
                                                 -- and darkens the screen behind the window: BlurEffect never reaches the game's GUI
 Window:SetAnonymous(true)                       -- hides your name and avatar everywhere (the avatar button in the dock)
 Window:OnAnonymousChanged(function(on) end)     -- redraw your own name labels when it changes
+Window.AnonymousName = "xxx"                    -- the name shown while anonymous
 Window:SetMouseUnlock(false)
 
 Window:SetUIScale(1.25)                         -- bigger menu (Settings › Behaviour › UI scale)

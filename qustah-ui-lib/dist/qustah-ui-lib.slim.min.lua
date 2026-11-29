@@ -1334,7 +1334,7 @@ local page=tab:Page(tab.Title)
 local started=os.clock()
 local profile=page:Card({Wide=true})
 local function names(on)
-return on and"Anonymous"or player.DisplayName,on and"hidden"or("@"..player.Name.." · #"..player.UserId)
+return on and window.AnonymousName or player.DisplayName,on and"hidden"or("@"..player.Name.." · #"..player.UserId)
 end
 local displayName,userLine=names(window.anonymous)
 local hero=profile:Hero({Name="Profile",Title=displayName,Desc=userLine,Label="SESSION",Value="00:00:00",AvatarSize=56,
@@ -14644,6 +14644,7 @@ end
 function Window:SetBackgroundTransparency(value)
 Theme.setGlass(value)
 end
+Window.AnonymousName="xxx"
 function Window:SetAnonymous(on)
 self.anonymous=on==true
 for _,listener in ipairs(self._anonListeners or{})do Util.safe(listener,self.anonymous)end
@@ -14714,7 +14715,7 @@ BackgroundTransparency=1,AutoButtonColor=false,Image="",ZIndex=43,Parent=card,
 local function rest()return self.anonymous and"heading"or"muted"end
 local eyeIcon=Icons.themed(eye,"hat-glasses",14,rest(),{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=44})
 local function tip()
-self:_dockTip(self.anonymous and"Anonymous · click to show"or(player.DisplayName.." · click to hide"),
+self:_dockTip(self.anonymous and(self.AnonymousName.." · click to show")or(player.DisplayName.." · click to hide"),
 self.dock.Size.Y.Offset-46)
 end
 eye.MouseEnter:Connect(function()
@@ -14732,7 +14733,7 @@ end)
 self:OnAnonymousChanged(function(on)
 picture.Image=on and""or avatar
 if mask then mask.Visible=on end
-name.Text=on and"Anonymous"or player.DisplayName
+name.Text=on and self.AnonymousName or player.DisplayName
 if eyeIcon then Theme.tweenTo(eyeIcon,"ImageColor3",rest(),0.1)end
 end)
 local started=os.clock()
@@ -14849,7 +14850,7 @@ if mask then mask.Visible=on end
 Theme.tweenTo(ring,"Color",on and"accent"or"buttonEdge",0.12)
 end)
 button.MouseEnter:Connect(function()
-self:_dockTip(self.anonymous and"Anonymous · click to show"or(player.DisplayName.." · click to hide"),
+self:_dockTip(self.anonymous and(self.AnonymousName.." · click to show")or(player.DisplayName.." · click to hide"),
 self.dockSide=="Bottom"and button.Position.X.Offset or button.Position.Y.Offset)
 end)
 button.MouseLeave:Connect(function()self:_hideTip()end)
