@@ -120,7 +120,7 @@ function Card:_style()
     local lead = boxed and 24 or 18
     if self.titleLabel then
         self.titleLabel.Position = UDim2.fromOffset(lead, 0)
-        self.titleLabel.Size = UDim2.new(1, -lead - (self._collapsible and 22 or 0), 0, 20)
+        self.titleLabel.Size = self._headText and UDim2.new(0.5, -lead, 0, 20) or UDim2.new(1, -lead - (self._collapsible and 22 or 0), 0, 20)
     end
 end
 
@@ -630,6 +630,27 @@ function Card:HeaderSwitch(cfg)
         window:_register(cfg.Flag, element) -- (profiles save / load it, its default is remembered)
     end
     paint(false)
+    return element
+end
+
+-- card:HeaderText({ Text = "Off", Color = "muted" }) -> a short line of text on the right of the card's title row (left
+-- of the fold arrow): a live status without a row of its own. :Set(text), :SetColor(role).
+function Card:HeaderText(cfg)
+    cfg = cfg or {}
+    local head = self.titleLabel and self.titleLabel.Parent
+    if not head then return nil end
+    local right = self._headRight or (self._chevron and 22 or 0)
+    local text = label(head, tostring(cfg.Text or ""), 9, { Name = "HeaderText", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(right + 4), 0, 10),
+        Size = UDim2.new(0.5, -(right + 4), 0, 16), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd })
+    Theme.bind(text, "TextColor3", cfg.Color or "muted")
+    -- (the title keeps the other half)
+    self._headText = true
+    self.titleLabel.Size = UDim2.new(0.5, -self.titleLabel.Position.X.Offset, 0, 20)
+    local element = { Type = "HeaderText", Label = text }
+    function element:Set(value) text.Text = tostring(value or "") end
+    function element:Get() return text.Text end
+    function element:SetColor(role) Theme.bind(text, "TextColor3", role or "muted") end
+    function element:Destroy() text:Destroy() end
     return element
 end
 

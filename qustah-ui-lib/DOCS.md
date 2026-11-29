@@ -514,6 +514,7 @@ Bigger building blocks for dashboards, info and settings pages. `test/widgets_de
 ```lua
 Card:HeaderSwitch({ Flag = "dash", Callback = fn })              -- on / off switch in the card title row
 Card:HeaderButton({ Title = "Claim all", Icon = "gift", Callback = fn })
+local status = Card:HeaderText({ Text = "Off" })                -- a live status on the right of the title row: :Set(text), :SetColor(role)
 Card:Divider({ Title = "Defense" })                               -- a section label inside a card
 local row = Card:Row({ Gap = 10 })                                -- two columns side by side
 local left, right = row:Column(), row:Column()                    -- plain stacks; compact follows the card
