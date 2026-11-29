@@ -36,7 +36,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `LiveBackground`, `AccentGlow` | `false` | slow accent light drifting behind the content; window edge that pulses in the accent colour |
 | `Corners` | `"Normal"` | `"Sharp"` (3 px at most) / `"Normal"` / `"Round"` (corners of 6 px and up 1.8× as round); Settings › Style › Corners, `Window:SetCorners` |
 | `Cards` | `"Normal"` | `"Outlined"`: cards without their fill, only the outline; Settings › Style › Cards, `Window:SetCardStyle` |
-| `Texture` | `"None"` | `"Dots"`, `"Lines"`, `"Grid"`, `"Cross"`, `"Plus"`, `"Grain"`, `"Hex"`, `"Waves"`, `"Checker"`, `"Dashes"`, `"Diamonds"`, `"Stars"`, `"Circles"`, `"Triangles"`, `"Zigzag"`, `"Bricks"`: a faint pattern behind the cards; the tiles are in the lib (written to QustahUI/textures, needs getcustomasset); Settings › Style › Texture, `Window:SetTexture` |
+| `Texture` | `"None"` | `"Dots"`, `"Lines"`, `"Grid"`, `"Checker"`, `"Zigzag"`: a faint pattern behind the cards; the tiles are in the lib (written to QustahUI/textures, needs getcustomasset); Settings › Style › Texture, `Window:SetTexture` |
 | `Descriptions` | `"Shown"` | `"Hover"`: row descriptions leave the row and show on hovering a small ? after the title (rows get shorter); Settings › Style › Descriptions, kept per PC, applies on the next run |
 | `IconBoxes` | `false` | card title icons in a small accent-tinted box; Settings › Style › Icon boxes, `Window:SetIconBoxes` |
 | `EdgeGradient` | `true` | the window edge in the accent colour, lit at the top-left and bottom-right corners and fading out between them; Settings › Window › Gradient border, `Window:SetEdgeGradient` |
