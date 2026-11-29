@@ -10181,8 +10181,17 @@ local part=COLUMNS[index].part
 return UDim2.new(start,-FIXED*start+10,0,0),UDim2.new(part,-FIXED*part-12,1,0)
 end
 local function fixedX(offset)return UDim2.new(1,-FIXED+offset,0,0)end
+local function edge(frame,atTop)
+corner(frame,7)
+local filler=create("Frame",{Name="EdgeFill",BorderSizePixel=0,AnchorPoint=Vector2.new(0,atTop and 1 or 0),
+Position=UDim2.fromScale(0,atTop and 1 or 0),Size=UDim2.fromScale(1,0.5),
+BackgroundColor3=frame.BackgroundColor3,BackgroundTransparency=frame.BackgroundTransparency,Parent=frame})
+frame:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()filler.BackgroundColor3=frame.BackgroundColor3 end)
+frame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()filler.BackgroundTransparency=frame.BackgroundTransparency end)
+end
 local head=create("Frame",{Name="Head",Size=UDim2.new(1,0,0,HEAD),BorderSizePixel=0,LayoutOrder=0,Parent=box})
 Theme.bind(head,"BackgroundColor3","input")
+edge(head,true)
 local headers={}
 for index,column in ipairs(COLUMNS)do
 local position,size=span(index)
@@ -10232,13 +10241,15 @@ Theme.bind(knob,"BackgroundColor3",on and"base"or"muted")
 track.Activated:Connect(function()window:_safe("Profiles",callback,not on)end)
 return track
 end
-local function drawRow(info,order)
+local function drawRow(info,order,last)
 local row=create("TextButton",{Name="Profile_"..info.name,Text="",AutoButtonColor=false,BorderSizePixel=0,BackgroundTransparency=info.active and 0 or 1,
 Size=UDim2.new(1,0,0,ROW),LayoutOrder=order,Parent=rowsFrame})
 Theme.bind(row,"BackgroundColor3",info.active and"selected"or"hover")
+if last then edge(row,false)end
 local line=create("Frame",{Name="Line",AnchorPoint=Vector2.new(0,1),Position=UDim2.fromScale(0,1),Size=UDim2.new(1,0,0,1),BorderSizePixel=0,Parent=row})
 Theme.bind(line,"BackgroundColor3","line")
 line.BackgroundTransparency=0.4
+line.Visible=not last
 if not info.active then
 row.MouseEnter:Connect(function()Util.tween(row,0.08,{BackgroundTransparency=0})end)
 row.MouseLeave:Connect(function()Util.tween(row,0.08,{BackgroundTransparency=1})end)
@@ -10398,7 +10409,7 @@ if q==""or("default"):find(q,1,true)or("starting values"):find(q,1,true)then
 add("Default",true)
 table.insert(rows,1,table.remove(rows))
 end
-for order,info in ipairs(rows)do drawRow(info,order)end
+for order,info in ipairs(rows)do drawRow(info,order,order==#rows)end
 for key,header in pairs(headers)do
 local on=sortKey==key
 Theme.bind(header.text,"TextColor3",on and"accent"or"muted")
