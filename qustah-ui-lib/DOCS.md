@@ -516,8 +516,7 @@ Card:HeaderSwitch({ Flag = "dash", Callback = fn })              -- on / off swi
 Card:HeaderButton({ Title = "Claim all", Icon = "gift", Callback = fn })
 local status = Card:HeaderText({ Text = "Off" })                -- a live status on the right of the title row: :Set(text), :SetColor(role)
 local all = Card:MasterSwitch({ Items = { { Flag = "a", Title = "Game A" }, { Flag = "b", Title = "Game B" } } })
-                                                                  -- "1 / 2 on" + one pill: a dot per toggle | All on | All off
-all:SetLive("a", true)                                            -- the dot of "a" lights in the theme's live colour
+                                                                  -- "1 / 2 on" + one pill: a dot per toggle (lit while on) | All on | All off
 Card:Divider({ Title = "Defense" })                               -- a section label inside a card
 local row = Card:Row({ Gap = 10 })                                -- two columns side by side
 local left, right = row:Column(), row:Column()                    -- plain stacks; compact follows the card
