@@ -12117,15 +12117,15 @@ return pack
 end
 Theme.packOrder={"Ash","Charcoal","Onyx","Charcoal Rose","Ice","Forest","Wine","Peach","Rust"}
 local VARIANTS={
-{"Ash",{base="#1E1F22",text="#E6E6EA",muted="#9C9DA6",accent="#C9CBD6"},{base="#1D1C1B",text="#E8E6E3",muted="#A09D98",accent="#E2DED6"}},
-{"Charcoal",{base="#131316",text="#E4E5EA",muted="#9497A0",accent="#A9B4C9"},{base="#141414",text="#E6E6E6",muted="#94949A",accent="#E4E4E7"}},
-{"Onyx",{base="#0A0A0B",text="#E2E2E2",muted="#8C8C90",accent="#FFFFFF"},{base="#0E0E10",text="#DEE0E4",muted="#8B8F96",accent="#C7CCD4"}},
-{"Charcoal Rose",{base="#17151A",text="#E8E4EA",muted="#9C96A2",accent="#F2A7C3"},{base="#151316",text="#E6E2E4",muted="#9A9498",accent="#E8899F"}},
-{"Ice",{base="#10141A",text="#E0E8F2",muted="#8C98A8",accent="#9FD2FF"},{base="#111315",text="#E4E8EC",muted="#929AA3",accent="#CDE6F7"}},
-{"Forest",{base="#18201C",text="#E0EBE4",muted="#8FA698",accent="#7FD49E"},{base="#1C2420",text="#E2EBE2",muted="#97A897",accent="#B5D98C"}},
-{"Wine",{base="#22181B",text="#EEE2E5",muted="#A8939A",accent="#E58FA6"},{base="#2A1E22",text="#EEE2E8",muted="#AA96A2",accent="#D9A0C8"}},
-{"Peach",{base="#1C1716",text="#F0E6E1",muted="#A8988F",accent="#FFC39E"},{base="#211B1A",text="#EEE4E0",muted="#A6968F",accent="#F2A98A"}},
-{"Rust",{base="#1A1311",text="#EEE2DC",muted="#A8948A",accent="#E8875A"},{base="#201715",text="#EEE4DE",muted="#A8968C",accent="#D9A06A"}},
+{"Ash",{base="#2A2B30",text="#ECEDF1",muted="#A2A4AE",accent="#7CC4FF"},{base="#1A1B1E",text="#E8E9E4",muted="#9B9D97",accent="#C6F36B"}},
+{"Charcoal",{base="#17171A",text="#ECE9E6",muted="#A09A94",accent="#FF9F43"},{base="#121620",text="#E4E8F2",muted="#8E96AA",accent="#5B8CFF"}},
+{"Onyx",{base="#070707",text="#E6E6E6",muted="#8A8A8A",accent="#3DF5B0"},{base="#080808",text="#E8E4E4",muted="#8E8888",accent="#FF4D5E"}},
+{"Charcoal Rose",{base="#1B1220",text="#F0E6F2",muted="#A493AA",accent="#FF7EB6"},{base="#201618",text="#F0E6E4",muted="#A8948F",accent="#F5C76B"}},
+{"Ice",{base="#0B1324",text="#E2EAF8",muted="#8A98B4",accent="#4FD8FF"},{base="#2B3340",text="#EEF3F8",muted="#A9B4C2",accent="#D8EEFF"}},
+{"Forest",{base="#1E1F14",text="#ECEBDD",muted="#A3A28A",accent="#E6B84A"},{base="#0D1F1A",text="#DFF0E8",muted="#86A69A",accent="#34E0A1"}},
+{"Wine",{base="#2B0F17",text="#F4E2E6",muted="#B08F98",accent="#FF5C7A"},{base="#221326",text="#F0E4F4",muted="#A592AC",accent="#C69CFF"}},
+{"Peach",{base="#1D1824",text="#F2E8EE",muted="#A598A8",accent="#FFB28F"},{base="#3A2F2B",text="#F6ECE6",muted="#BCA9A0",accent="#FFD3B0"}},
+{"Rust",{base="#10191A",text="#E2EEEC",muted="#8DA3A1",accent="#E8763A"},{base="#2A2118",text="#F2E8DC",muted="#B2A28E",accent="#F0A04B"}},
 }
 for _,entry in ipairs(VARIANTS)do
 local parent=Theme.packs[entry[1]]
