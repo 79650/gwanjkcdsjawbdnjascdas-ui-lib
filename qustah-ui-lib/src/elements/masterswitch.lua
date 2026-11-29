@@ -1,8 +1,9 @@
 -- card:MasterSwitch({ Items = { { Flag = "gameA", Title = "Game A" }, ... }, Label = "on" })
 -- One line for a group of toggles: "2 / 8 on" on the left; on the right one pill with a dot per toggle, then All on and
--- All off. A dot lights in the theme's live colour while its toggle is on; hovering it names the item. All on / All off
--- set every toggle; the half that matches the toggles (all on / all off) is tinted with the accent. The corners follow
--- Settings › Style › Corners. It follows the toggles by itself; :Refresh() redraws at once.
+-- All off. A dot lights in the theme's live colour while its toggle is on; hovering it names the item, clicking it
+-- switches that toggle. All on / All off set every toggle; the half that matches the toggles (all on / all off) is
+-- tinted with the accent. The corners follow Settings › Style › Corners. It follows the toggles by itself; :Refresh()
+-- redraws at once.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -28,15 +29,27 @@ return function(card, cfg)
 
     local dots = {}
     for index, item in ipairs(items) do
-        local dot = create("TextButton", { Name = "Dot_" .. tostring(item.Flag), Text = "", AutoButtonColor = false, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
-            Position = UDim2.new(0, 12 + (index - 1) * STEP, 0.5, 0), Size = UDim2.fromOffset(DOT, DOT), Parent = pill })
+        -- (a click area wider than the dot: the full step and the pill's height)
+        local hit = create("TextButton", { Name = "Dot_" .. tostring(item.Flag), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.new(0, 12 + (index - 1) * STEP + DOT / 2, 0.5, 0), Size = UDim2.fromOffset(STEP, PILL), Parent = pill })
+        local dot = create("Frame", { Name = "Dot", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+            Size = UDim2.fromOffset(DOT, DOT), Parent = hit })
         Theme.bind(dot, "BackgroundColor3", "buttonEdge")
         corner(dot, 4)
-        dot.MouseEnter:Connect(function()
+        local function tip()
             local toggle = window.flags[item.Flag]
             window:_tip(tostring(item.Title or item.Flag) .. " · " .. ((toggle and toggle.Value) and "on" or "off"), dot)
+        end
+        hit.MouseEnter:Connect(tip)
+        hit.MouseLeave:Connect(function() window:_hideTip() end)
+        -- a click switches that one toggle
+        hit.Activated:Connect(function()
+            local toggle = window.flags[item.Flag]
+            if not toggle then return end
+            require("sounds").Play("click")
+            toggle:Set(not toggle.Value)
+            tip()
         end)
-        dot.MouseLeave:Connect(function() window:_hideTip() end)
         dots[item.Flag] = dot
     end
     if #items > 0 then

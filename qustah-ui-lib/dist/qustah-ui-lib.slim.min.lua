@@ -5085,15 +5085,25 @@ corner(pill,7)
 Theme.bind(stroke(pill),"Color","buttonEdge")
 local dots={}
 for index,item in ipairs(items)do
-local dot=create("TextButton",{Name="Dot_"..tostring(item.Flag),Text="",AutoButtonColor=false,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),
-Position=UDim2.new(0,12+(index-1)*STEP,0.5,0),Size=UDim2.fromOffset(DOT,DOT),Parent=pill})
+local hit=create("TextButton",{Name="Dot_"..tostring(item.Flag),Text="",AutoButtonColor=false,BackgroundTransparency=1,AnchorPoint=Vector2.new(0.5,0.5),
+Position=UDim2.new(0,12+(index-1)*STEP+DOT/2,0.5,0),Size=UDim2.fromOffset(STEP,PILL),Parent=pill})
+local dot=create("Frame",{Name="Dot",BorderSizePixel=0,AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),
+Size=UDim2.fromOffset(DOT,DOT),Parent=hit})
 Theme.bind(dot,"BackgroundColor3","buttonEdge")
 corner(dot,4)
-dot.MouseEnter:Connect(function()
+local function tip()
 local toggle=window.flags[item.Flag]
 window:_tip(tostring(item.Title or item.Flag).." · "..((toggle and toggle.Value)and"on"or"off"),dot)
+end
+hit.MouseEnter:Connect(tip)
+hit.MouseLeave:Connect(function()window:_hideTip()end)
+hit.Activated:Connect(function()
+local toggle=window.flags[item.Flag]
+if not toggle then return end
+require("sounds").Play("click")
+toggle:Set(not toggle.Value)
+tip()
 end)
-dot.MouseLeave:Connect(function()window:_hideTip()end)
 dots[item.Flag]=dot
 end
 if#items>0 then
