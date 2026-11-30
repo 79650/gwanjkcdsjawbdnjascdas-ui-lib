@@ -6338,7 +6338,8 @@ __modules["elements/masterswitch"] = function()
 -- All off. A dot lights in the theme's live colour while its toggle is on; hovering it names the item, clicking it
 -- switches that toggle. All on / All off set every toggle; the half that matches the toggles (all on / all off) is
 -- tinted with the accent. The corners follow Settings › Style › Corners. It follows the toggles by itself; :Refresh()
--- redraws at once.
+-- redraws at once. :SetColor(flag, role) gives one dot another colour while it is on ("warning" while it waits,
+-- "danger" on an error); SetColor(flag, nil) goes back to live.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -6406,6 +6407,7 @@ return function(card, cfg)
 
     local element = Base.element(card, "MasterSwitch", {}, holder, count, nil)
     local matched -- "on", "off" or nil (mixed)
+    local colors = {} -- [flag] = theme role of the dot while on (default live)
 
     function element:Refresh()
         if self.Destroyed then return end
@@ -6414,7 +6416,7 @@ return function(card, cfg)
             local on = window.flags[item.Flag] and window.flags[item.Flag].Value == true
             if on then switched += 1 end
             local dot = dots[item.Flag]
-            if dot then Theme.tweenTo(dot, "BackgroundColor3", on and "live" or "buttonEdge", 0.15) end
+            if dot then Theme.tweenTo(dot, "BackgroundColor3", on and (colors[item.Flag] or "live") or "buttonEdge", 0.15) end
         end
         count.Text = switched .. " / " .. #items .. " " .. word
         matched = (#items > 0 and switched == #items and "on") or (switched == 0 and "off") or nil
@@ -6423,6 +6425,11 @@ return function(card, cfg)
             Util.tween(parts[1], 0.12, { BackgroundTransparency = active and 0.82 or 1 })
             Theme.bind(parts[2], "TextColor3", active and "accent" or "muted")
         end
+    end
+    function element:SetColor(flag, role)
+        if colors[flag] == role then return end
+        colors[flag] = role
+        self:Refresh()
     end
     local function setAll(on)
         for _, item in ipairs(items) do
