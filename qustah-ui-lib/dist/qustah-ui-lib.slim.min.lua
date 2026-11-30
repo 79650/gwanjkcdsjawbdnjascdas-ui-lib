@@ -9582,7 +9582,15 @@ local width=140
 for _,entry in ipairs(items)do
 width=math.max(width,Util.textWidth(tostring(entry.Title),10,Enum.Font.GothamMedium)+50)
 end
-local height=#items*ITEM+8
+local SWATCH,GAP=12,6
+local height=8
+for _,entry in ipairs(items)do
+height+=entry.Colors and ITEM+4 or ITEM
+if entry.Colors then
+local reset=entry.Reset and(Util.textWidth(tostring(entry.Reset),9,Enum.Font.GothamMedium)+16)or 0
+width=math.max(width,9+Util.textWidth(tostring(entry.Title),10,Enum.Font.GothamMedium)+12+#entry.Colors*(SWATCH+GAP)+reset+8)
+end
+end
 local viewport=Util.viewport()
 local at=typeof(cfg.At)=="Vector2"and cfg.At or Util.pointer()
 local x=math.clamp(at.X,8,math.max(8,viewport.X-width*scale-8))
@@ -9597,7 +9605,44 @@ corner(popup,7)
 Theme.bind(stroke(popup),"Color","buttonEdge")
 Util.padding(popup,4,4,4,4)
 Util.list(popup,0)
-for index,entry in ipairs(items)do
+local function colorRow(index,entry)
+local row=create("Frame",{Name=tostring(entry.Title),BackgroundTransparency=1,Size=UDim2.new(1,0,0,ITEM+4),LayoutOrder=index,ZIndex=261,Parent=popup})
+local caption=Util.label(row,tostring(entry.Title),10,{Name="Text",Position=UDim2.fromOffset(9,0),Size=UDim2.new(0,60,1,0),ZIndex=262})
+Theme.bind(caption,"TextColor3","text")
+local x=9+Util.textWidth(tostring(entry.Title),10,Enum.Font.GothamMedium)+12
+local function pick(value)
+window:_closePopup()
+require("sounds").Play("click")
+window:_safe("Menu",entry.Callback,value)
+end
+for colorIndex,color in ipairs(entry.Colors)do
+local swatch=create("TextButton",{
+Name="Color"..colorIndex,Text="",AutoButtonColor=false,BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),
+Position=UDim2.new(0,x,0.5,0),Size=UDim2.fromOffset(SWATCH,SWATCH),BackgroundColor3=color,ZIndex=262,Parent=row,
+})
+corner(swatch,6)
+local ring=stroke(swatch,nil,entry.Selected==colorIndex and 0 or 1,1.5)
+Theme.bind(ring,"Color","heading")
+swatch.MouseEnter:Connect(function()if entry.Selected~=colorIndex then Util.tween(ring,0.08,{Transparency=0.5})end end)
+swatch.MouseLeave:Connect(function()if entry.Selected~=colorIndex then Util.tween(ring,0.08,{Transparency=1})end end)
+swatch.Activated:Connect(function()pick(colorIndex)end)
+x+=SWATCH+GAP
+end
+if entry.Reset then
+local reset=create("TextButton",{
+Name="Reset",Text=tostring(entry.Reset),TextSize=9,Font=Enum.Font.GothamMedium,AutoButtonColor=false,BorderSizePixel=0,
+BackgroundTransparency=1,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,x+2,0.5,0),
+Size=UDim2.fromOffset(Util.textWidth(tostring(entry.Reset),9,Enum.Font.GothamMedium)+12,18),ZIndex=262,Parent=row,
+})
+Theme.bind(reset,"TextColor3",entry.Selected==nil and"heading"or"muted")
+Theme.bind(reset,"BackgroundColor3","hover")
+corner(reset,5)
+reset.MouseEnter:Connect(function()Util.tween(reset,0.08,{BackgroundTransparency=0})end)
+reset.MouseLeave:Connect(function()Util.tween(reset,0.08,{BackgroundTransparency=1})end)
+reset.Activated:Connect(function()pick(nil)end)
+end
+end
+local function plainItem(index,entry)
 local danger=entry.Style=="Danger"
 local item=create("TextButton",{
 Name=tostring(entry.Title),Text="",AutoButtonColor=false,BorderSizePixel=0,BackgroundTransparency=1,
@@ -9619,6 +9664,9 @@ window:_closePopup()
 require("sounds").Play("click")
 window:_safe("Menu",entry.Callback)
 end)
+end
+for index,entry in ipairs(items)do
+if entry.Colors then colorRow(index,entry)else plainItem(index,entry)end
 end
 local menu={Frame=popup}
 function menu:Close()
@@ -10071,6 +10119,21 @@ local refresh,updateCurrent
 local query=""
 local sortKey,descending="saved",true
 local function meta()return store:ReadMeta()end
+local PALETTE={Color3.fromRGB(232,232,236),Color3.fromRGB(74,157,224),Color3.fromRGB(94,196,110),Color3.fromRGB(232,110,176),
+Color3.fromRGB(226,177,90),Color3.fromRGB(160,125,232),Color3.fromRGB(79,200,216),Color3.fromRGB(224,106,106)}
+local function pickedColor(name)
+local data=meta()[name]
+local index=data and tonumber(data.color)
+return index and PALETTE[index]and index or nil
+end
+local function colorOf(name)
+if name=="Default"then return PALETTE[1]end
+local picked=pickedColor(name)
+if picked then return PALETTE[picked]end
+local sum=0
+for i=1,#name do sum=sum+string.byte(name,i)end
+return PALETTE[2+sum%(#PALETTE-1)]
+end
 local function touch(name,fields)
 local data=meta()
 data[name]=data[name]or{}
@@ -10212,6 +10275,13 @@ items[#items+1]={Title="Duplicate",Icon="copy",Callback=function()duplicateProfi
 items[#items+1]={Title="Share code",Icon="share-2",Callback=function()shareProfile(name,locked)end}
 if not locked then
 items[#items+1]={Title="Delete",Icon="trash-2",Style="Danger",Callback=function()deleteProfile(name)end}
+items[#items+1]={Title="Color",Colors=PALETTE,Selected=pickedColor(name),Reset="Auto",Callback=function(index)
+local data=meta()
+data[name]=data[name]or{}
+data[name].color=index
+store:WriteMeta(data)
+refresh()
+end}
 end
 window:Menu({Items=items,Owner=row})
 end
@@ -10257,6 +10327,7 @@ smallButton(topButtons,"Save",2,"Primary").Activated:Connect(function()
 if store.Active then saveProfile(store.Active)
 else say("Default is locked - type a name under the table and press Create","warn")end
 end)
+local showDiff
 local diff=create("Frame",{Name="ChangesTip",Size=UDim2.fromOffset(196,0),AutomaticSize=Enum.AutomaticSize.Y,BorderSizePixel=0,
 Visible=false,ZIndex=300,Parent=window.tip.Parent})
 Theme.bind(diff,"BackgroundColor3","card")
@@ -10271,18 +10342,16 @@ if type(value)=="table"then return"..."end
 local text=tostring(value)
 return#text>10 and(text:sub(1,9).."...")or text
 end
-local function showChanges()
-local changes,names=store:Changes()
-if changes==0 then return end
+function showDiff(anchor,title,from,now,names)
+if not names or#names==0 then return end
 for _,child in ipairs(diff:GetChildren())do if child:IsA("GuiObject")then child:Destroy()end end
-local saved,now=store.ActiveFlags or defaults or{},store:Snapshot()
 local list={}
 for _,flag in ipairs(names)do
 local element=window.flags[flag]
-list[#list+1]={title=element and element.Title and tostring(element.Title)or flag,old=shown(saved[flag]),new=shown(now[flag])}
+list[#list+1]={title=element and element.Title and tostring(element.Title)or flag,old=shown(from[flag]),new=shown(now[flag])}
 end
 table.sort(list,function(a,b)return a.title<b.title end)
-local head=label(diff,changes.." unsaved · click to see all",9,{Name="Title",Size=UDim2.new(1,0,0,18),LayoutOrder=0,ZIndex=301})
+local head=label(diff,title,9,{Name="Title",Size=UDim2.new(1,0,0,18),LayoutOrder=0,ZIndex=301})
 Theme.bind(head,"TextColor3","muted")
 for index=1,math.min(#list,6)do
 local item=list[index]
@@ -10299,10 +10368,15 @@ if#list>6 then
 local more=label(diff,"and "..(#list-6).." more",9,{Name="More",Size=UDim2.new(1,0,0,16),LayoutOrder=7,ZIndex=301})
 Theme.bind(more,"TextColor3","muted")
 end
-local at=Util.screenPos(changesText)
+local at=Util.screenPos(anchor)
 local viewport=Util.viewport()
-diff.Position=UDim2.fromOffset(math.max(math.min(at.X,viewport.X-204),4),at.Y+changesText.AbsoluteSize.Y/2+12)
+diff.Position=UDim2.fromOffset(math.max(math.min(at.X,viewport.X-204),4),at.Y+anchor.AbsoluteSize.Y/2+12)
 diff.Visible=true
+end
+local function showChanges()
+local changes,names=store:Changes()
+if changes==0 then return end
+showDiff(changesText,changes.." unsaved · click to see all",store.ActiveFlags or defaults or{},store:Snapshot(),names)
 end
 changesButton.MouseEnter:Connect(function()window:_safe("Profiles",showChanges)end)
 changesButton.MouseLeave:Connect(function()diff.Visible=false end)
@@ -10387,14 +10461,6 @@ Util.list(rowsFrame,0)
 local empty=label(rowsFrame,"",9,{Name="Empty",Size=UDim2.new(1,0,0,34),LayoutOrder=1e6,Visible=false,
 TextXAlignment=Enum.TextXAlignment.Center})
 Theme.bind(empty,"TextColor3","muted")
-local PALETTE={Color3.fromRGB(232,232,236),Color3.fromRGB(74,157,224),Color3.fromRGB(94,196,110),Color3.fromRGB(232,110,176),
-Color3.fromRGB(226,177,90),Color3.fromRGB(160,125,232),Color3.fromRGB(79,200,216),Color3.fromRGB(224,106,106)}
-local function colorOf(name)
-if name=="Default"then return PALETTE[1]end
-local sum=0
-for i=1,#name do sum=sum+string.byte(name,i)end
-return PALETTE[2+sum%(#PALETTE-1)]
-end
 local function iconButton(parent,iconName,x,hoverRole,tip,callback)
 local button=create("ImageButton",{Name=tip,BackgroundTransparency=1,AutoButtonColor=false,AnchorPoint=Vector2.new(0,0.5),
 Position=UDim2.new(0,x,0.5,0),Size=UDim2.fromOffset(18,18),Image="",Parent=parent})
@@ -10465,7 +10531,13 @@ end
 cell(2,info.note or"","muted")
 cell(3,info.when,"text")
 cell(4,info.count and tostring(info.count)or"—","text")
-cell(5,info.differs and tostring(info.differs)or"—",info.active and info.differs and info.differs>0 and YELLOW or"text")
+local differs=cell(5,info.differs and tostring(info.differs)or"—",info.active and info.differs and info.differs>0 and YELLOW or"text")
+if info.differs and info.differs>0 and info.flags then
+differs.MouseEnter:Connect(function()
+window:_safe("Profiles",showDiff,differs,info.name.." vs now",info.flags,store:Snapshot(),select(2,store:Changes(info.flags)))
+end)
+differs.MouseLeave:Connect(function()diff.Visible=false end)
+end
 local fixed=create("Frame",{Name="Fixed",BackgroundTransparency=1,Position=fixedX(0),Size=UDim2.new(0,FIXED,1,0),Parent=row})
 switch(fixed,info.auto,function(on)setAuto(info.name,info.locked,on)end)
 if not info.active then
@@ -10557,7 +10629,7 @@ rows[#rows+1]={
 name=name,locked=locked,active=active,note=note,time=when or 0,
 when=locked and"script"or(when and Util.ago(when)or"—"),
 count=not locked and flags and count(flags)or nil,
-differs=flags and store:Changes(flags)or nil,
+differs=flags and store:Changes(flags)or nil,flags=flags,
 auto=locked and auto==nil or auto==name,
 }
 rows[#rows].tags=tags

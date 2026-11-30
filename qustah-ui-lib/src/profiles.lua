@@ -34,6 +34,23 @@ return function(window, page, defaults)
     local sortKey, descending = "saved", true
 
     local function meta() return store:ReadMeta() end
+    -- the colour of a profile: Default white; the others the one picked in the row's menu (Color), else from the name
+    local PALETTE = { Color3.fromRGB(232, 232, 236), Color3.fromRGB(74, 157, 224), Color3.fromRGB(94, 196, 110), Color3.fromRGB(232, 110, 176),
+        Color3.fromRGB(226, 177, 90), Color3.fromRGB(160, 125, 232), Color3.fromRGB(79, 200, 216), Color3.fromRGB(224, 106, 106) }
+    local function pickedColor(name)
+        local data = meta()[name]
+        local index = data and tonumber(data.color)
+        return index and PALETTE[index] and index or nil
+    end
+    local function colorOf(name)
+        if name == "Default" then return PALETTE[1] end
+        local picked = pickedColor(name)
+        if picked then return PALETTE[picked] end
+        local sum = 0
+        for i = 1, #name do sum = sum + string.byte(name, i) end
+        return PALETTE[2 + sum % (#PALETTE - 1)]
+    end
+
     local function touch(name, fields)
         local data = meta()
         data[name] = data[name] or {}
@@ -180,6 +197,14 @@ return function(window, page, defaults)
         items[#items + 1] = { Title = "Share code", Icon = "share-2", Callback = function() shareProfile(name, locked) end }
         if not locked then
             items[#items + 1] = { Title = "Delete", Icon = "trash-2", Style = "Danger", Callback = function() deleteProfile(name) end }
+            -- the dot's colour: one of the palette, or Auto (from the name)
+            items[#items + 1] = { Title = "Color", Colors = PALETTE, Selected = pickedColor(name), Reset = "Auto", Callback = function(index)
+                local data = meta()
+                data[name] = data[name] or {}
+                data[name].color = index
+                store:WriteMeta(data)
+                refresh()
+            end }
         end
         window:Menu({ Items = items, Owner = row })
     end
@@ -230,7 +255,9 @@ return function(window, page, defaults)
         if store.Active then saveProfile(store.Active)
         else say("Default is locked - type a name under the table and press Create", "warn") end
     end)
-    -- Hovering "· N unsaved" lists what changed: each setting with its saved value -> the current one.
+    -- Hovering "· N unsaved" (or a row's Differs number) lists what changed: each setting with its value in the
+    -- profile -> the current one.
+    local showDiff
     local diff = create("Frame", { Name = "ChangesTip", Size = UDim2.fromOffset(196, 0), AutomaticSize = Enum.AutomaticSize.Y, BorderSizePixel = 0,
         Visible = false, ZIndex = 300, Parent = window.tip.Parent })
     Theme.bind(diff, "BackgroundColor3", "card")
@@ -245,18 +272,17 @@ return function(window, page, defaults)
         local text = tostring(value)
         return #text > 10 and (text:sub(1, 9) .. "...") or text
     end
-    local function showChanges()
-        local changes, names = store:Changes()
-        if changes == 0 then return end
+    -- a list of settings that differ, each with its value in `from` -> the one in `now`, under `anchor`
+    function showDiff(anchor, title, from, now, names)
+        if not names or #names == 0 then return end
         for _, child in ipairs(diff:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
-        local saved, now = store.ActiveFlags or defaults or {}, store:Snapshot()
         local list = {}
         for _, flag in ipairs(names) do
             local element = window.flags[flag]
-            list[#list + 1] = { title = element and element.Title and tostring(element.Title) or flag, old = shown(saved[flag]), new = shown(now[flag]) }
+            list[#list + 1] = { title = element and element.Title and tostring(element.Title) or flag, old = shown(from[flag]), new = shown(now[flag]) }
         end
         table.sort(list, function(a, b) return a.title < b.title end)
-        local head = label(diff, changes .. " unsaved · click to see all", 9, { Name = "Title", Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 0, ZIndex = 301 })
+        local head = label(diff, title, 9, { Name = "Title", Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 0, ZIndex = 301 })
         Theme.bind(head, "TextColor3", "muted")
         for index = 1, math.min(#list, 6) do
             local item = list[index]
@@ -273,11 +299,16 @@ return function(window, page, defaults)
             local more = label(diff, "and " .. (#list - 6) .. " more", 9, { Name = "More", Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 7, ZIndex = 301 })
             Theme.bind(more, "TextColor3", "muted")
         end
-        -- under the text, left-aligned with it, kept on screen
-        local at = Util.screenPos(changesText)
+        -- under the anchor's text, left-aligned with it, kept on screen
+        local at = Util.screenPos(anchor)
         local viewport = Util.viewport()
-        diff.Position = UDim2.fromOffset(math.max(math.min(at.X, viewport.X - 204), 4), at.Y + changesText.AbsoluteSize.Y / 2 + 12)
+        diff.Position = UDim2.fromOffset(math.max(math.min(at.X, viewport.X - 204), 4), at.Y + anchor.AbsoluteSize.Y / 2 + 12)
         diff.Visible = true
+    end
+    local function showChanges()
+        local changes, names = store:Changes()
+        if changes == 0 then return end
+        showDiff(changesText, changes .. " unsaved · click to see all", store.ActiveFlags or defaults or {}, store:Snapshot(), names)
     end
     changesButton.MouseEnter:Connect(function() window:_safe("Profiles", showChanges) end)
     changesButton.MouseLeave:Connect(function() diff.Visible = false end)
@@ -377,15 +408,6 @@ return function(window, page, defaults)
         TextXAlignment = Enum.TextXAlignment.Center })
     Theme.bind(empty, "TextColor3", "muted")
 
-    -- the colour of a profile: Default white, the others from the name
-    local PALETTE = { Color3.fromRGB(232, 232, 236), Color3.fromRGB(74, 157, 224), Color3.fromRGB(94, 196, 110), Color3.fromRGB(232, 110, 176),
-        Color3.fromRGB(226, 177, 90), Color3.fromRGB(160, 125, 232), Color3.fromRGB(79, 200, 216), Color3.fromRGB(224, 106, 106) }
-    local function colorOf(name)
-        if name == "Default" then return PALETTE[1] end
-        local sum = 0
-        for i = 1, #name do sum = sum + string.byte(name, i) end
-        return PALETTE[2 + sum % (#PALETTE - 1)]
-    end
 
     local function iconButton(parent, iconName, x, hoverRole, tip, callback)
         local button = create("ImageButton", { Name = tip, BackgroundTransparency = 1, AutoButtonColor = false, AnchorPoint = Vector2.new(0, 0.5),
@@ -464,7 +486,14 @@ return function(window, page, defaults)
         cell(2, info.note or "", "muted")
         cell(3, info.when, "text")
         cell(4, info.count and tostring(info.count) or "—", "text")
-        cell(5, info.differs and tostring(info.differs) or "—", info.active and info.differs and info.differs > 0 and YELLOW or "text")
+        local differs = cell(5, info.differs and tostring(info.differs) or "—", info.active and info.differs and info.differs > 0 and YELLOW or "text")
+        -- hovering the number lists the settings: the profile's value -> the current one
+        if info.differs and info.differs > 0 and info.flags then
+            differs.MouseEnter:Connect(function()
+                window:_safe("Profiles", showDiff, differs, info.name .. " vs now", info.flags, store:Snapshot(), select(2, store:Changes(info.flags)))
+            end)
+            differs.MouseLeave:Connect(function() diff.Visible = false end)
+        end
 
         local fixed = create("Frame", { Name = "Fixed", BackgroundTransparency = 1, Position = fixedX(0), Size = UDim2.new(0, FIXED, 1, 0), Parent = row })
         switch(fixed, info.auto, function(on) setAuto(info.name, info.locked, on) end)
@@ -566,7 +595,7 @@ return function(window, page, defaults)
                 name = name, locked = locked, active = active, note = note, time = when or 0,
                 when = locked and "script" or (when and Util.ago(when) or "—"),
                 count = not locked and flags and count(flags) or nil,
-                differs = flags and store:Changes(flags) or nil,
+                differs = flags and store:Changes(flags) or nil, flags = flags,
                 auto = locked and auto == nil or auto == name,
             }
             rows[#rows].tags = tags

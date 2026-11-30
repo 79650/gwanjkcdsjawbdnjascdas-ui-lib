@@ -3,6 +3,8 @@
 --                 At = Vector2 (screen point, default the pointer), Owner = guiObject })
 -- A small list at the pointer (moved inside the screen). A click on an item runs it; a click outside, Escape or
 -- another menu closes it. Returns { Frame, Close }.
+-- An item can be a row of colours: { Title = "Color", Colors = { Color3, ... }, Selected = index or nil,
+-- Reset = "Auto", Callback = function(index or nil) end } - a click on a colour picks it, Reset picks nil.
 local Util = require("util")
 local Theme = require("theme")
 local Icons = require("icons")
@@ -26,7 +28,15 @@ return function(Window)
         for _, entry in ipairs(items) do
             width = math.max(width, Util.textWidth(tostring(entry.Title), 10, Enum.Font.GothamMedium) + 50)
         end
-        local height = #items * ITEM + 8
+        local SWATCH, GAP = 12, 6
+        local height = 8
+        for _, entry in ipairs(items) do
+            height += entry.Colors and ITEM + 4 or ITEM
+            if entry.Colors then
+                local reset = entry.Reset and (Util.textWidth(tostring(entry.Reset), 9, Enum.Font.GothamMedium) + 16) or 0
+                width = math.max(width, 9 + Util.textWidth(tostring(entry.Title), 10, Enum.Font.GothamMedium) + 12 + #entry.Colors * (SWATCH + GAP) + reset + 8)
+            end
+        end
         local viewport = Util.viewport()
         local at = typeof(cfg.At) == "Vector2" and cfg.At or Util.pointer()
         local x = math.clamp(at.X, 8, math.max(8, viewport.X - width * scale - 8))
@@ -42,7 +52,45 @@ return function(Window)
         Util.padding(popup, 4, 4, 4, 4)
         Util.list(popup, 0)
 
-        for index, entry in ipairs(items) do
+        local function colorRow(index, entry)
+            local row = create("Frame", { Name = tostring(entry.Title), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, ITEM + 4), LayoutOrder = index, ZIndex = 261, Parent = popup })
+            local caption = Util.label(row, tostring(entry.Title), 10, { Name = "Text", Position = UDim2.fromOffset(9, 0), Size = UDim2.new(0, 60, 1, 0), ZIndex = 262 })
+            Theme.bind(caption, "TextColor3", "text")
+            local x = 9 + Util.textWidth(tostring(entry.Title), 10, Enum.Font.GothamMedium) + 12
+            local function pick(value)
+                window:_closePopup()
+                require("sounds").Play("click")
+                window:_safe("Menu", entry.Callback, value)
+            end
+            for colorIndex, color in ipairs(entry.Colors) do
+                local swatch = create("TextButton", {
+                    Name = "Color" .. colorIndex, Text = "", AutoButtonColor = false, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
+                    Position = UDim2.new(0, x, 0.5, 0), Size = UDim2.fromOffset(SWATCH, SWATCH), BackgroundColor3 = color, ZIndex = 262, Parent = row,
+                })
+                corner(swatch, 6)
+                -- (the chosen colour has a ring)
+                local ring = stroke(swatch, nil, entry.Selected == colorIndex and 0 or 1, 1.5)
+                Theme.bind(ring, "Color", "heading")
+                swatch.MouseEnter:Connect(function() if entry.Selected ~= colorIndex then Util.tween(ring, 0.08, { Transparency = 0.5 }) end end)
+                swatch.MouseLeave:Connect(function() if entry.Selected ~= colorIndex then Util.tween(ring, 0.08, { Transparency = 1 }) end end)
+                swatch.Activated:Connect(function() pick(colorIndex) end)
+                x += SWATCH + GAP
+            end
+            if entry.Reset then
+                local reset = create("TextButton", {
+                    Name = "Reset", Text = tostring(entry.Reset), TextSize = 9, Font = Enum.Font.GothamMedium, AutoButtonColor = false, BorderSizePixel = 0,
+                    BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, x + 2, 0.5, 0),
+                    Size = UDim2.fromOffset(Util.textWidth(tostring(entry.Reset), 9, Enum.Font.GothamMedium) + 12, 18), ZIndex = 262, Parent = row,
+                })
+                Theme.bind(reset, "TextColor3", entry.Selected == nil and "heading" or "muted")
+                Theme.bind(reset, "BackgroundColor3", "hover")
+                corner(reset, 5)
+                reset.MouseEnter:Connect(function() Util.tween(reset, 0.08, { BackgroundTransparency = 0 }) end)
+                reset.MouseLeave:Connect(function() Util.tween(reset, 0.08, { BackgroundTransparency = 1 }) end)
+                reset.Activated:Connect(function() pick(nil) end)
+            end
+        end
+        local function plainItem(index, entry)
             local danger = entry.Style == "Danger"
             local item = create("TextButton", {
                 Name = tostring(entry.Title), Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1,
@@ -64,6 +112,9 @@ return function(Window)
                 require("sounds").Play("click")
                 window:_safe("Menu", entry.Callback)
             end)
+        end
+        for index, entry in ipairs(items) do
+            if entry.Colors then colorRow(index, entry) else plainItem(index, entry) end
         end
 
         local menu = { Frame = popup }
