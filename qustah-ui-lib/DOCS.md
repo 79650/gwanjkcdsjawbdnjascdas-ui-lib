@@ -487,6 +487,7 @@ Card:Image({ Image = "rbxassetid://123", Height = 120, Caption = "Preview" })   
 Card:ImagePicker({ Title = "Crosshair", Flag = "cross", Columns = 4, Items = { "crosshair", "rbxassetid://9943168532" } })
 Card:PlayerList({ Title = "Whitelist", Flag = "whitelist", Multi = true, Height = 150,
     Callback = function(userIds) end })          -- search; updates as players join and leave; :GetPlayers()
+-- list:Mark(player, true / false, "teammate") puts a live / grey dot on the avatar and the note after @name; :Mark(player, nil) clears
 Card:Viewport({ Object = game.Players.LocalPlayer.Character, Height = 150, Spin = true })   -- drag to rotate, wheel to zoom
 -- view.Model is the clone on show, view.Camera / view.View its camera and ViewportFrame
 ```

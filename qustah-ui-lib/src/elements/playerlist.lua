@@ -2,6 +2,8 @@
 -- Searchable list of the players in the server (avatar, display name, @name); updates when players join / leave.
 -- Value is a list of UserIds (Multi) or one UserId; :GetPlayers() returns the chosen Player objects in the server.
 -- Chosen players who leave stay chosen and come back selected.
+-- :Mark(player, on, note) puts a dot on the avatar (live when on, grey when off) and adds the note after the
+-- @name ("@Mert · teammate"); :Mark(player, nil) takes both away.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -57,6 +59,7 @@ return function(card, cfg)
     local element = Base.element(card, "PlayerList", cfg, holder, title, nil)
     local chosen = {} -- [userId] = true
     local rows = {}
+    local marks = {} -- [player] = { on = bool, note = text }
     local function valueList()
         local ids = {}
         for id in pairs(chosen) do ids[#ids + 1] = id end
@@ -68,6 +71,12 @@ return function(card, cfg)
         entry.button.BackgroundTransparency = on and 0 or 1
         Theme.bind(entry.name, "TextColor3", on and "accent" or "text")
         entry.check.Visible = on
+    end
+    local function renderMark(entry)
+        local mark = marks[entry.player]
+        entry.dot.Visible = mark ~= nil
+        entry.user.Text = "@" .. entry.player.Name .. ((mark and mark.note) and (" · " .. mark.note) or "")
+        if mark then Theme.bind(entry.dot, "BackgroundColor3", mark.on and "live" or "muted") end
     end
     local function filter()
         local query = search.Text:lower()
@@ -108,7 +117,12 @@ return function(card, cfg)
         local check = create("Frame", { Name = "Check", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(6, 6), BorderSizePixel = 0, Visible = false, Parent = button })
         Theme.bind(check, "BackgroundColor3", "accent")
         corner(check, 3)
-        local entry = { player = player, button = button, name = name, check = check }
+        local dot = create("Frame", { Name = "Mark", Position = UDim2.fromOffset(20, 19), Size = UDim2.fromOffset(9, 9), BorderSizePixel = 0, Visible = false, ZIndex = 2, Parent = button })
+        corner(dot, 5)
+        local ring = stroke(dot)
+        ring.Thickness = 2
+        Theme.bind(ring, "Color", "card")
+        local entry = { player = player, button = button, name = name, user = user, check = check, dot = dot }
         rows[player] = entry
         button.MouseEnter:Connect(function() if not chosen[player.UserId] then button.BackgroundTransparency = 0.5 end end)
         button.MouseLeave:Connect(function() renderRow(entry) end)
@@ -126,10 +140,12 @@ return function(card, cfg)
         end)
         avatar.Image = Util.avatar(player.UserId) -- rbxthumb: no web request
         renderRow(entry)
+        renderMark(entry)
         filter()
     end
     local function removeRow(player)
         local entry = rows[player]
+        marks[player] = nil
         if entry then entry.button:Destroy() rows[player] = nil filter() end
     end
     for _, player in ipairs(Players:GetPlayers()) do addRow(player) end
@@ -156,6 +172,18 @@ return function(card, cfg)
         return out
     end
     function element:Clear() self:Set({}) end
+    function element:Mark(player, on, note)
+        local old = marks[player]
+        if on == nil then
+            if not old then return end
+            marks[player] = nil
+        else
+            note = note and tostring(note) or nil
+            if old and old.on == (on == true) and old.note == note then return end -- (called every update: only real changes redraw)
+            marks[player] = { on = on == true, note = note }
+        end
+        if rows[player] then renderMark(rows[player]) end
+    end
 
     element:Set(cfg.Default or {}, true)
     return Base.finish(element, cfg)
