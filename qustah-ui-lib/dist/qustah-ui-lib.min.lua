@@ -8392,7 +8392,7 @@ end
 element.BindMode=cfg.BindMode=="Hold"and"Hold"or"Toggle"
 function element:SetBindMode(mode)self.BindMode=mode=="Hold"and"Hold"or"Toggle"end
 local function told()
-if not window.visible and window._keyPill then window:_keyPill(element.Title,element.Value)end
+if window._keyPill then window:_keyPill(cfg.PillTitle or element.Title,element.Value)end
 end
 function element:_onBind()
 if self.Locked then return end

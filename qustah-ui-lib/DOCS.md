@@ -283,7 +283,7 @@ Card:Keybind({ Title = "Hold to aim", Default = Enum.KeyCode.E, Mode = "Hold",
 
 Click the badge, then press a key (Backspace clears, Esc cancels). `Callback` runs when the key changes. `Pressed` runs on every press.
 
-**Key pill.** A switch flipped with its key while the menu is hidden shows a short pill at the top of the screen: a dot in the theme's live colour, the switch's name and an ON / OFF badge. Its corners follow Settings › Style › Corners.
+**Key pill.** A switch flipped with its key shows a short pill at the top of the screen, menu open or not: a dot in the theme's live colour, the switch's name (`PillTitle = "Hitbox"` when the row's own title, like "Enabled", says too little) and an ON / OFF badge. Its corners follow Settings › Style › Corners.
 
 **Key conflicts.** Picking a key that another bind (toggle, button, keybind, key hint) or the menu key already uses is refused: the old key stays and a notification says who has it (the menu key and Settings › Keys too). Conflicts a script starts with (two binds given the same key) are marked: their key tags turn yellow and hovering one says what else uses the key. `Window:GetKeyConflicts()` returns `{ [key] = { titles } }`.
 

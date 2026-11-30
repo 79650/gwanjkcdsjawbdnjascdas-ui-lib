@@ -1,7 +1,8 @@
--- card:Toggle({ Title, Desc, Flag, Default, Callback, Bindable, Bind, BindMode = "Toggle" | "Hold", Locked, LockedTitle,
+-- card:Toggle({ Title, Desc, Flag, Default, Callback, Bindable, Bind, BindMode = "Toggle" | "Hold", Locked, LockedTitle, PillTitle,
 --               Slider = { Flag, Min, Max, Step, Default, Suffix, Callback },   -- a slider on the same line
 --               Style = "Switch" | "Check" })                                  -- force the switch or the check box
 -- BindMode = "Hold": the toggle is on only while its key is held (aim while holding the key). :SetBindMode(mode)
+-- PillTitle: the name in the key pill (shown when the key flips it), when Title alone says too little ("Enabled").
 -- Click the row or the switch to flip it. With Bindable (or a Bind key) right-click the row to assign a key
 -- (Backspace clears, Escape cancels); the key flips the toggle while the menu is closed too.
 local Util = require("util")
@@ -141,9 +142,9 @@ return function(card, cfg)
     end
     element.BindMode = cfg.BindMode == "Hold" and "Hold" or "Toggle"
     function element:SetBindMode(mode) self.BindMode = mode == "Hold" and "Hold" or "Toggle" end
-    -- (pressed while the menu is hidden: a short pill says what the key did)
+    -- (pressed with its key: a short pill says what the key did; PillTitle names it when the row's own title is generic)
     local function told()
-        if not window.visible and window._keyPill then window:_keyPill(element.Title, element.Value) end
+        if window._keyPill then window:_keyPill(cfg.PillTitle or element.Title, element.Value) end
     end
     function element:_onBind()
         if self.Locked then return end
