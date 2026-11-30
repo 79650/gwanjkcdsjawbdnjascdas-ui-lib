@@ -23,7 +23,7 @@ Theme.colors = {
     accent     = rgb(177, 178, 183), -- Qustah neutral; Lib:SetAccent changes it
     -- states (footer dot, module rows, hints, danger buttons)
     success    = rgb(110, 200, 130),
-    warning    = rgb(215, 180, 120),
+    warning    = rgb(232, 158, 92),
     danger     = rgb(215, 130, 130),
     dangerDeep = rgb(70, 32, 36),    -- danger button fill
     dangerEdge = rgb(150, 60, 66),
@@ -225,14 +225,14 @@ Theme.packs = {
         card = rgb(22, 22, 23), input = rgb(37, 37, 38), hover = rgb(48, 48, 49), line = rgb(43, 43, 44), edge = rgb(36, 36, 37),
         buttonEdge = rgb(69, 69, 70), text = rgb(222, 222, 222), muted = rgb(141, 141, 144), heading = rgb(236, 236, 236), knob = rgb(255, 255, 255),
         accent = rgb(232, 232, 232),
-        success = rgb(159, 214, 176), warning = rgb(226, 200, 150), danger = rgb(230, 160, 164),
+        success = rgb(159, 214, 176), warning = rgb(234, 164, 104), danger = rgb(230, 160, 164),
     },
     ["Charcoal Rose"] = {
         base = rgb(19, 19, 22), footer = rgb(17, 17, 19), dock = rgb(19, 19, 22), selected = rgb(44, 44, 46), icon = rgb(200, 200, 204),
         card = rgb(26, 26, 29), input = rgb(36, 36, 39), hover = rgb(44, 44, 46), line = rgb(41, 41, 43), edge = rgb(35, 35, 37),
         buttonEdge = rgb(58, 58, 61), text = rgb(228, 228, 231), muted = rgb(148, 148, 155), heading = rgb(242, 242, 244), knob = rgb(255, 255, 255),
         accent = rgb(236, 159, 178),
-        success = rgb(140, 212, 168), warning = rgb(232, 196, 140), danger = rgb(236, 140, 152),
+        success = rgb(140, 212, 168), warning = rgb(240, 168, 108), danger = rgb(236, 140, 152),
         extras = { plainSelection = true }, -- (the selected sidebar row stays grey, not rose)
     },
     Ice = {
@@ -240,7 +240,7 @@ Theme.packs = {
         card = rgb(24, 24, 27), input = rgb(34, 35, 37), hover = rgb(42, 42, 45), line = rgb(39, 40, 42), edge = rgb(33, 34, 35),
         buttonEdge = rgb(57, 58, 60), text = rgb(226, 229, 233), muted = rgb(146, 152, 160), heading = rgb(240, 243, 246), knob = rgb(255, 255, 255),
         accent = rgb(184, 216, 240),
-        success = rgb(148, 220, 192), warning = rgb(230, 204, 148), danger = rgb(236, 162, 166),
+        success = rgb(148, 220, 192), warning = rgb(240, 176, 118), danger = rgb(236, 162, 166),
         extras = { plainSelection = true }, -- (the selected sidebar row stays grey, not blue)
     },
     Ash = {
@@ -248,33 +248,33 @@ Theme.packs = {
         card = rgb(32, 32, 35), input = rgb(42, 42, 45), hover = rgb(50, 50, 52), line = rgb(47, 47, 49), edge = rgb(40, 40, 42),
         buttonEdge = rgb(63, 63, 66), text = rgb(229, 229, 232), muted = rgb(156, 156, 164), heading = rgb(242, 242, 244), knob = rgb(255, 255, 255),
         accent = rgb(214, 214, 220),
-        success = rgb(159, 214, 176), warning = rgb(226, 200, 150), danger = rgb(230, 160, 164),
+        success = rgb(159, 214, 176), warning = rgb(234, 164, 104), danger = rgb(230, 160, 164),
     },
     Wine = {
         base = rgb(44, 35, 38), footer = rgb(40, 32, 35), dock = rgb(44, 35, 38), selected = rgb(77, 66, 70), icon = rgb(215, 200, 205),
         card = rgb(54, 43, 46), input = rgb(67, 56, 59), hover = rgb(77, 66, 70), line = rgb(74, 62, 66), edge = rgb(64, 55, 59),
         buttonEdge = rgb(96, 86, 89), text = rgb(236, 225, 228), muted = rgb(175, 154, 162), heading = rgb(247, 238, 240), knob = rgb(255, 255, 255),
         accent = rgb(231, 163, 179),
-        success = rgb(152, 206, 160), warning = rgb(232, 184, 128), danger = rgb(240, 128, 140),
+        success = rgb(152, 206, 160), warning = rgb(242, 164, 100), danger = rgb(240, 128, 140),
     },
     Peach = {
         base = rgb(31, 26, 25), footer = rgb(27, 23, 22), dock = rgb(31, 26, 25), selected = rgb(66, 59, 57), icon = rgb(210, 198, 194),
         card = rgb(42, 35, 33), input = rgb(56, 49, 47), hover = rgb(66, 59, 57), line = rgb(62, 55, 53), edge = rgb(52, 47, 46),
         buttonEdge = rgb(87, 80, 77), text = rgb(234, 225, 221), muted = rgb(166, 150, 143), heading = rgb(246, 238, 235), knob = rgb(255, 255, 255),
         accent = rgb(245, 189, 148),
-        success = rgb(166, 214, 166), warning = rgb(240, 204, 138), danger = rgb(238, 154, 152),
+        success = rgb(166, 214, 166), warning = rgb(244, 152, 80), danger = rgb(238, 154, 152),
     },
     Rust = {
         base = rgb(28, 20, 18), footer = rgb(25, 18, 16), dock = rgb(28, 20, 18), selected = rgb(63, 53, 50), icon = rgb(210, 195, 189),
         card = rgb(38, 28, 25), input = rgb(52, 42, 39), hover = rgb(63, 53, 50), line = rgb(59, 49, 46), edge = rgb(50, 42, 39),
         buttonEdge = rgb(84, 74, 70), text = rgb(233, 222, 216), muted = rgb(167, 147, 138), heading = rgb(245, 235, 230), knob = rgb(255, 255, 255),
         accent = rgb(238, 159, 116),
-        success = rgb(168, 208, 160), warning = rgb(239, 196, 128), danger = rgb(236, 143, 134),
+        success = rgb(168, 208, 160), warning = rgb(236, 196, 110), danger = rgb(236, 143, 134),
     },
 }
 -- state and code colours that read on a light background (light custom themes take these)
 local lightStates = {
-    success = rgb(30, 135, 70), warning = rgb(165, 105, 15), danger = rgb(190, 55, 55),
+    success = rgb(30, 135, 70), warning = rgb(190, 95, 10), danger = rgb(190, 55, 55),
     dangerDeep = rgb(252, 230, 230), dangerEdge = rgb(225, 150, 150), dangerText = rgb(170, 40, 40),
     codeKeyword = rgb(135, 55, 195), codeString = rgb(35, 125, 55), codeNumber = rgb(195, 85, 35),
     codeComment = rgb(135, 135, 145), codeGlobal = rgb(35, 95, 200), codeCall = rgb(150, 100, 0),
@@ -306,7 +306,7 @@ Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Charcoal Rose", "Ice
 local MADE = {
     Midnight = { colors = { base = "#121620", text = "#E4E8F2", muted = "#8E96AA", accent = "#5B8CFF" }, states = "Charcoal" },
     Forest = { colors = { base = "#0D1F1A", text = "#DFF0E8", muted = "#86A69A", accent = "#34E0A1" },
-        success = rgb(143, 209, 168), warning = rgb(222, 196, 128), danger = rgb(226, 138, 128) },
+        success = rgb(143, 209, 168), warning = rgb(232, 170, 100), danger = rgb(226, 138, 128) },
     Amethyst = { colors = { base = "#221326", text = "#F0E4F4", muted = "#A592AC", accent = "#C69CFF" }, states = "Wine" },
     Latte = { colors = { base = "#3A2F2B", text = "#F6ECE6", muted = "#BCA9A0", accent = "#FFD3B0" }, states = "Peach" },
 }

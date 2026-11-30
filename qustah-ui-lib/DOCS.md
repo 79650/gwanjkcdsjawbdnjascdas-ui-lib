@@ -72,7 +72,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `Window:SetVisible(bool)`, `:Toggle()`, `:Minimize()` | show, hide, or fold to the title bar |
 | `Window:SetToggleKey(key)` | changes the menu key (the badge and Settings update too) |
 | `Window:SelectTab(tab or "Title")` | opens a tab |
-| `Window:SetFooter(text)`, `:SetStatus(text, color)` | footer texts |
+| `Window:SetFooter(text)`, `:SetStatus(text, color)`, `:SetStatusNote(text)` | footer texts; the note follows the automatic status ("Connected · Block Hunt"), nil removes it |
 | `Window:SetProfileStatus("live" / "waiting" / "idle")` | the sidebar profile card's avatar dot: green and pulsing / yellow / grey (untouched: green) |
 | `Window:Notify(cfg)`, `:Toast(cfg)` | a notification, or a small pill notification |
 | `Window:Destroy()` | closes everything (`OnClose` runs) |

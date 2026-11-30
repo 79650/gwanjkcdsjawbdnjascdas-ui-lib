@@ -2,6 +2,7 @@
 --   Window:SetModule("ESP", "On" | "Off" | "Error" | "Limited", detail)
 --   Window:ReportError(source, message)   (callback errors are reported here automatically)
 --   Window:SetStatus(text, color)          manual footer text; SetStatus(nil) goes back to automatic
+--   Window:SetStatusNote(text)             a note after the automatic text ("Connected · Block Hunt"); nil removes it
 --   Window:GetErrors(), Window:GetErrorReport(), Window:ClearErrors(), Window:OnStatusChanged(fn)
 local Util = require("util")
 
@@ -138,6 +139,14 @@ return function(Window)
         self:_refreshStatus()
     end
 
+    function Window:SetStatusNote(text)
+        text = text ~= nil and tostring(text) or nil
+        if text == "" then text = nil end
+        if self._statusNote == text then return end
+        self._statusNote = text
+        self:_refreshStatus()
+    end
+
     -- Footer: manual text > "Errors: N" > "Limited" > "Connected" (with a dot in green / yellow / red).
     function Window:_refreshStatus()
         if not self.statusLabel then return end
@@ -154,6 +163,7 @@ return function(Window)
         else
             text, color = "Connected", "live"
         end
+        if self._statusNote and not self._manualStatus then text = text .. "  ·  " .. self._statusNote end
         self.statusText = text
         self.statusLabel.Text = text
         if color ~= nil and self.statusDot then Theme.bind(self.statusDot, "ImageColor3", color) end
