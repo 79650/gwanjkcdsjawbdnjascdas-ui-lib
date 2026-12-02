@@ -10892,7 +10892,7 @@ look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=25,Default
 Callback=function(value)window:SetBackgroundTransparency(value/100)end})
 if not simple then look2:Segment({Title="Dock",Items={"Right","Bottom","Sidebar"},Default=window.dockSide=="Side"and"Sidebar"or window.dockSide,
 Flag="__ui_dock",Callback=function(side)window:SetDockSide(side=="Sidebar"and"Side"or side)end})end
-if not simple then look2:Segment({Title="Page tabs",Items={"Header","Row"},Default=window.pageTabs,Flag="__ui_pagetabs",
+if not simple then look2:Segment({Title="Page tabs",Items={"Header","Row","Sidebar"},Default=window.pageTabs,Flag="__ui_pagetabs",
 Callback=function(mode)window:SetPageTabs(mode)end})end
 if not simple then
 local background=windowTabs.Background
@@ -11834,6 +11834,7 @@ page.underline.Visible=selected
 local header=tab.window.pagesInHeader and tab.window.current==tab
 Theme.tweenTo(page.button,"TextColor3",selected and(header and"heading"or"accent")or(header and"muted"or"text"),0.12)
 end
+if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab)end
 tab.window:_updateLocation()
 end
 function Tab.new(window,cfg)
@@ -12005,11 +12006,12 @@ local window=self.window
 if self._build then self:Build()end
 window.current=self
 for _,tab in ipairs(window.Tabs)do
-tab.strip.Visible=tab==self and#tab.Pages>1
+tab.strip.Visible=tab==self and#tab.Pages>1 and not window.pagesInSidebar
 for _,page in ipairs(tab.Pages)do page.frame.Visible=false end
 tab:_render(true)
 end
 window:_layoutBody()
+if window.pagesInSidebar then window:_layoutDock()end
 local page=self.current or self.Pages[1]
 if page then page:Select()else window:_updateLocation()end
 end
@@ -13631,7 +13633,7 @@ width=size.X,height=size.Y,
 minSize=cfg.MinSize or Vector2.new(400,300),maxSize=cfg.MaxSize or Vector2.new(920,660),
 key=cfg.ToggleKey or Enum.KeyCode.RightShift,visible=true,folded=false,alive=true,
 dockSide=(cfg.DockSide=="Bottom"or cfg.DockSide=="Side")and cfg.DockSide or"Right",
-pageTabs=cfg.PageTabs=="Row"and"Row"or"Header",
+pageTabs=(cfg.PageTabs=="Row"or cfg.PageTabs=="Sidebar")and cfg.PageTabs or"Header",
 },Window)
 require("loader").setTitle(self.Title)
 self._waitForDownloads=cfg.WaitForDownloads~=false
@@ -14045,9 +14047,10 @@ self:_layout()
 self:_saveMemory()
 end
 function Window:SetPageTabs(mode)
-self.pageTabs=mode=="Header"and"Header"or"Row"
+self.pageTabs=(mode=="Row"or mode=="Sidebar")and mode or"Header"
 self:_placePageTabs()
 self:_layoutBody()
+self:_layoutDock()
 self:_updateLocation()
 end
 local PAGE_GAP=14
@@ -14066,7 +14069,13 @@ function Window:_placePageTabs()
 local holder,tab=self.stripHolder,self.current
 if not holder then return end
 local inHeader=false
-if self.pageTabs=="Header"and tab and#tab.Pages>1 and not(self:_headerTabsShown(tab))then
+local inSidebar=self.pageTabs=="Sidebar"and self.dockSide=="Side"
+self.pagesInSidebar=inSidebar
+for _,other in ipairs(self.Tabs)do
+other.strip.Visible=not inSidebar and other==tab and#other.Pages>1
+end
+local headerMode=self.pageTabs=="Header"or(self.pageTabs=="Sidebar"and not inSidebar)
+if headerMode and tab and#tab.Pages>1 and not(self:_headerTabsShown(tab))then
 local _,total=self:_pageTabWidths(tab)
 local room=self:_mainWidth()-(self.headerRight or 90)-16-self:_titleWidth()-16
 inHeader=total<=room
@@ -14148,6 +14157,12 @@ end
 function Window:_layoutDock()
 for _,divider in ipairs(self.dockDividers)do divider:Destroy()end
 self.dockDividers={}
+for _,tab in ipairs(self.Tabs)do
+if tab._trunk then tab._trunk.Visible=false end
+for _,page in ipairs(tab.Pages)do
+if page._side then page._side.button.Visible,page._side.arm.Visible=false,false end
+end
+end
 if self.dockSide=="Side"then return self:_layoutSidebar()end
 self:_dockShape(false)
 local bottom=self.dockSide=="Bottom"
@@ -14205,14 +14220,75 @@ tab.y=cursor
 tab.button.Position=UDim2.fromOffset(8,cursor)
 if tab._shape then tab:_shape(true,SIDE_WIDTH-16,SIDE_BUTTON)end
 cursor=cursor+SIDE_STEP
+if self.pagesInSidebar and tab==self.current and#tab.Pages>1 then cursor=self:_layoutSidePages(tab,cursor)end
 end
 end
 self.dockHeight=cursor+8
 end
+local PAGE_STEP,PAGE_HEIGHT,PAGE_LINE,PAGE_INDENT=28,26,20,32
+function Window:_sidePage(page)
+if page._side then return page._side end
+local item={}
+local button=create("TextButton",{
+Name=page.Name.."Page",Text="",AutoButtonColor=false,BorderSizePixel=0,BackgroundTransparency=1,
+ZIndex=42,Visible=false,Parent=self.dock,
+})
+Theme.bind(button,"BackgroundColor3","dockSelected")
+corner(button,7)
+local ring=stroke(button,nil,0,1)
+Theme.bind(ring,"Color","line")
+local text=label(button,page.Name,12,{Name="Name",Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-14,1,0),ZIndex=43})
+local arm=create("Frame",{Name="Arm",BorderSizePixel=0,Size=UDim2.fromOffset(PAGE_INDENT-PAGE_LINE-2,1),ZIndex=42,Visible=false,Parent=self.dock})
+Theme.bind(arm,"BackgroundColor3","line")
+item.button,item.label,item.ring,item.arm=button,text,ring,arm
+button.MouseEnter:Connect(function()item.hovered=true self:_paintSidePages(page.tab)end)
+button.MouseLeave:Connect(function()item.hovered=false self:_paintSidePages(page.tab)end)
+button.Activated:Connect(function(input)
+Util.ripple(button,input)
+if page.tab.current~=page then require("sounds").Play("tab")end
+page:Select()
+end)
+page._side=item
+return item
+end
+function Window:_paintSidePages(tab)
+for _,page in ipairs(tab.Pages)do
+local item=page._side
+if item then
+local selected=tab.current==page
+item.button.BackgroundTransparency=selected and 0 or 1
+item.ring.Enabled=selected
+Theme.tweenTo(item.label,"TextColor3",(selected or item.hovered)and"heading"or"muted",0.12)
+end
+end
+end
+function Window:_layoutSidePages(tab,cursor)
+local top=cursor-SIDE_STEP+SIDE_BUTTON
+local y=cursor
+for _,page in ipairs(tab.Pages)do
+local item=self:_sidePage(page)
+item.button.Position=UDim2.fromOffset(PAGE_INDENT,y)
+item.button.Size=UDim2.fromOffset(SIDE_WIDTH-8-PAGE_INDENT,PAGE_HEIGHT)
+item.arm.Position=UDim2.fromOffset(PAGE_LINE,y+PAGE_HEIGHT/2)
+item.button.Visible,item.arm.Visible=true,true
+y=y+PAGE_STEP
+end
+local trunk=tab._trunk
+if not trunk then
+trunk=create("Frame",{Name="PageLine",BorderSizePixel=0,ZIndex=42,Parent=self.dock})
+Theme.bind(trunk,"BackgroundColor3","line")
+tab._trunk=trunk
+end
+trunk.Position=UDim2.fromOffset(PAGE_LINE,top)
+trunk.Size=UDim2.fromOffset(1,y-PAGE_STEP+PAGE_HEIGHT/2-top+1)
+trunk.Visible=true
+self:_paintSidePages(tab)
+return y+4
+end
 function Window:_layoutBody()
 local tab=self.current
 self:_placePageTabs()
-local top=(tab and#tab.Pages>1 and not self.pagesInHeader)and 38 or 6
+local top=(tab and#tab.Pages>1 and not self.pagesInHeader and not self.pagesInSidebar)and 38 or 6
 self.pages.Position=UDim2.fromOffset(0,top)
 self.pages.Size=UDim2.new(1,0,1,-top)
 end

@@ -219,7 +219,7 @@ return function(window, cfg)
     -- (Simple: no dock choice - the dock stays where the script put it)
     if not simple then look2:Segment({ Title = "Dock", Items = { "Right", "Bottom", "Sidebar" }, Default = window.dockSide == "Side" and "Sidebar" or window.dockSide,
         Flag = "__ui_dock", Callback = function(side) window:SetDockSide(side == "Sidebar" and "Side" or side) end }) end
-    if not simple then look2:Segment({ Title = "Page tabs", Items = { "Header", "Row" }, Default = window.pageTabs, Flag = "__ui_pagetabs",
+    if not simple then look2:Segment({ Title = "Page tabs", Items = { "Header", "Row", "Sidebar" }, Default = window.pageTabs, Flag = "__ui_pagetabs",
         Callback = function(mode) window:SetPageTabs(mode) end }) end
 
     if not simple then

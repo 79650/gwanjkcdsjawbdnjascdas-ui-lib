@@ -418,6 +418,7 @@ function Page:Select()
         local header = tab.window.pagesInHeader and tab.window.current == tab
         Theme.tweenTo(page.button, "TextColor3", selected and (header and "heading" or "accent") or (header and "muted" or "text"), 0.12)
     end
+    if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab) end
     tab.window:_updateLocation()
 end
 
@@ -522,7 +523,8 @@ function Tab:_shape(side, width, height)
     self:_placeDot()
 end
 
--- Tab:Page("Overview") adds a sub-page; with two or more pages the strip of page names appears.
+-- Tab:Page("Overview") adds a sub-page; with two or more pages the strip of page names appears (PageTabs = "Sidebar":
+-- the names go under the tab in the sidebar instead, while it is open).
 -- tab:SetBadge(3) / ("NEW") / (true) a dot / (nil, 0, false) hides it; color: a theme role or Color3 (default "accent").
 -- A small tag on the tab's dock button (new messages, an error, an update...).
 -- tab:SetActive(true): a small green dot at the bottom-right of the dock button, or at the right end of the row in
@@ -620,11 +622,13 @@ function Tab:Select()
     if self._build then self:Build() end
     window.current = self
     for _, tab in ipairs(window.Tabs) do
-        tab.strip.Visible = tab == self and #tab.Pages > 1
+        tab.strip.Visible = tab == self and #tab.Pages > 1 and not window.pagesInSidebar
         for _, page in ipairs(tab.Pages) do page.frame.Visible = false end
         tab:_render(true)
     end
     window:_layoutBody()
+    -- (PageTabs = "Sidebar": the pages of the tab that was open fold away, this one's open under it)
+    if window.pagesInSidebar then window:_layoutDock() end
     local page = self.current or self.Pages[1]
     if page then page:Select() else window:_updateLocation() end
 end
