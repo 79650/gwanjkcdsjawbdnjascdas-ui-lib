@@ -84,6 +84,7 @@ export type Progress = Element<number> & {
 	SetMax: (self: any, max: number) -> (),
 	SetIndeterminate: (self: any, on: boolean) -> (),
 	SetSteps: (self: any, count: number) -> (),
+	SetColor: (self: any, role: string?) -> (),
 }
 export type Stat = Element<number> & { Add: (self: any, amount: number) -> () }
 export type Graph = Element<{ number }> & { Push: (self: any, value: number, series: string?) -> () }

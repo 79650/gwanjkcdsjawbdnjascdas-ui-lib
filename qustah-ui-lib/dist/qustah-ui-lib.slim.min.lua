@@ -5611,8 +5611,9 @@ if desc then desc.Size=UDim2.new(1,desc.Size.X.Offset,0,14)end
 local track=create("Frame",{Name="Track",Position=UDim2.new(0,0,0,top+4),Size=UDim2.new(1,0,0,6),BorderSizePixel=0,ClipsDescendants=true,Parent=row})
 Theme.bind(track,"BackgroundColor3","input")
 corner(track,3)
+local color=cfg.Color
 local fill=create("Frame",{Name="Fill",Size=UDim2.fromScale(0,1),BorderSizePixel=0,Parent=track})
-Theme.bind(fill,"BackgroundColor3","accent")
+Theme.bind(fill,"BackgroundColor3",color or"accent")
 corner(fill,3)
 create("UIGradient",{Transparency=NumberSequence.new(0.25,0),Parent=fill})
 local element=Base.element(card,"Progress",{},row,title,desc)
@@ -5675,17 +5676,24 @@ local cell=create("Frame",{Name="Segment"..index,Size=UDim2.new(1/count,-gap*(co
 Theme.bind(cell,"BackgroundColor3","input")
 corner(cell,3)
 local part=create("Frame",{Name="Fill",Size=UDim2.fromScale(0,1),BorderSizePixel=0,Parent=cell})
-Theme.bind(part,"BackgroundColor3","accent")
+Theme.bind(part,"BackgroundColor3",color or"accent")
 corner(part,3)
 segments[index]=part
 end
 end
 render(false)
 end
+function element:SetColor(role)
+color=role
+Theme.bind(fill,"BackgroundColor3",color or"accent")
+for _,part in ipairs(segments)do Theme.bind(part,"BackgroundColor3",color or"accent")end
+if title then Theme.bind(title,"TextColor3",color or"text")end
+end
 element.Value=math.max(0,tonumber(cfg.Value or cfg.Default)or 0)
 if tonumber(cfg.Steps)then element:SetSteps(cfg.Steps)end
 render(false)
 if cfg.Indeterminate then element:SetIndeterminate(true)end
+if color then element:SetColor(color)end
 return element
 end
 end

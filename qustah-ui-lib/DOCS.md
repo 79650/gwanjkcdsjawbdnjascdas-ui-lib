@@ -439,6 +439,7 @@ local farm  = Card:Progress({ Title = "Auto farm", Value = 3, Max = 10, Suffix =
 local daily = Card:Progress({ Title = "Daily quests", Steps = 5, Value = 2 })     -- bar in 5 segments
 local load  = Card:Progress({ Title = "Loading", Indeterminate = true })          -- moving stripe
 farm:Set(4)  load:SetIndeterminate(false)
+load:SetColor("success")       -- bar and title in a theme role (Color = "success" at creation); SetColor() = accent
 
 local coins = Card:Stat({ Title = "Coins", Icon = "coins", Value = 12450, Prefix = "$" })
 local ping  = Card:Stat({ Title = "Ping", Value = 48, Suffix = " ms", Delta = "absolute", Invert = true })
