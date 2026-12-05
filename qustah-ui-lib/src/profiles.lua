@@ -529,7 +529,7 @@ return function(window, page, defaults)
     Util.list(bottom, 8, Enum.FillDirection.Horizontal)
     Util.padding(bottom, 0, 0, 6, 0) -- (a little room under the table)
     local create_ = card:ActionInput({
-        Name = "CreateProfile", Icon = "pen-line", Label = "New", Placeholder = "type a name...", Button = "Create",
+        Name = "CreateProfile", Icon = "bookmark", Label = "New", Placeholder = "type a name...", Button = "Create",
         ButtonIcon = "plus", ButtonBox = true,
         Validate = function(name)
             local bad = badName(name)
