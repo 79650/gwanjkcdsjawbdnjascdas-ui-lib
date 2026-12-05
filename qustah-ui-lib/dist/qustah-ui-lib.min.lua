@@ -11800,7 +11800,7 @@ Title="Text glow",Desc="Shine on da title and highlights",Flag="__ui_glow",Defau
 Callback=function(on)Glow.setEnabled(on)end,
 })end
 local scaleDropdown
-local menuTabs=simple and interface:Card({Title="Menu",Side="Right",Icon="settings-2",Compact=true}):Tabs({"Behaviour","Window"})or nil
+local menuTabs=simple and interface:Card({Title="Menu",Side="Right",Icon="app-window",Compact=true}):Tabs({"Behaviour","Window"})or nil
 local menu=menuTabs and menuTabs.Behaviour or interface:Card({Title="Behaviour",Side="Right",Icon="settings-2"})
 local menuKey=menu:Keybind({
 Title="Menu key",Flag="__ui_menu_key",Default=window.key,
