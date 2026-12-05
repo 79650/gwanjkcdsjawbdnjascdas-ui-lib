@@ -569,9 +569,10 @@ return function(window, page, defaults)
     ------------------------------------------------------------ share
     -- the active profile's share code, ready to copy (paste it into Import on another PC or for a friend)
     local shareCard = page:Card({}) -- (a plain card: no title row, just the code block)
-    local shareCode = shareCard:Code({ Title = "share code", Code = "", CopyText = false, Highlight = false, Truncate = true })
+    local shareCode = shareCard:Code({ Title = "Share code", Code = "", CopyText = false, Highlight = false, Truncate = true })
     local function updateShare()
         local name = store.Active or "Default"
+        shareCode:SetTitle("Share code · " .. name) -- (which profile the code is)
         local code = shareCodeOf(name, store.Active == nil)
         if code and code ~= shareCode.Value then shareCode:Set(code) end
     end

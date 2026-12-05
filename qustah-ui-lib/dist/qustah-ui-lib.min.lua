@@ -3317,6 +3317,7 @@ text.Text=cfg.Highlight==false and self.Value:gsub("<","&lt;")or highlight(self.
 fit()
 end
 function element:Get()return self.Value end
+function element:SetTitle(text)title.Text=tostring(text or"")end
 if cfg.Copy~=false then
 if cfg.CopyText==false then
 local copy=create("ImageButton",{
@@ -11604,9 +11605,10 @@ element.Row.LayoutOrder=order
 element.Row.Size=UDim2.new(0.5,-4,0,0)
 end
 local shareCard=page:Card({})
-local shareCode=shareCard:Code({Title="share code",Code="",CopyText=false,Highlight=false,Truncate=true})
+local shareCode=shareCard:Code({Title="Share code",Code="",CopyText=false,Highlight=false,Truncate=true})
 local function updateShare()
 local name=store.Active or"Default"
+shareCode:SetTitle("Share code · "..name)
 local code=shareCodeOf(name,store.Active==nil)
 if code and code~=shareCode.Value then shareCode:Set(code)end
 end

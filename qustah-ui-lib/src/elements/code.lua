@@ -2,7 +2,7 @@
 -- CopyValue = function() return text end: what Copy copies (default: the code); CopyTooltip: its tooltip.
 -- Actions = { { Icon = "trash-2", Tooltip = "Clear", Callback = fn } }: more icons in the header, left of Copy.
 -- A code block: monospace, Lua colouring (keywords, strings, numbers, comments, functions), scrolls sideways for long
--- lines and down past MaxHeight. Copy button in the header. :Set(code).
+-- lines and down past MaxHeight. Copy button in the header. :Set(code), :SetTitle(text).
 -- Truncate = true: one line that ends in "..." inside the box (the same room left and right) instead of scrolling -
 -- for a long token to copy, like a share code.
 local Util = require("util")
@@ -113,6 +113,7 @@ return function(card, cfg)
         fit()
     end
     function element:Get() return self.Value end
+    function element:SetTitle(text) title.Text = tostring(text or "") end
 
     if cfg.Copy ~= false then
         -- CopyText = false: just the copy icon, no box (it turns into a tick / a cross for a moment)
