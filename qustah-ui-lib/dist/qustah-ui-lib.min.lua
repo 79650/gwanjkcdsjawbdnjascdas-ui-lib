@@ -1748,6 +1748,27 @@ Theme.bind(outline,"Color","buttonEdge")
 local left=12
 local icon=cfg.Icon and Icons.themed(field,cfg.Icon,14,"muted",{Name="FieldIcon",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,11,0.5,0)})
 if icon then left=33 end
+if cfg.Label then
+local word=label(field,tostring(cfg.Label),10,{Name="Label",Position=UDim2.fromOffset(left,0),Size=UDim2.new(0,0,1,0),
+AutomaticSize=Enum.AutomaticSize.X,TextTruncate=Enum.TextTruncate.None,Font=Enum.Font.GothamBold})
+Theme.bind(word,"TextColor3","heading")
+local width=Util.textWidth(word.Text,10,Enum.Font.GothamBold)
+local divider=create("Frame",{Name="Divider",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,left+width+8,0.5,0),
+Size=UDim2.fromOffset(1,16),BorderSizePixel=0,Parent=field})
+Theme.bind(divider,"BackgroundColor3","buttonEdge")
+local textLeft=left
+left=left+width+17
+Util.onTextMetrics(word,function()
+local now=Util.textWidth(word.Text,10,Enum.Font.GothamBold)
+divider.Position=UDim2.new(0,textLeft+now+8,0.5,0)
+local box=field:FindFirstChild("Box")
+if box then
+left=textLeft+now+17
+box.Position=UDim2.fromOffset(left,0)
+box.Size=UDim2.new(1,-(left+(cfg.ButtonIcon and 22 or 0)+14),1,0)
+end
+end)
+end
 local buttonText=tostring(cfg.Button or"OK")
 local button,buttonEdge,buttonIcon,buttonWidth
 if cfg.ButtonIcon then
@@ -1757,6 +1778,13 @@ Name="Action",Image="",BackgroundTransparency=1,AutoButtonColor=false,
 AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-7,0.5,0),Size=UDim2.fromOffset(buttonWidth,22),Parent=field,
 })
 buttonIcon=Icons.themed(button,cfg.ButtonIcon,14,"muted",{Name="Icon",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5)})
+if cfg.ButtonBox then
+button.BackgroundTransparency=0
+Theme.bind(button,"BackgroundColor3","selected")
+corner(button,6)
+buttonEdge=stroke(button)
+Theme.bind(buttonEdge,"Color","buttonEdge")
+end
 else
 buttonWidth=Util.textWidth(buttonText,10,Enum.Font.GothamMedium)+26
 button=create("TextButton",{
@@ -1784,7 +1812,7 @@ element.Value=""
 local ready=false
 local function style()
 if cfg.ButtonIcon then
-if buttonIcon then Theme.tweenTo(buttonIcon,"ImageColor3",ready and"accent"or"muted",0.1)end
+if buttonIcon then Theme.tweenTo(buttonIcon,"ImageColor3",ready and(cfg.ButtonBox and"heading"or"accent")or"muted",0.1)end
 return
 end
 Theme.tweenTo(button,"BackgroundColor3",ready and"accentDeep"or"base",0.1)
@@ -11569,8 +11597,8 @@ end
 local bottom=create("Frame",{Name="Bottom",BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=card:_order(),Parent=card.body})
 Util.list(bottom,8,Enum.FillDirection.Horizontal)
 local create_=card:ActionInput({
-Name="CreateProfile",Placeholder="New profile name",Button="Create",ButtonIcon="plus",
-Hint="Saves your current settings",
+Name="CreateProfile",Icon="pen-line",Label="New",Placeholder="type a name...",Button="Create",
+ButtonIcon="plus",ButtonBox=true,
 Validate=function(name)
 local bad=badName(name)
 if bad then return false,bad end
@@ -11582,8 +11610,8 @@ if saveProfile(name)then say("Created \""..name.."\"")end
 end,
 })
 local import=card:ActionInput({
-Name="ImportProfile",Placeholder="Paste a share code",Button="Import",ButtonIcon="import",
-Hint="Get one with the share icon on a row",
+Name="ImportProfile",Icon="clipboard-copy",Label="Import",Placeholder="paste a share code...",Button="Import",
+ButtonIcon="import",ButtonBox=true,
 Validate=function(code)
 local name,flags=store:Decode(code)
 if not name then return false,flags end

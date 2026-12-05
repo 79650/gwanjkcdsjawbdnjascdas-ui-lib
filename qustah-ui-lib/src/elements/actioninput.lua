@@ -3,6 +3,8 @@
 -- button is just that icon at the field's right end (muted, the accent once the text is good); Button is its tooltip. Under it a hint line
 -- that Validate(text) can turn into live feedback: return ok, message ("ok" green, false red, nil = plain hint).
 -- :SetHint(text, state) shows a message ("ok" / "error" / nil); :Focus(); :Set(text).
+-- Label = "New": a bold word after the icon, a thin line, then the text (one compact line). ButtonBox = true: the
+-- ButtonIcon sits in a small grey box (a button that does not shout).
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -23,6 +25,28 @@ return function(card, cfg)
     local left = 12
     local icon = cfg.Icon and Icons.themed(field, cfg.Icon, 14, "muted", { Name = "FieldIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 11, 0.5, 0) })
     if icon then left = 33 end
+    if cfg.Label then
+        local word = label(field, tostring(cfg.Label), 10, { Name = "Label", Position = UDim2.fromOffset(left, 0), Size = UDim2.new(0, 0, 1, 0),
+            AutomaticSize = Enum.AutomaticSize.X, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamBold })
+        Theme.bind(word, "TextColor3", "heading")
+        local width = Util.textWidth(word.Text, 10, Enum.Font.GothamBold)
+        local divider = create("Frame", { Name = "Divider", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, left + width + 8, 0.5, 0),
+            Size = UDim2.fromOffset(1, 16), BorderSizePixel = 0, Parent = field })
+        Theme.bind(divider, "BackgroundColor3", "buttonEdge")
+        local textLeft = left
+        left = left + width + 17
+        -- (the word's width is measured: another font or text size moves the line and the text again)
+        Util.onTextMetrics(word, function()
+            local now = Util.textWidth(word.Text, 10, Enum.Font.GothamBold)
+            divider.Position = UDim2.new(0, textLeft + now + 8, 0.5, 0)
+            local box = field:FindFirstChild("Box")
+            if box then
+                left = textLeft + now + 17
+                box.Position = UDim2.fromOffset(left, 0)
+                box.Size = UDim2.new(1, -(left + (cfg.ButtonIcon and 22 or 0) + 14), 1, 0)
+            end
+        end)
+    end
 
     local buttonText = tostring(cfg.Button or "OK")
     local button, buttonEdge, buttonIcon, buttonWidth
@@ -33,6 +57,13 @@ return function(card, cfg)
             AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -7, 0.5, 0), Size = UDim2.fromOffset(buttonWidth, 22), Parent = field,
         })
         buttonIcon = Icons.themed(button, cfg.ButtonIcon, 14, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+        if cfg.ButtonBox then
+            button.BackgroundTransparency = 0
+            Theme.bind(button, "BackgroundColor3", "selected")
+            corner(button, 6)
+            buttonEdge = stroke(button)
+            Theme.bind(buttonEdge, "Color", "buttonEdge")
+        end
     else
         buttonWidth = Util.textWidth(buttonText, 10, Enum.Font.GothamMedium) + 26
         button = create("TextButton", {
@@ -63,7 +94,8 @@ return function(card, cfg)
     local ready = false
     local function style()
         if cfg.ButtonIcon then
-            if buttonIcon then Theme.tweenTo(buttonIcon, "ImageColor3", ready and "accent" or "muted", 0.1) end
+            -- (in a grey box the icon brightens instead of turning to the accent)
+            if buttonIcon then Theme.tweenTo(buttonIcon, "ImageColor3", ready and (cfg.ButtonBox and "heading" or "accent") or "muted", 0.1) end
             return
         end
         Theme.tweenTo(button, "BackgroundColor3", ready and "accentDeep" or "base", 0.1)
