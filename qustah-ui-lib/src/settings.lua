@@ -31,7 +31,7 @@ return function(window, cfg)
     -- Theme (the packs as small windows, the accent dots, the theme editor folded), Text (font, text size) and Style
     -- (corners, cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
     -- (Simple: Theme, Text and Style are the three tabs of one Appearance card)
-    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text", "Style" }) or nil
+    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "paint-bucket" }):Tabs({ "Theme", "Text", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker

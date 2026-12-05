@@ -180,9 +180,9 @@ return function(card, cfg)
             end
         end
         buttons[index] = button
-        button.Activated:Connect(function(input)
+        button.Activated:Connect(function()
             if element.Locked then return end
-            Util.ripple(button, input)
+            -- (no ripple: the sliding pill / bar already shows the choice, a wave on top of it looked like a smudge)
             element:Set(option)
         end)
         -- plain words: a word under the mouse brightens a little

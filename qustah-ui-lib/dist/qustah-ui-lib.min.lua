@@ -6716,9 +6716,8 @@ Theme.bind(outlines[index],"Color","accent")
 end
 end
 buttons[index]=button
-button.Activated:Connect(function(input)
+button.Activated:Connect(function()
 if element.Locked then return end
-Util.ripple(button,input)
 element:Set(option)
 end)
 if style=="Tab"or style=="Capsule"then
@@ -11730,7 +11729,7 @@ local profiles=tab:Page("Profiles",{Columns=1})
 local simple=cfg.Simple==true
 local keysPage=tab:Page("Keys",{Columns=1})
 local infoPage=tab:Page("Info")
-local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Text","Style"})or nil
+local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="paint-bucket"}):Tabs({"Theme","Text","Style"})or nil
 local look=appearanceTabs and appearanceTabs.Theme or interface:Card({Title="Theme",Side="Left",Icon="palette"})
 local editor
 local picker
