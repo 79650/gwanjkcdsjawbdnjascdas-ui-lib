@@ -2643,6 +2643,7 @@ local stopLoading,syncLoading
 if spinner then
 stopLoading,syncLoading=Util.animateInView(spinner,Util.Services.RunService.Heartbeat,function(dt)
 spinner.Rotation=(spinner.Rotation+(dt or 1/60)*360)%360
+if spinner.ResampleMode~=Enum.ResamplerMode.Default then pcall(function()spinner.ResampleMode=Enum.ResamplerMode.Default end)end
 end,function()return loading and not element.Destroyed end)
 element.Maid:give(stopLoading)
 end
@@ -9598,6 +9599,8 @@ Icons.SheetSource={
 "https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah/icons/",
 }
 local sharpImages=setmetatable({},{__mode="k"})
+local applied=setmetatable({},{__mode="k"})
+local partColour=setmetatable({},{__mode="k"})
 local applySharp
 local queueSnap
 local function isPng(body)return body:sub(2,4)=="PNG"end
@@ -9771,9 +9774,15 @@ return true
 end
 function Icons.Apply(image,name)
 image:SetAttribute("QIcon",name)
+local ticket=(applied[image]or 0)+1
+applied[image]=ticket
+if partColour[image]then partColour[image]:Disconnect()partColour[image]=nil end
 for _,child in ipairs(image:GetChildren())do if child.Name=="IconPart"then child:Destroy()end end
 local icon=Icons.Get(name)
-if not icon then sharpImages[image]=nil return false end
+if not icon then
+if sharpImages[image]then sharpImages[image]=false end
+return false
+end
 startOwnSheet()
 local sharp=not icon.Url and sheetName(name)
 if sharp then
@@ -9803,15 +9812,17 @@ if applySharp(image,sharp)then return true end
 elseif sharpImages[image]then
 sharpImages[image]=false
 end
+pcall(function()image.ResampleMode=Enum.ResamplerMode.Default end)
 if icon.Url then
 image.ImageColor3=Color3.new(1,1,1)
 image.ImageRectSize,image.ImageRectOffset=ZERO,ZERO
-fetch(icon.Url,function(asset)image.Image=asset end)
+fetch(icon.Url,function(asset)if applied[image]==ticket then image.Image=asset end end)
 return true
 end
 image.Image=icon.Image
 image.ImageRectSize=icon.RectSize
 image.ImageRectOffset=icon.RectOffset
+local parts={}
 for _,part in ipairs(icon.Parts or{})do
 local child=Instance.new("ImageLabel")
 child.Name="IconPart"
@@ -9822,7 +9833,12 @@ child.ImageTransparency=0.5
 child.ZIndex=image.ZIndex
 child.Parent=image
 child.ImageColor3=image.ImageColor3
-image:GetPropertyChangedSignal("ImageColor3"):Connect(function()child.ImageColor3=image.ImageColor3 end)
+parts[#parts+1]=child
+end
+if#parts>0 then
+partColour[image]=image:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+for _,child in ipairs(parts)do child.ImageColor3=image.ImageColor3 end
+end)
 end
 return true
 end
@@ -13987,7 +14003,12 @@ end
 local missing={}
 for _,file in ipairs(files)do
 local ok,exists=pcall(isfile,file.path)
-if not(ok and exists)then missing[#missing+1]=file end
+local good=ok and exists
+if good and file.check and readfile then
+local read,body=pcall(readfile,file.path)
+good=read and type(body)=="string"and file.check(body)==true
+end
+if not good then missing[#missing+1]=file end
 end
 if#missing==0 then finish()return end
 local job=what and require("loader").start(what,#missing)

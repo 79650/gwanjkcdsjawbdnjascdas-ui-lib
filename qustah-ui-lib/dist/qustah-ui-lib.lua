@@ -3015,6 +3015,8 @@ return function(card, cfg)
     if spinner then
         stopLoading, syncLoading = Util.animateInView(spinner, Util.Services.RunService.Heartbeat, function(dt)
             spinner.Rotation = (spinner.Rotation + (dt or 1 / 60) * 360) % 360
+            -- (turning, it is off the pixel grid: the smooth filter; the next Icons.Apply puts the sharp one back)
+            if spinner.ResampleMode ~= Enum.ResamplerMode.Default then pcall(function() spinner.ResampleMode = Enum.ResamplerMode.Default end) end
         end, function() return loading and not element.Destroyed end)
         element.Maid:give(stopLoading)
     end
@@ -10953,6 +10955,10 @@ Icons.SheetSource = {
     "https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah/icons/",
 }
 local sharpImages = setmetatable({}, { __mode = "k" }) -- image -> sheet icon name, so it is re-drawn when the sheet is there
+-- (false: watched before, not a sheet icon now - its size watch stays, one per image)
+local applied = setmetatable({}, { __mode = "k" }) -- image -> how many times an icon was put on it (a web image that
+-- arrives after a newer icon is dropped)
+local partColour = setmetatable({}, { __mode = "k" }) -- image -> the link that colours its two-tone parts
 local applySharp
 local queueSnap
 
@@ -11168,9 +11174,15 @@ end
 -- Puts the icon on an ImageLabel / ImageButton (two-tone icons get their extra parts as children).
 function Icons.Apply(image, name)
     image:SetAttribute("QIcon", name) -- which icon this is (debugging, previews)
+    local ticket = (applied[image] or 0) + 1
+    applied[image] = ticket
+    if partColour[image] then partColour[image]:Disconnect() partColour[image] = nil end
     for _, child in ipairs(image:GetChildren()) do if child.Name == "IconPart" then child:Destroy() end end
     local icon = Icons.Get(name)
-    if not icon then sharpImages[image] = nil return false end
+    if not icon then
+        if sharpImages[image] then sharpImages[image] = false end
+        return false
+    end
     startOwnSheet() -- (a sheet icon is only known once the sheet's names are in)
     local sharp = not icon.Url and sheetName(name)
     if sharp then
@@ -11204,15 +11216,18 @@ function Icons.Apply(image, name)
     elseif sharpImages[image] then
         sharpImages[image] = false
     end
+    -- not a sheet cell: the smooth filter (a sheet icon before it left Pixelated on)
+    pcall(function() image.ResampleMode = Enum.ResamplerMode.Default end)
     if icon.Url then
         image.ImageColor3 = Color3.new(1, 1, 1)
         image.ImageRectSize, image.ImageRectOffset = ZERO, ZERO
-        fetch(icon.Url, function(asset) image.Image = asset end)
+        fetch(icon.Url, function(asset) if applied[image] == ticket then image.Image = asset end end)
         return true
     end
     image.Image = icon.Image
     image.ImageRectSize = icon.RectSize
     image.ImageRectOffset = icon.RectOffset
+    local parts = {}
     for _, part in ipairs(icon.Parts or {}) do
         local child = Instance.new("ImageLabel")
         child.Name = "IconPart"
@@ -11222,9 +11237,14 @@ function Icons.Apply(image, name)
         child.ImageTransparency = 0.5 -- second tone
         child.ZIndex = image.ZIndex
         child.Parent = image
-        -- the part follows the icon's colour
         child.ImageColor3 = image.ImageColor3
-        image:GetPropertyChangedSignal("ImageColor3"):Connect(function() child.ImageColor3 = image.ImageColor3 end)
+        parts[#parts + 1] = child
+    end
+    -- the parts follow the icon's colour: one link, cut when the next icon goes on
+    if #parts > 0 then
+        partColour[image] = image:GetPropertyChangedSignal("ImageColor3"):Connect(function()
+            for _, child in ipairs(parts) do child.ImageColor3 = image.ImageColor3 end
+        end)
     end
     return true
 end
@@ -16045,10 +16065,16 @@ function Util.cacheFiles(files, done, fail, what)
         end
         done(ids)
     end
+    -- a file already on disk passes the same check as a download (a half-written one is fetched again)
     local missing = {}
     for _, file in ipairs(files) do
         local ok, exists = pcall(isfile, file.path)
-        if not (ok and exists) then missing[#missing + 1] = file end
+        local good = ok and exists
+        if good and file.check and readfile then
+            local read, body = pcall(readfile, file.path)
+            good = read and type(body) == "string" and file.check(body) == true
+        end
+        if not good then missing[#missing + 1] = file end
     end
     if #missing == 0 then finish() return end
     -- (required here, not at the top: the strip itself is built from util)

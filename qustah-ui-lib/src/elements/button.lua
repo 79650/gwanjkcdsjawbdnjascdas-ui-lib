@@ -298,6 +298,8 @@ return function(card, cfg)
     if spinner then
         stopLoading, syncLoading = Util.animateInView(spinner, Util.Services.RunService.Heartbeat, function(dt)
             spinner.Rotation = (spinner.Rotation + (dt or 1 / 60) * 360) % 360
+            -- (turning, it is off the pixel grid: the smooth filter; the next Icons.Apply puts the sharp one back)
+            if spinner.ResampleMode ~= Enum.ResamplerMode.Default then pcall(function() spinner.ResampleMode = Enum.ResamplerMode.Default end) end
         end, function() return loading and not element.Destroyed end)
         element.Maid:give(stopLoading)
     end

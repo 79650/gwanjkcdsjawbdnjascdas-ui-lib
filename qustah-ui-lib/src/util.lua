@@ -273,10 +273,16 @@ function Util.cacheFiles(files, done, fail, what)
         end
         done(ids)
     end
+    -- a file already on disk passes the same check as a download (a half-written one is fetched again)
     local missing = {}
     for _, file in ipairs(files) do
         local ok, exists = pcall(isfile, file.path)
-        if not (ok and exists) then missing[#missing + 1] = file end
+        local good = ok and exists
+        if good and file.check and readfile then
+            local read, body = pcall(readfile, file.path)
+            good = read and type(body) == "string" and file.check(body) == true
+        end
+        if not good then missing[#missing + 1] = file end
     end
     if #missing == 0 then finish() return end
     -- (required here, not at the top: the strip itself is built from util)
