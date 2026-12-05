@@ -2815,7 +2815,7 @@ return function(card, cfg)
     corner(keyCap, 4)
     local keyStroke = stroke(keyCap, nil, 0.3)
     Theme.bind(keyStroke, "Color", "buttonEdge")
-    local keyText = Util.label(keyCap, "", 8, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, ZIndex = 3 })
+    local keyText = Util.label(keyCap, "", 8, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamMedium, ZIndex = 3 })
     local timer = Util.label(button, "", math.max(8, textSize - 1), { Name = "Timer", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(40, buttonHeight), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Visible = false })
 
     local badge = create("Frame", { Name = "Badge", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(16, 13), BorderSizePixel = 0, ZIndex = 4, Visible = false, Parent = button })
@@ -9597,8 +9597,14 @@ return function(card, cfg)
     local tag
     -- (sized from the measured text, not AutomaticSize: Roblox kept the width it measured before the UI font
     -- loaded, so a key set at start showed cut off ("NU...") until the text changed)
+    -- the tag grows with its key name and the title gives it the room (no "..." on a key)
     local function fitTag()
-        tag.Size = UDim2.fromOffset(Util.textWidth(tag.Text, 9, Enum.Font.GothamMedium) + 12, 16)
+        local width = Util.textWidth(tag.Text, 9, Enum.Font.GothamMedium) + 12
+        tag.Size = UDim2.fromOffset(width, 16)
+        if not tag.Visible then return end
+        local reserve = width + (box and 24 or 44) + (cfg.Help and 20 or 0) + 10
+        title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
+        if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
     end
     function element:SetBind(key)
         key = Util.toKey(key)
@@ -9607,11 +9613,11 @@ return function(card, cfg)
         if tag then
             tag.Text = key and Util.keyName(key) or ""
             tag.Visible = key ~= nil
-            fitTag()
-            -- make room for the key tag only while a key is bound
-            local reserve = (key and 100 or 50) - (box and 20 or 0) + (cfg.Help and 16 or 0)
-            title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
-            if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
+            if key then fitTag() else
+                local reserve = 50 - (box and 20 or 0) + (cfg.Help and 16 or 0)
+                title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
+                if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
+            end
         end
     end
     element.BindMode = cfg.BindMode == "Hold" and "Hold" or "Toggle"
@@ -9632,7 +9638,7 @@ return function(card, cfg)
         -- the bound key: a small key cap left of the switch (same look as the Keybind element, smaller)
         tag = Util.label(row, "", 9, {
             Name = "Bind", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (cfg.Help and -20 or 0) - (box and 24 or 44), 0.5, 0), Size = UDim2.fromOffset(0, 16),
-            TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, Visible = false,
+            TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamMedium, Visible = false,
         })
         Util.corner(tag, 4)
         Util.create("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = tag })
@@ -9645,7 +9651,6 @@ return function(card, cfg)
             if element.Locked then return end
             tag.Text, tag.Visible = "...", true
             fitTag()
-            title.Size = UDim2.new(1, -(100 - (box and 20 or 0) + (cfg.Help and 16 or 0)), 0, title.Size.Y.Offset)
             window._capture = function(key)
                 -- (a key something else uses - the menu key included - is refused with a notification)
                 if key == Enum.KeyCode.Escape or window:_refuseKey(key, element) then element:SetBind(element.BindKey)
@@ -16380,18 +16385,31 @@ function Util.fromHex(text)
     return Color3.fromRGB(tonumber(text:sub(1, 2), 16), tonumber(text:sub(3, 4), 16), tonumber(text:sub(5, 6), 16))
 end
 
+-- (every key a bind can get has a label of 8 characters at most: Roblox's own names run up to KEYPADMULTIPLY)
 local SHORT_KEYS = {
     LeftShift = "LSHIFT", RightShift = "RSHIFT", LeftControl = "LCTRL", RightControl = "RCTRL",
-    LeftAlt = "LALT", RightAlt = "RALT", MouseButton1 = "M1", MouseButton2 = "M2", MouseButton3 = "M3", Return = "ENTER",
+    LeftAlt = "LALT", RightAlt = "RALT", LeftSuper = "WIN", RightSuper = "RWIN", LeftMeta = "CMD", RightMeta = "RCMD",
+    MouseButton1 = "M1", MouseButton2 = "M2", MouseButton3 = "M3", Return = "ENTER", Escape = "ESC", Backspace = "BKSP",
+    PageUp = "PG UP", PageDown = "PG DN", CapsLock = "CAPS", NumLock = "NUMLK", ScrollLock = "SCRLK", Print = "PRTSC",
+    Insert = "INS", Delete = "DEL",
+    Zero = "0", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9",
     KeypadZero = "NUM 0", KeypadOne = "NUM 1", KeypadTwo = "NUM 2", KeypadThree = "NUM 3", KeypadFour = "NUM 4",
     KeypadFive = "NUM 5", KeypadSix = "NUM 6", KeypadSeven = "NUM 7", KeypadEight = "NUM 8", KeypadNine = "NUM 9",
+    KeypadPeriod = "NUM .", KeypadDivide = "NUM /", KeypadMultiply = "NUM *", KeypadMinus = "NUM -", KeypadPlus = "NUM +",
+    KeypadEnter = "NUM ENT", KeypadEquals = "NUM =",
+    LeftBracket = "[", RightBracket = "]", Semicolon = ";", Quote = "'", BackSlash = "\\", Backquote = "`", Comma = ",",
+    Period = ".", Slash = "/", Minus = "-", Equals = "=",
+    QuotedDouble = '"', Hash = "#", Dollar = "$", Percent = "%", Ampersand = "&", LeftParenthesis = "(", RightParenthesis = ")",
+    Asterisk = "*", Plus = "+", Colon = ":", LessThan = "<", GreaterThan = ">", Question = "?", At = "@", Caret = "^",
+    Underscore = "_", LeftCurly = "{", Pipe = "|", RightCurly = "}", Tilde = "~",
+    DPadUp = "D-UP", DPadDown = "D-DOWN", DPadLeft = "D-LEFT", DPadRight = "D-RIGHT",
 }
--- KeyCode / UserInputType / name -> short label ("RSHIFT", "NUM 8", "F").
+-- KeyCode / UserInputType / name -> short label ("RSHIFT", "NUM 8", "F"). Gamepad buttons lose "Button" (ButtonX -> X).
 function Util.keyName(key)
     if key == nil then return "None" end
     local name = typeof(key) == "EnumItem" and key.Name or tostring(key)
     if name == "None" or name == "" or name == "Unknown" then return "None" end
-    return SHORT_KEYS[name] or name:upper()
+    return SHORT_KEYS[name] or (name:match("^Button(%w+)$") or name):upper()
 end
 -- Saved key names back to an Enum (KeyCode first, then mouse buttons).
 function Util.toKey(name)
@@ -17920,6 +17938,7 @@ function Window:KeyHint(cfg)
         badge.Text = text
         badge.Size = UDim2.fromOffset(math.max(28, Util.textWidth(text, 9, Enum.Font.GothamMedium) + 12), 18)
     end
+    Util.onTextMetrics(badge, function() show(badge.Text) end)
     function hint:Set(key, silent)
         key = Util.toKey(key)
         if cfg.Menu and not key then key = window.key end

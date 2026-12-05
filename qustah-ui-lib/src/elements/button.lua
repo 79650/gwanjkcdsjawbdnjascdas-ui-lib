@@ -130,7 +130,7 @@ return function(card, cfg)
     corner(keyCap, 4)
     local keyStroke = stroke(keyCap, nil, 0.3)
     Theme.bind(keyStroke, "Color", "buttonEdge")
-    local keyText = Util.label(keyCap, "", 8, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, ZIndex = 3 })
+    local keyText = Util.label(keyCap, "", 8, { Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamMedium, ZIndex = 3 })
     local timer = Util.label(button, "", math.max(8, textSize - 1), { Name = "Timer", AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(40, buttonHeight), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Visible = false })
 
     local badge = create("Frame", { Name = "Badge", AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(16, 13), BorderSizePixel = 0, ZIndex = 4, Visible = false, Parent = button })

@@ -668,18 +668,31 @@ function Util.fromHex(text)
     return Color3.fromRGB(tonumber(text:sub(1, 2), 16), tonumber(text:sub(3, 4), 16), tonumber(text:sub(5, 6), 16))
 end
 
+-- (every key a bind can get has a label of 8 characters at most: Roblox's own names run up to KEYPADMULTIPLY)
 local SHORT_KEYS = {
     LeftShift = "LSHIFT", RightShift = "RSHIFT", LeftControl = "LCTRL", RightControl = "RCTRL",
-    LeftAlt = "LALT", RightAlt = "RALT", MouseButton1 = "M1", MouseButton2 = "M2", MouseButton3 = "M3", Return = "ENTER",
+    LeftAlt = "LALT", RightAlt = "RALT", LeftSuper = "WIN", RightSuper = "RWIN", LeftMeta = "CMD", RightMeta = "RCMD",
+    MouseButton1 = "M1", MouseButton2 = "M2", MouseButton3 = "M3", Return = "ENTER", Escape = "ESC", Backspace = "BKSP",
+    PageUp = "PG UP", PageDown = "PG DN", CapsLock = "CAPS", NumLock = "NUMLK", ScrollLock = "SCRLK", Print = "PRTSC",
+    Insert = "INS", Delete = "DEL",
+    Zero = "0", One = "1", Two = "2", Three = "3", Four = "4", Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9",
     KeypadZero = "NUM 0", KeypadOne = "NUM 1", KeypadTwo = "NUM 2", KeypadThree = "NUM 3", KeypadFour = "NUM 4",
     KeypadFive = "NUM 5", KeypadSix = "NUM 6", KeypadSeven = "NUM 7", KeypadEight = "NUM 8", KeypadNine = "NUM 9",
+    KeypadPeriod = "NUM .", KeypadDivide = "NUM /", KeypadMultiply = "NUM *", KeypadMinus = "NUM -", KeypadPlus = "NUM +",
+    KeypadEnter = "NUM ENT", KeypadEquals = "NUM =",
+    LeftBracket = "[", RightBracket = "]", Semicolon = ";", Quote = "'", BackSlash = "\\", Backquote = "`", Comma = ",",
+    Period = ".", Slash = "/", Minus = "-", Equals = "=",
+    QuotedDouble = '"', Hash = "#", Dollar = "$", Percent = "%", Ampersand = "&", LeftParenthesis = "(", RightParenthesis = ")",
+    Asterisk = "*", Plus = "+", Colon = ":", LessThan = "<", GreaterThan = ">", Question = "?", At = "@", Caret = "^",
+    Underscore = "_", LeftCurly = "{", Pipe = "|", RightCurly = "}", Tilde = "~",
+    DPadUp = "D-UP", DPadDown = "D-DOWN", DPadLeft = "D-LEFT", DPadRight = "D-RIGHT",
 }
--- KeyCode / UserInputType / name -> short label ("RSHIFT", "NUM 8", "F").
+-- KeyCode / UserInputType / name -> short label ("RSHIFT", "NUM 8", "F"). Gamepad buttons lose "Button" (ButtonX -> X).
 function Util.keyName(key)
     if key == nil then return "None" end
     local name = typeof(key) == "EnumItem" and key.Name or tostring(key)
     if name == "None" or name == "" or name == "Unknown" then return "None" end
-    return SHORT_KEYS[name] or name:upper()
+    return SHORT_KEYS[name] or (name:match("^Button(%w+)$") or name):upper()
 end
 -- Saved key names back to an Enum (KeyCode first, then mouse buttons).
 function Util.toKey(name)

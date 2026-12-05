@@ -129,8 +129,14 @@ return function(card, cfg)
     local tag
     -- (sized from the measured text, not AutomaticSize: Roblox kept the width it measured before the UI font
     -- loaded, so a key set at start showed cut off ("NU...") until the text changed)
+    -- the tag grows with its key name and the title gives it the room (no "..." on a key)
     local function fitTag()
-        tag.Size = UDim2.fromOffset(Util.textWidth(tag.Text, 9, Enum.Font.GothamMedium) + 12, 16)
+        local width = Util.textWidth(tag.Text, 9, Enum.Font.GothamMedium) + 12
+        tag.Size = UDim2.fromOffset(width, 16)
+        if not tag.Visible then return end
+        local reserve = width + (box and 24 or 44) + (cfg.Help and 20 or 0) + 10
+        title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
+        if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
     end
     function element:SetBind(key)
         key = Util.toKey(key)
@@ -139,11 +145,11 @@ return function(card, cfg)
         if tag then
             tag.Text = key and Util.keyName(key) or ""
             tag.Visible = key ~= nil
-            fitTag()
-            -- make room for the key tag only while a key is bound
-            local reserve = (key and 100 or 50) - (box and 20 or 0) + (cfg.Help and 16 or 0)
-            title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
-            if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
+            if key then fitTag() else
+                local reserve = 50 - (box and 20 or 0) + (cfg.Help and 16 or 0)
+                title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
+                if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
+            end
         end
     end
     element.BindMode = cfg.BindMode == "Hold" and "Hold" or "Toggle"
@@ -164,7 +170,7 @@ return function(card, cfg)
         -- the bound key: a small key cap left of the switch (same look as the Keybind element, smaller)
         tag = Util.label(row, "", 9, {
             Name = "Bind", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (cfg.Help and -20 or 0) - (box and 24 or 44), 0.5, 0), Size = UDim2.fromOffset(0, 16),
-            TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, Visible = false,
+            TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamMedium, Visible = false,
         })
         Util.corner(tag, 4)
         Util.create("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = tag })
@@ -177,7 +183,6 @@ return function(card, cfg)
             if element.Locked then return end
             tag.Text, tag.Visible = "...", true
             fitTag()
-            title.Size = UDim2.new(1, -(100 - (box and 20 or 0) + (cfg.Help and 16 or 0)), 0, title.Size.Y.Offset)
             window._capture = function(key)
                 -- (a key something else uses - the menu key included - is refused with a notification)
                 if key == Enum.KeyCode.Escape or window:_refuseKey(key, element) then element:SetBind(element.BindKey)
