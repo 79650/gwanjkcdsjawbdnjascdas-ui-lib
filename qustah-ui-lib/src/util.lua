@@ -164,7 +164,8 @@ function Util.ripple(button, input)
         Name = "Ripple", BackgroundTransparency = 1, Position = UDim2.fromOffset(place.X, place.Y), Size = UDim2.fromOffset(size.X, size.Y),
         ZIndex = 250, Active = false, Parent = gui,
     })
-    local round = button:FindFirstChildOfClass("UICorner")
+    -- (a button without corners of its own - a segment option, a strip tab - sits in a rounded strip: its radius)
+    local round = button:FindFirstChildOfClass("UICorner") or (button.Parent and button.Parent:FindFirstChildOfClass("UICorner"))
     if round then Util.create("UICorner", { CornerRadius = round.CornerRadius, Parent = clip }) end
     local color = button:IsA("TextButton") and button.Text ~= "" and button.TextColor3 or Color3.new(1, 1, 1)
     local wave = Util.create("Frame", {

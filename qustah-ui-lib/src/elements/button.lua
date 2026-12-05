@@ -259,6 +259,16 @@ return function(card, cfg)
     button:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
     row:GetPropertyChangedSignal("Size"):Connect(function() task.defer(fit) end) -- (a Row shares out the widths)
     textLabel:GetPropertyChangedSignal("Text"):Connect(function() task.defer(fit) end)
+    -- (the key cap, the badge and the text room are measured: another font or text size measures them again)
+    Util.onTextMetrics(button, function()
+        if keyCap.Visible and keyText.Text ~= "..." then
+            keyCap.Size = UDim2.fromOffset(math.max(16, Util.textWidth(keyText.Text, 8, Enum.Font.GothamMedium) + 10), keyCap.Size.Y.Offset)
+        end
+        if badge.Visible then
+            badge.Size = UDim2.fromOffset(math.max(13, Util.textWidth(badgeText.Text, 8, Enum.Font.GothamBold) + 8), 13)
+        end
+        layoutRight()
+    end)
 
     function element:SetTitle(text)
         self.Text = tostring(text)

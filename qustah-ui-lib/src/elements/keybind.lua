@@ -78,6 +78,8 @@ return function(card, cfg)
         if changed and not silent then self:_accepted("accent") end
     end
     function element:Get() return self.Value end
+    -- (the key cap is as wide as its text: another font or text size widens it again)
+    Util.onTextMetrics(badge, function() show(badge.Text) end)
     element.Mode = cfg.Mode == "Hold" and "Hold" or "Press"
     element.Held = false
     function element:_onBind()

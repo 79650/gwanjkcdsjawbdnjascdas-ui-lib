@@ -2580,6 +2580,15 @@ layoutRight()
 button:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 row:GetPropertyChangedSignal("Size"):Connect(function()task.defer(fit)end)
 textLabel:GetPropertyChangedSignal("Text"):Connect(function()task.defer(fit)end)
+Util.onTextMetrics(button,function()
+if keyCap.Visible and keyText.Text~="..."then
+keyCap.Size=UDim2.fromOffset(math.max(16,Util.textWidth(keyText.Text,8,Enum.Font.GothamMedium)+10),keyCap.Size.Y.Offset)
+end
+if badge.Visible then
+badge.Size=UDim2.fromOffset(math.max(13,Util.textWidth(badgeText.Text,8,Enum.Font.GothamBold)+8),13)
+end
+layoutRight()
+end)
 function element:SetTitle(text)
 self.Text=tostring(text)
 textLabel.Text=self.Text
@@ -3970,7 +3979,10 @@ valueIcon.Visible=hasVisual
 valueLabel.Position=UDim2.fromOffset(hasVisual and 26 or 9,0)
 valueLabel.Size=UDim2.new(1,hasVisual and-51 or-34,1,0)
 end
-if multi then button:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)end
+if multi then
+button:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
+Util.onTextMetrics(button,render)
+end
 local popup
 local dragging
 local function closeList()
@@ -4923,6 +4935,7 @@ if changed then self:_fire(key,silent)else self:_fire(key,true)end
 if changed and not silent then self:_accepted("accent")end
 end
 function element:Get()return self.Value end
+Util.onTextMetrics(badge,function()show(badge.Text)end)
 element.Mode=cfg.Mode=="Hold"and"Hold"or"Press"
 element.Held=false
 function element:_onBind()
@@ -7124,7 +7137,7 @@ Theme.bind(more,"BackgroundColor3","input")
 corner(more,7)
 Theme.bind(stroke(more,nil,0.35),"Color","line")
 local moreText=label(more,"",10,{Name="Label",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,-8,0.5,0),
-Size=UDim2.fromOffset(0,14),AutomaticSize=Enum.AutomaticSize.X,Font=Enum.Font.GothamMedium})
+Size=UDim2.fromOffset(0,14),AutomaticSize=Enum.AutomaticSize.X,TextTruncate=Enum.TextTruncate.None,Font=Enum.Font.GothamMedium})
 Theme.bind(moreText,"TextColor3","text")
 local chevron=Icons.themed(more,"chevron-down",12,"muted",{Name="Chevron",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0.5,0,0.5,0)})
 local element=Base.element(card,"ThemeGallery",cfg,holder,nil,nil)
@@ -12954,7 +12967,7 @@ local clip=Util.create("CanvasGroup",{
 Name="Ripple",BackgroundTransparency=1,Position=UDim2.fromOffset(place.X,place.Y),Size=UDim2.fromOffset(size.X,size.Y),
 ZIndex=250,Active=false,Parent=gui,
 })
-local round=button:FindFirstChildOfClass("UICorner")
+local round=button:FindFirstChildOfClass("UICorner")or(button.Parent and button.Parent:FindFirstChildOfClass("UICorner"))
 if round then Util.create("UICorner",{CornerRadius=round.CornerRadius,Parent=clip})end
 local color=button:IsA("TextButton")and button.Text~=""and button.TextColor3 or Color3.new(1,1,1)
 local wave=Util.create("Frame",{
@@ -14205,12 +14218,21 @@ self._drag={input=input,move=move,finish=finish}
 end
 function Window:_openPopup(frame,owner,onClose)
 if self._popup and self._popup.frame~=frame then self:_closePopup()end
-self._popup={frame=frame,owner=owner,close=onClose}
+local popup={frame=frame,owner=owner,close=onClose}
+if typeof(owner)=="Instance"and owner:IsA("GuiObject")then
+local at=owner.AbsolutePosition
+popup.watch=owner:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+if(owner.AbsolutePosition-at).Magnitude>1 and self._popup==popup then self:_closePopup()end
+end)
+end
+self._popup=popup
 end
 function Window:_closePopup()
 local popup=self._popup
 self._popup=nil
-if popup then Util.safe(popup.close)end
+if not popup then return end
+if popup.watch then popup.watch:Disconnect()end
+Util.safe(popup.close)
 end
 function Window:_dockSpot(object,along,across)
 if self.dockSide=="Bottom"then object.Position=UDim2.fromOffset(along,across)

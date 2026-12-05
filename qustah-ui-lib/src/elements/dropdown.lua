@@ -125,7 +125,10 @@ return function(card, cfg)
         valueLabel.Size = UDim2.new(1, hasVisual and -51 or -34, 1, 0)
     end
 
-    if multi then button:GetPropertyChangedSignal("AbsoluteSize"):Connect(render) end
+    if multi then
+        button:GetPropertyChangedSignal("AbsoluteSize"):Connect(render)
+        Util.onTextMetrics(button, render) -- (how many names fit depends on the font and the text size)
+    end
 
     ------------------------------------------------------------ list popup
     local popup

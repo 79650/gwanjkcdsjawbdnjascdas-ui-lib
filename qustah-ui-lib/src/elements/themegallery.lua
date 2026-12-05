@@ -74,7 +74,7 @@ return function(card, cfg)
     corner(more, 7)
     Theme.bind(stroke(more, nil, 0.35), "Color", "line")
     local moreText = label(more, "", 10, { Name = "Label", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -8, 0.5, 0),
-        Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, Font = Enum.Font.GothamMedium })
+        Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, TextTruncate = Enum.TextTruncate.None, Font = Enum.Font.GothamMedium })
     Theme.bind(moreText, "TextColor3", "text")
     local chevron = Icons.themed(more, "chevron-down", 12, "muted", { Name = "Chevron", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0) })
     local element = Base.element(card, "ThemeGallery", cfg, holder, nil, nil)

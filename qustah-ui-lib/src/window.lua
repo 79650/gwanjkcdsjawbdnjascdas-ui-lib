@@ -623,12 +623,23 @@ end
 
 function Window:_openPopup(frame, owner, onClose)
     if self._popup and self._popup.frame ~= frame then self:_closePopup() end
-    self._popup = { frame = frame, owner = owner, close = onClose }
+    local popup = { frame = frame, owner = owner, close = onClose }
+    -- (the popup is placed on the screen layer where its owner was: the page scrolling under it, or the rows moving,
+    -- left it floating away from its button - it closes instead)
+    if typeof(owner) == "Instance" and owner:IsA("GuiObject") then
+        local at = owner.AbsolutePosition
+        popup.watch = owner:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+            if (owner.AbsolutePosition - at).Magnitude > 1 and self._popup == popup then self:_closePopup() end
+        end)
+    end
+    self._popup = popup
 end
 function Window:_closePopup()
     local popup = self._popup
     self._popup = nil
-    if popup then Util.safe(popup.close) end
+    if not popup then return end
+    if popup.watch then popup.watch:Disconnect() end
+    Util.safe(popup.close)
 end
 
 -- Dock slots: drag handle, then one button per tab (37 px apart) with a divider before tabs marked Divider -
