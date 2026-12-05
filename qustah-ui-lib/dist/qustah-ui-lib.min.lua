@@ -7900,7 +7900,7 @@ local Theme=require("theme")
 local Base=require("elements/base")
 local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
-local TILE_HEIGHT,SHOT_HEIGHT,GAP=78,52,7
+local TILE_HEIGHT,SHOT_HEIGHT,GAP,MORE_HEIGHT=78,52,7,26
 local function packColor(name,role)
 local pack=Theme.packs[name]
 local own=pack and pack[role]
@@ -7944,12 +7944,24 @@ bar(tall,UDim2.new(0,6,0,20),UDim2.new(1,-12,0,3),input)
 return shot
 end
 return function(card,cfg)
+local shown=math.max(1,math.floor(tonumber(cfg.Show)or 9))
 local holder=create("Frame",{Name="ThemeGallery",BackgroundTransparency=1,Size=UDim2.new(1,0,0,TILE_HEIGHT),
 LayoutOrder=card:_order(),Parent=card.body})
-local grid=create("UIGridLayout",{CellPadding=UDim2.fromOffset(GAP,GAP),CellSize=UDim2.new(1/3,-math.ceil(GAP*2/3),0,TILE_HEIGHT),
-SortOrder=Enum.SortOrder.LayoutOrder,Parent=holder})
+local gridFrame=create("Frame",{Name="Grid",BackgroundTransparency=1,Size=UDim2.new(1,0,0,TILE_HEIGHT),Parent=holder})
+create("UIGridLayout",{CellPadding=UDim2.fromOffset(GAP,GAP),CellSize=UDim2.new(1/3,-math.ceil(GAP*2/3),0,TILE_HEIGHT),
+SortOrder=Enum.SortOrder.LayoutOrder,Parent=gridFrame})
+local more=create("TextButton",{Name="More",Text="",AutoButtonColor=false,BorderSizePixel=0,Visible=false,
+Size=UDim2.new(1,0,0,MORE_HEIGHT),Parent=holder})
+Theme.bind(more,"BackgroundColor3","input")
+corner(more,7)
+Theme.bind(stroke(more,nil,0.35),"Color","line")
+local moreText=label(more,"",10,{Name="Label",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0.5,-8,0.5,0),
+Size=UDim2.fromOffset(0,14),AutomaticSize=Enum.AutomaticSize.X,Font=Enum.Font.GothamMedium})
+Theme.bind(moreText,"TextColor3","text")
+local chevron=Icons.themed(more,"chevron-down",12,"muted",{Name="Chevron",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0.5,0,0.5,0)})
 local element=Base.element(card,"ThemeGallery",cfg,holder,nil,nil)
 local items,tiles={},{}
+element.Expanded=false
 local function render()
 for name,tile in pairs(tiles)do
 local on=name==element.Value
@@ -7960,7 +7972,7 @@ Theme.bind(tile.caption,"TextColor3",on and"accent"or"text")
 end
 end
 local function tileFrame(name,order)
-local tile=create("TextButton",{Name=name,Text="",AutoButtonColor=false,BorderSizePixel=0,LayoutOrder=order,Parent=holder})
+local tile=create("TextButton",{Name=name,Text="",AutoButtonColor=false,BorderSizePixel=0,LayoutOrder=order,Parent=gridFrame})
 Theme.bind(tile,"BackgroundColor3","input")
 corner(tile,9)
 local ring=stroke(tile,nil,0.35)
@@ -7968,8 +7980,35 @@ ring.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
 Theme.bind(ring,"Color","line")
 return tile,ring
 end
+local function fold()
+local hidden=#items-shown
+local open=element.Expanded or hidden<=0
+local count=0
+for index,name in ipairs(items)do
+local tile=tiles[name]and tiles[name].tile
+local visible=open or index<=shown
+if tile then tile.Visible=visible end
+if visible then count+=1 end
+end
+local newTile=gridFrame:FindFirstChild("New")
+if newTile then count+=1 end
+local rows=math.max(1,math.ceil(count/3))
+local gridHeight=rows*TILE_HEIGHT+(rows-1)*GAP
+gridFrame.Size=UDim2.new(1,0,0,gridHeight)
+more.Visible=hidden>0
+more.Position=UDim2.fromOffset(0,gridHeight+GAP)
+moreText.Text=element.Expanded and"Show less"or("Show "..hidden.." more")
+if chevron then chevron.Rotation=element.Expanded and 180 or 0 end
+holder.Size=UDim2.new(1,0,0,gridHeight+(hidden>0 and(GAP+MORE_HEIGHT)or 0))
+end
+more.Activated:Connect(function()
+element.Expanded=not element.Expanded
+fold()
+end)
+more.MouseEnter:Connect(function()Theme.tweenTo(more,"BackgroundColor3","hover",0.08)end)
+more.MouseLeave:Connect(function()Theme.tweenTo(more,"BackgroundColor3","input",0.08)end)
 local function build()
-for _,child in ipairs(holder:GetChildren())do
+for _,child in ipairs(gridFrame:GetChildren())do
 if child:IsA("GuiButton")then child:Destroy()end
 end
 table.clear(tiles)
@@ -7997,9 +8036,9 @@ TextTruncate=Enum.TextTruncate.AtEnd})
 Theme.bind(caption,"TextColor3","muted")
 tile.Activated:Connect(function()if not element.Locked then element:_call(cfg.New)end end)
 end
-local count=#items+(type(cfg.New)=="function"and 1 or 0)
-local rows=math.max(1,math.ceil(count/3))
-holder.Size=UDim2.new(1,0,0,rows*TILE_HEIGHT+(rows-1)*GAP)
+local at=table.find(items,element.Value)
+if at and at>shown then element.Expanded=true end
+fold()
 render()
 end
 function element:SetItems(list,keep)
@@ -8013,6 +8052,10 @@ value=value~=nil and tostring(value)or nil
 if not value or not table.find(items,value)then return end
 local changed=value~=self.Value
 self.Value=value
+if table.find(items,value)>shown and not self.Expanded then
+self.Expanded=true
+fold()
+end
 render()
 self:_fire(value,silent or not changed)
 end
@@ -11818,6 +11861,8 @@ window:Notify({Title="Descriptions",Content="Applies the next time the script ru
 end})
 styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui_iconboxes",Default=window.iconBoxes==true,
 Callback=function(on)window:SetIconBoxes(on)end})
+styleTab:Toggle({Title="Plain selection",Desc="Selected tab stays grey, no accent tint",Flag="__ui_plain_selection",
+Callback=function(on)Theme.setPlainSelection(on)end})
 look2:Toggle({Title="Gradient border",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
 look2:Toggle({Title="Blur game",Desc="Blurs da game while open",Flag="__ui_blur",
@@ -13032,7 +13077,7 @@ end
 colors.accent=accent
 Theme.isLight=light
 colors.accentDeep=colors.base:Lerp(colors.accent,0.12)
-colors.dockSelected=(Theme.extras and Theme.extras.plainSelection)and(colors.selected or colors.accentDeep)or colors.accentDeep
+colors.dockSelected=Theme.plainSelection and(colors.selected or colors.accentDeep)or colors.accentDeep
 if colors.muted and colors.input and colors.text then
 for _=1,10 do
 if contrast(colors.muted,colors.input)>=3 then break end
@@ -13136,6 +13181,11 @@ if role=="accentUser"or role=="base"or role=="input"or role=="card"or role=="mut
 recolour(before)
 for _,listener in ipairs(listeners)do Util.safe(listener,role,color)end
 end
+Theme.plainSelection=false
+function Theme.setPlainSelection(on)
+Theme.plainSelection=on==true
+Theme.setMany({})
+end
 function Theme.setMany(colors)
 local before=table.clone(Theme.colors)
 for role,color in pairs(colors)do
@@ -13157,14 +13207,6 @@ card=rgb(22,22,23),input=rgb(37,37,38),hover=rgb(48,48,49),line=rgb(43,43,44),ed
 buttonEdge=rgb(69,69,70),text=rgb(222,222,222),muted=rgb(141,141,144),heading=rgb(236,236,236),knob=rgb(255,255,255),
 accent=rgb(232,232,232),
 success=rgb(159,214,176),warning=rgb(234,164,104),danger=rgb(230,160,164),
-},
-["Charcoal Rose"]={
-base=rgb(19,19,22),footer=rgb(17,17,19),dock=rgb(19,19,22),selected=rgb(44,44,46),icon=rgb(200,200,204),
-card=rgb(26,26,29),input=rgb(36,36,39),hover=rgb(44,44,46),line=rgb(41,41,43),edge=rgb(35,35,37),
-buttonEdge=rgb(58,58,61),text=rgb(228,228,231),muted=rgb(148,148,155),heading=rgb(242,242,244),knob=rgb(255,255,255),
-accent=rgb(236,159,178),
-success=rgb(140,212,168),warning=rgb(240,168,108),danger=rgb(236,140,152),
-extras={plainSelection=true},
 },
 Ash={
 base=rgb(25,25,27),footer=rgb(22,22,24),dock=rgb(25,25,27),selected=rgb(50,50,52),icon=rgb(203,203,208),
@@ -13218,7 +13260,7 @@ for _=1,10 do if contrast(pack.muted,pack.card)>=3 then break end pack.muted=pac
 for _=1,10 do if contrast(pack.buttonEdge,pack.card)>=1.35 then break end pack.buttonEdge=pack.buttonEdge:Lerp(text,0.08)end
 return pack
 end
-Theme.packOrder={"Ash","Charcoal","Midnight","Onyx","Charcoal Rose","Forest","Wine","Amethyst","Peach","ScriptBlox"}
+Theme.packOrder={"Ash","Charcoal","Midnight","Onyx","Forest","Wine","Amethyst","Peach","ScriptBlox"}
 local MADE={
 Midnight={colors={base="#121620",text="#E4E8F2",muted="#8E96AA",accent="#5B8CFF"},states="Charcoal"},
 Forest={colors={base="#0D1F1A",text="#DFF0E8",muted="#86A69A",accent="#34E0A1"},

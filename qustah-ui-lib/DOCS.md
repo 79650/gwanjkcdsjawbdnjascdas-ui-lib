@@ -605,7 +605,7 @@ Card:Gallery({ Flag = "theme", Default = "Dark", Items = {
     { Name = "Gotham", Font = Enum.Font.Gotham },                       -- an "Aa" font sample
 } })
 Card:ThemePreview({ Caption = "Gotham · Normal" })                     -- a tiny window in the live theme colours
-Card:ThemeGallery({ Flag = "theme", Default = "Ash", New = fn })   -- the theme packs as small windows in their own colours (value: pack name)
+Card:ThemeGallery({ Flag = "theme", Default = "Ash", New = fn, Show = 9 }) -- the theme packs as small windows in their own colours (value: pack name); past Show, a "Show N more" button
 local nav = Card:SideNav({ Items = { { "Appearance", "palette" }, { "Behaviour", "sliders-horizontal" } },
     Footer = function(part) part:Button({ Title = "Unload" }) end })
 nav:Section("Appearance"):Toggle({ Title = "Text glow" })              -- each menu item has its own part

@@ -8962,19 +8962,20 @@ end
 
 __modules["elements/themegallery"] = function()
 -- card:ThemeGallery({ Flag, Items = Theme.packOrder, Default = "Ash", Callback = function(name) end,
---                     New = function() end, NewTitle = "New theme", NewDesc = "From Edit colours" })
+--                     New = function() end, NewTitle = "New theme", NewDesc = "From Edit colours", Show = 9 })
 -- The theme packs as a grid of small windows, three to a row. Each tile is drawn in that pack's own colours (window,
 -- cards with their outline, the pack's accent) whatever theme is on, so the choice is made by looking; the chosen one
 -- has a ring. Glass shows its see-through panes over a soft colour background. New adds a last tile that runs the
 -- callback (the settings tab opens the theme editor there). Value: the pack name. :SetItems(list) after a theme is
--- saved or deleted.
+-- saved or deleted. More themes than Show (9): the first Show are shown, a "Show N more" button under the grid shows
+-- the rest ("Show less" folds them again); a chosen theme past them unfolds the list so it is always in sight.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
 local Icons = require("icons")
 
 local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
-local TILE_HEIGHT, SHOT_HEIGHT, GAP = 78, 52, 7
+local TILE_HEIGHT, SHOT_HEIGHT, GAP, MORE_HEIGHT = 78, 52, 7, 26
 
 -- a pack's colour for a role: its own, or the base palette's
 local function packColor(name, role)
@@ -9023,12 +9024,25 @@ local function drawShot(parent, name)
 end
 
 return function(card, cfg)
+    local shown = math.max(1, math.floor(tonumber(cfg.Show) or 9))
     local holder = create("Frame", { Name = "ThemeGallery", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, TILE_HEIGHT),
         LayoutOrder = card:_order(), Parent = card.body })
-    local grid = create("UIGridLayout", { CellPadding = UDim2.fromOffset(GAP, GAP), CellSize = UDim2.new(1 / 3, -math.ceil(GAP * 2 / 3), 0, TILE_HEIGHT),
-        SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
+    -- the tiles in their own grid frame; the Show more button under it, full width
+    local gridFrame = create("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, TILE_HEIGHT), Parent = holder })
+    create("UIGridLayout", { CellPadding = UDim2.fromOffset(GAP, GAP), CellSize = UDim2.new(1 / 3, -math.ceil(GAP * 2 / 3), 0, TILE_HEIGHT),
+        SortOrder = Enum.SortOrder.LayoutOrder, Parent = gridFrame })
+    local more = create("TextButton", { Name = "More", Text = "", AutoButtonColor = false, BorderSizePixel = 0, Visible = false,
+        Size = UDim2.new(1, 0, 0, MORE_HEIGHT), Parent = holder })
+    Theme.bind(more, "BackgroundColor3", "input")
+    corner(more, 7)
+    Theme.bind(stroke(more, nil, 0.35), "Color", "line")
+    local moreText = label(more, "", 10, { Name = "Label", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, -8, 0.5, 0),
+        Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, Font = Enum.Font.GothamMedium })
+    Theme.bind(moreText, "TextColor3", "text")
+    local chevron = Icons.themed(more, "chevron-down", 12, "muted", { Name = "Chevron", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0) })
     local element = Base.element(card, "ThemeGallery", cfg, holder, nil, nil)
     local items, tiles = {}, {}
+    element.Expanded = false
 
     local function render()
         for name, tile in pairs(tiles) do
@@ -9041,7 +9055,7 @@ return function(card, cfg)
         end
     end
     local function tileFrame(name, order)
-        local tile = create("TextButton", { Name = name, Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = order, Parent = holder })
+        local tile = create("TextButton", { Name = name, Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = order, Parent = gridFrame })
         Theme.bind(tile, "BackgroundColor3", "input")
         corner(tile, 9)
         local ring = stroke(tile, nil, 0.35)
@@ -9049,8 +9063,37 @@ return function(card, cfg)
         Theme.bind(ring, "Color", "line")
         return tile, ring
     end
+    -- the tiles past Show hidden while folded, the grid and the whole gallery sized to what shows
+    local function fold()
+        local hidden = #items - shown
+        local open = element.Expanded or hidden <= 0
+        local count = 0
+        for index, name in ipairs(items) do
+            local tile = tiles[name] and tiles[name].tile
+            local visible = open or index <= shown
+            if tile then tile.Visible = visible end
+            if visible then count += 1 end
+        end
+        local newTile = gridFrame:FindFirstChild("New")
+        if newTile then count += 1 end
+        local rows = math.max(1, math.ceil(count / 3))
+        local gridHeight = rows * TILE_HEIGHT + (rows - 1) * GAP
+        gridFrame.Size = UDim2.new(1, 0, 0, gridHeight)
+        more.Visible = hidden > 0
+        more.Position = UDim2.fromOffset(0, gridHeight + GAP)
+        moreText.Text = element.Expanded and "Show less" or ("Show " .. hidden .. " more")
+        if chevron then chevron.Rotation = element.Expanded and 180 or 0 end
+        holder.Size = UDim2.new(1, 0, 0, gridHeight + (hidden > 0 and (GAP + MORE_HEIGHT) or 0))
+    end
+    more.Activated:Connect(function()
+        element.Expanded = not element.Expanded
+        fold()
+    end)
+    more.MouseEnter:Connect(function() Theme.tweenTo(more, "BackgroundColor3", "hover", 0.08) end)
+    more.MouseLeave:Connect(function() Theme.tweenTo(more, "BackgroundColor3", "input", 0.08) end)
+
     local function build()
-        for _, child in ipairs(holder:GetChildren()) do
+        for _, child in ipairs(gridFrame:GetChildren()) do
             if child:IsA("GuiButton") then child:Destroy() end
         end
         table.clear(tiles)
@@ -9078,9 +9121,10 @@ return function(card, cfg)
             Theme.bind(caption, "TextColor3", "muted")
             tile.Activated:Connect(function() if not element.Locked then element:_call(cfg.New) end end)
         end
-        local count = #items + (type(cfg.New) == "function" and 1 or 0)
-        local rows = math.max(1, math.ceil(count / 3))
-        holder.Size = UDim2.new(1, 0, 0, rows * TILE_HEIGHT + (rows - 1) * GAP)
+        -- (a chosen theme past the first ones unfolds the list: it stays in sight)
+        local at = table.find(items, element.Value)
+        if at and at > shown then element.Expanded = true end
+        fold()
         render()
     end
 
@@ -9095,6 +9139,10 @@ return function(card, cfg)
         if not value or not table.find(items, value) then return end
         local changed = value ~= self.Value
         self.Value = value
+        if table.find(items, value) > shown and not self.Expanded then
+            self.Expanded = true
+            fold()
+        end
         render()
         self:_fire(value, silent or not changed)
     end
