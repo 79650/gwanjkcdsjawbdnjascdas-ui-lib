@@ -14361,7 +14361,7 @@ end
 function Window:_dockTip(text,y)
 local s=self.scale.Scale
 if self.dockSide=="Side"then
-local origin=self.dock.AbsolutePosition
+local origin=Util.screenPos(self.dock)
 self.tipText.Text=text
 self.tip.AnchorPoint=Vector2.new(0,0)
 self.tip.Position=UDim2.fromOffset(origin.X+(SIDE_WIDTH+8)*s,origin.Y+(y+5)*s)
@@ -15188,8 +15188,7 @@ BackgroundTransparency=1,AutoButtonColor=false,Image="",ZIndex=43,Parent=card,
 local function rest()return self.anonymous and"heading"or"muted"end
 local eyeIcon=Icons.themed(eye,"hat-glasses",14,rest(),{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=44})
 local function tip()
-self:_dockTip(self.anonymous and(self.AnonymousName.." · click to show")or(player.DisplayName.." · click to hide"),
-self.dock.Size.Y.Offset-46)
+self:_tip(self.anonymous and(self.AnonymousName.." · click to show")or(player.DisplayName.." · click to hide"),eye)
 end
 eye.MouseEnter:Connect(function()
 if eyeIcon then Theme.tweenTo(eyeIcon,"ImageColor3","heading",0.1)end

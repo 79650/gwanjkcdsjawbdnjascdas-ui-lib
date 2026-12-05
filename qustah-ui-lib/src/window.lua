@@ -853,7 +853,7 @@ end
 function Window:_dockTip(text, y)
     local s = self.scale.Scale
     if self.dockSide == "Side" then
-        local origin = self.dock.AbsolutePosition
+        local origin = Util.screenPos(self.dock) -- (AbsolutePosition alone can be off by the top bar)
         self.tipText.Text = text
         self.tip.AnchorPoint = Vector2.new(0, 0)
         self.tip.Position = UDim2.fromOffset(origin.X + (SIDE_WIDTH + 8) * s, origin.Y + (y + 5) * s)

@@ -166,9 +166,9 @@ return function(Window)
         -- incognito glasses: muted while you are shown, bright while anonymous
         local function rest() return self.anonymous and "heading" or "muted" end
         local eyeIcon = Icons.themed(eye, "hat-glasses", 14, rest(), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 44 })
+        -- (right next to the glasses, level with them, like a help mark's tip)
         local function tip()
-            self:_dockTip(self.anonymous and (self.AnonymousName .. " · click to show") or (player.DisplayName .. " · click to hide"),
-                self.dock.Size.Y.Offset - 46)
+            self:_tip(self.anonymous and (self.AnonymousName .. " · click to show") or (player.DisplayName .. " · click to hide"), eye)
         end
         eye.MouseEnter:Connect(function()
             if eyeIcon then Theme.tweenTo(eyeIcon, "ImageColor3", "heading", 0.1) end
