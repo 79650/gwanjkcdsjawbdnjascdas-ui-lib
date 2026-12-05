@@ -11732,7 +11732,8 @@ local profiles=tab:Page("Profiles",{Columns=1})
 local simple=cfg.Simple==true
 local keysPage=tab:Page("Keys",{Columns=1})
 local infoPage=tab:Page("Info")
-local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Text","Style"})or nil
+local appearanceCard=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"})or nil
+local appearanceTabs=appearanceCard and appearanceCard:Tabs({"Theme","Text","Style"})or nil
 local look=appearanceTabs and appearanceTabs.Theme or interface:Card({Title="Theme",Side="Left",Icon="palette"})
 local editor
 local picker
@@ -11852,6 +11853,7 @@ Default=window:_state("welcomeToast")~=false and window.cfg.Welcome~=false,
 Callback=function(on)window:_state("welcomeToast",on)end,
 })
 end
+if type(cfg.Behaviour)=="function"then window:_safe("Settings",cfg.Behaviour,menu)end
 local menuActions=menu:Row({Widths={3,2}})
 menuActions:Button({
 Title="Reset layout",Tooltip="Puts the window back to its default size and place",
@@ -11863,14 +11865,12 @@ window:_saveMemory()
 end,
 })
 menuActions:Button({
-Title="Unload",Style="Danger",
-Callback=function()
-window:Confirm("Unload "..window.Title.."?","The menu and everything it runs will be removed.",function()window:Destroy()end,"Unload",true)
-end,
+Title="Unload",Style="Danger",Hold=1,Tooltip="Hold to remove the menu and everything it runs",
+Callback=function()window:Destroy()end,
 })
 local LOOK_FLAGS={"__ui_theme","__ui_accent","__ui_font","__ui_textsize","__ui_glow","__ui_transparency","__ui_bg","__ui_bg_alpha",
 "__ui_live","__ui_edge_glow","__ui_edge_gradient","__ui_motion","__ui_corners","__ui_cards","__ui_iconboxes","__ui_texture","__ui_blur","__ui_hud_watermark","__ui_hud_keys","__ui_hud_session","__ui_hud_stats","__ui_dock","__ui_pagetabs"}
-if not simple then menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=function()
+local function resetLook()
 window:Confirm("Reset the interface?","Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.",function()
 for _,flag in ipairs(LOOK_FLAGS)do
 local element=window.flags[flag]
@@ -11884,7 +11884,12 @@ window:SetUIScale(1)
 if scaleDropdown then scaleDropdown:Set("100%",true)end
 window:Notify({Title="Interface reset",Content="The menu looks like the first time",Icon="paintbrush"})
 end,"Reset")
-end})end
+end
+if appearanceCard then
+appearanceCard:HeaderButton({Title="Reset",Icon="rotate-ccw",Callback=resetLook})
+else
+menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=resetLook})
+end
 local windowCard=menuTabs and menuTabs.Window or interface:Card({Title="Window",Side="Right",Icon="app-window"})
 local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"})or nil
 local look2=windowTabs and windowTabs.Look or windowCard

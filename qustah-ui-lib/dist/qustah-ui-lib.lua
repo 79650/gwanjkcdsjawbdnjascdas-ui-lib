@@ -13380,7 +13380,8 @@ return function(window, cfg)
     -- Theme (the packs as small windows, the accent dots, the theme editor folded), Text (font, text size) and Style
     -- (corners, cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
     -- (Simple: Theme, Text and Style are the three tabs of one Appearance card)
-    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text", "Style" }) or nil
+    local appearanceCard = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }) or nil
+    local appearanceTabs = appearanceCard and appearanceCard:Tabs({ "Theme", "Text", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker
@@ -13517,6 +13518,8 @@ return function(window, cfg)
         Callback = function(on) window:_state("welcomeToast", on) end,
     })
     end
+    -- SettingsTab({ Behaviour = function(section) section:Toggle(...) end }): the script's own rows, above the buttons
+    if type(cfg.Behaviour) == "function" then window:_safe("Settings", cfg.Behaviour, menu) end
     local menuActions = menu:Row({ Widths = { 3, 2 } })
     menuActions:Button({
         Title = "Reset layout", Tooltip = "Puts the window back to its default size and place",
@@ -13527,16 +13530,15 @@ return function(window, cfg)
             window:_saveMemory()
         end,
     })
+    -- (held for a second instead of a confirm dialog: a slip cannot unload it, and no second step)
     menuActions:Button({
-        Title = "Unload", Style = "Danger",
-        Callback = function()
-            window:Confirm("Unload " .. window.Title .. "?", "The menu and everything it runs will be removed.", function() window:Destroy() end, "Unload", true)
-        end,
+        Title = "Unload", Style = "Danger", Hold = 1, Tooltip = "Hold to remove the menu and everything it runs",
+        Callback = function() window:Destroy() end,
     })
     -- the look of the menu back to its defaults (theme, accent, font, window, overlays, scale) - nothing else changes
     local LOOK_FLAGS = { "__ui_theme", "__ui_accent", "__ui_font", "__ui_textsize", "__ui_glow", "__ui_transparency", "__ui_bg", "__ui_bg_alpha",
         "__ui_live", "__ui_edge_glow", "__ui_edge_gradient", "__ui_motion", "__ui_corners", "__ui_cards", "__ui_iconboxes", "__ui_texture", "__ui_blur", "__ui_hud_watermark", "__ui_hud_keys", "__ui_hud_session", "__ui_hud_stats", "__ui_dock", "__ui_pagetabs" }
-    if not simple then menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = function()
+    local function resetLook()
         window:Confirm("Reset the interface?", "Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.", function()
             for _, flag in ipairs(LOOK_FLAGS) do
                 local element = window.flags[flag]
@@ -13550,7 +13552,12 @@ return function(window, cfg)
             if scaleDropdown then scaleDropdown:Set("100%", true) end
             window:Notify({ Title = "Interface reset", Content = "The menu looks like the first time", Icon = "paintbrush" })
         end, "Reset")
-    end }) end
+    end
+    if appearanceCard then
+        appearanceCard:HeaderButton({ Title = "Reset", Icon = "rotate-ccw", Callback = resetLook })
+    else
+        menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = resetLook })
+    end
 
     -- Window: Look (transparency, where the tab icons and page names sit, edge glow, gradient border, blur), Background (image,
     -- animated glow), Overlays
