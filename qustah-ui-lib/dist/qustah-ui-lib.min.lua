@@ -11984,7 +11984,7 @@ end})
 end
 Profiles(window,profiles,window.Config.Defaults)
 do
-local card=keysPage:Card({Title="Keys",Icon="keyboard",Wide=true,Desc="Click a key to change it"})
+local card=keysPage:Card({Title="Keys",Icon="hash",Wide=true,Desc="Click a key to change it"})
 local list
 local rows={}
 local function where(element)

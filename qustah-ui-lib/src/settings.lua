@@ -361,7 +361,7 @@ return function(window, cfg)
     -- here), key hints and the menu key. A key used twice is marked (!). A click on a row waits for a new key for it
     -- (Escape: keep the old one, Backspace: no key).
     do
-        local card = keysPage:Card({ Title = "Keys", Icon = "keyboard", Wide = true, Desc = "Click a key to change it" })
+        local card = keysPage:Card({ Title = "Keys", Icon = "hash", Wide = true, Desc = "Click a key to change it" })
         local list
         local rows = {}
         local function where(element)
