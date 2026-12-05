@@ -10848,8 +10848,7 @@ local profiles=tab:Page("Profiles",{Columns=1})
 local simple=cfg.Simple==true
 local keysPage=tab:Page("Keys",{Columns=1})
 local infoPage=tab:Page("Info")
-local appearanceCard=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"})or nil
-local appearanceTabs=appearanceCard and appearanceCard:Tabs({"Theme","Text","Style"})or nil
+local appearanceTabs=simple and interface:Card({Title="Appearance",Side="Left",Icon="palette"}):Tabs({"Theme","Text","Style"})or nil
 local look=appearanceTabs and appearanceTabs.Theme or interface:Card({Title="Theme",Side="Left",Icon="palette"})
 local editor
 local picker
@@ -11001,11 +11000,7 @@ if scaleDropdown then scaleDropdown:Set("100%",true)end
 window:Notify({Title="Interface reset",Content="The menu looks like the first time",Icon="paintbrush"})
 end,"Reset")
 end
-if appearanceCard then
-appearanceCard:HeaderButton({Title="Reset",Icon="rotate-ccw",Callback=resetLook})
-else
-menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=resetLook})
-end
+if not simple then menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=resetLook})end
 local windowCard=menuTabs and menuTabs.Window or interface:Card({Title="Window",Side="Right",Icon="app-window"})
 local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"})or nil
 local look2=windowTabs and windowTabs.Look or windowCard
@@ -11049,6 +11044,7 @@ styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui
 Callback=function(on)window:SetIconBoxes(on)end})
 styleTab:Toggle({Title="Plain selection",Desc="Selected tab stays grey, no accent tint",Flag="__ui_plain_selection",
 Callback=function(on)Theme.setPlainSelection(on)end})
+if simple then styleTab:Button({Title="Reset look",Icon="rotate-ccw",Style="Ghost",Callback=resetLook})end
 look2:Toggle({Title="Gradient border",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
 look2:Toggle({Title="Blur game",Desc="Blurs da game while open",Flag="__ui_blur",

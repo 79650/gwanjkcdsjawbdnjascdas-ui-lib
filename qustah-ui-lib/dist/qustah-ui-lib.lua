@@ -13380,8 +13380,7 @@ return function(window, cfg)
     -- Theme (the packs as small windows, the accent dots, the theme editor folded), Text (font, text size) and Style
     -- (corners, cards, texture, icon boxes) on the left; Behaviour and Window (Look / Background / Overlays tabs) on the right.
     -- (Simple: Theme, Text and Style are the three tabs of one Appearance card)
-    local appearanceCard = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }) or nil
-    local appearanceTabs = appearanceCard and appearanceCard:Tabs({ "Theme", "Text", "Style" }) or nil
+    local appearanceTabs = simple and interface:Card({ Title = "Appearance", Side = "Left", Icon = "palette" }):Tabs({ "Theme", "Text", "Style" }) or nil
     local look = appearanceTabs and appearanceTabs.Theme or interface:Card({ Title = "Theme", Side = "Left", Icon = "palette" })
     local editor                                                     -- the "Edit colours" section (made further down)
     local picker
@@ -13553,11 +13552,8 @@ return function(window, cfg)
             window:Notify({ Title = "Interface reset", Content = "The menu looks like the first time", Icon = "paintbrush" })
         end, "Reset")
     end
-    if appearanceCard then
-        appearanceCard:HeaderButton({ Title = "Reset", Icon = "rotate-ccw", Callback = resetLook })
-    else
-        menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = resetLook })
-    end
+    -- (Simple: at the end of Appearance › Style - the card's title row is taken by its tabs)
+    if not simple then menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = resetLook }) end
 
     -- Window: Look (transparency, where the tab icons and page names sit, edge glow, gradient border, blur), Background (image,
     -- animated glow), Overlays
@@ -13611,6 +13607,7 @@ return function(window, cfg)
         Callback = function(on) window:SetIconBoxes(on) end })
     styleTab:Toggle({ Title = "Plain selection", Desc = "Selected tab stays grey, no accent tint", Flag = "__ui_plain_selection",
         Callback = function(on) Theme.setPlainSelection(on) end })
+    if simple then styleTab:Button({ Title = "Reset look", Icon = "rotate-ccw", Style = "Ghost", Callback = resetLook }) end
     look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
     look2:Toggle({ Title = "Blur game", Desc = "Blurs da game while open", Flag = "__ui_blur",
