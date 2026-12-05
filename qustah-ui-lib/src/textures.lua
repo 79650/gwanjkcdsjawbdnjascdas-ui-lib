@@ -6,7 +6,7 @@ local Theme = require("theme")
 
 local Textures = {}
 Textures.Folder = "QustahUI/textures"
-Textures.order = { "None", "Dots", "Lines", "Grid", "Checker", "Zigzag", "Topo", "Dunes", "Marble" }
+Textures.order = { "None", "Dots", "Lines", "Grid", "Checker", "Zigzag", "Topo", "Dunes", "Marble", "Ripples" }
 
 -- the layers of each texture: a tile repeated at `tile` px (`tile` x `height` when it is not square; without `tile`,
 -- one image stretched over the page area)
@@ -19,6 +19,7 @@ Textures.styles = {
     Topo = { { file = "topo", tile = 160, transparency = 0.92, role = "heading" } },
     Dunes = { { file = "dunes", tile = 160, transparency = 0.92, role = "heading" } },
     Marble = { { file = "marble", tile = 160, transparency = 0.92, role = "heading" } },
+    Ripples = { { file = "ripples", tile = 160, transparency = 0.92, role = "heading" } },
 }
 
 local ids = {}
