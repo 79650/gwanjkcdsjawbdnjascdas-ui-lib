@@ -7737,11 +7737,13 @@ end
 end
 
 __modules["elements/slider"] = function()
--- card:Slider({ Title, Desc, Flag, Min, Max, Default, Step, Suffix, Callback, Locked, Icons = { From = "volume", To = "volume-2" }, Bubble = true })
+-- card:Slider({ Title, Desc, Flag, Min, Max, Default, Step, Suffix, Callback, Locked, Icons = { From = "volume", To = "volume-2" }, Bubble = true,
+--     Labels = { [1000] = "No limit" } })
 -- Drag the track, or click the value and type a number. Icons puts an icon at each end of the track (clicking one
 -- steps the value); while dragging a bubble over the knob shows the value (Bubble = false turns it off).
 -- Callback(value, dragging): dragging is true while the knob is held, and one last call with false comes on
--- release - do heavy work only when `dragging` is false.
+-- release - do heavy work only when `dragging` is false. Labels: words shown instead of some values (the value itself
+-- stays a number).
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -7822,7 +7824,10 @@ return function(card, cfg)
     local dragging, movedWhileDragging = false, false
     element.Dragging = false
 
+    local labels = type(cfg.Labels) == "table" and cfg.Labels or {}
     local function format(value)
+        local word = labels[decimals > 0 and value or math.floor(value + 0.5)]
+        if word ~= nil then return tostring(word) end
         return (decimals > 0 and string.format("%." .. decimals .. "f", value) or tostring(math.floor(value + 0.5))) .. suffix
     end
     local function render()
@@ -14663,7 +14668,7 @@ function Tab.new(window, cfg)
     button.MouseEnter:Connect(function()
         self.hovered = true
         self:_render(true)
-        if window.dockSide ~= "Side" then window:_dockTip(self.Title, self.y or DOCK_TOP) end -- (the sidebar shows the name)
+        self:_showTip()
     end)
     button.MouseLeave:Connect(function()
         self.hovered = false
@@ -14721,8 +14726,11 @@ end
 -- A small tag on the tab's dock button (new messages, an error, an update...).
 -- tab:SetActive(true): a small green dot at the bottom-right of the dock button, or at the right end of the row in
 -- the sidebar (something in this tab is running); SetActive(false) hides it. Color: a theme role or Color3 (default "live": the theme's colour). Kept apart from SetBadge.
-function Tab:SetActive(on, color)
+-- Tip: what the dot means ("On · 3 in range"), shown on hover while the dot is.
+function Tab:SetActive(on, color, tip)
     self.Active = on == true
+    self.ActiveTip = self.Active and tip ~= nil and tostring(tip) or nil
+    if self.hovered then self:_showTip() end
     local dot = self._activeDot
     if not dot then
         if not self.Active then return end
@@ -14734,6 +14742,17 @@ function Tab:SetActive(on, color)
     Theme.bind(dot, "BackgroundColor3", color or "live")
     dot.Visible = self.Active
     self:_placeDot()
+end
+
+-- the hover tip: the tab's name next to the dock icons (the sidebar shows the name), and what its dot means
+function Tab:_showTip()
+    local window = self.window
+    local tip = self.ActiveTip
+    if window.dockSide == "Side" then
+        if tip then window:_dockTip(tip, self.y or DOCK_TOP) else window:_hideTip() end
+    else
+        window:_dockTip(tip and (self.Title .. " · " .. tip) or self.Title, self.y or DOCK_TOP)
+    end
 end
 
 function Tab:SetBadge(value, color)

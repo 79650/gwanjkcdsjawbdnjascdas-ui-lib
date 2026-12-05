@@ -6210,7 +6210,10 @@ local element=Base.element(card,"Slider",cfg,row,title,desc)
 local focused=false
 local dragging,movedWhileDragging=false,false
 element.Dragging=false
+local labels=type(cfg.Labels)=="table"and cfg.Labels or{}
 local function format(value)
+local word=labels[decimals>0 and value or math.floor(value+0.5)]
+if word~=nil then return tostring(word)end
 return(decimals>0 and string.format("%."..decimals.."f",value)or tostring(math.floor(value+0.5)))..suffix
 end
 local function render()
@@ -11957,7 +11960,7 @@ self:_render(false)
 button.MouseEnter:Connect(function()
 self.hovered=true
 self:_render(true)
-if window.dockSide~="Side"then window:_dockTip(self.Title,self.y or DOCK_TOP)end
+self:_showTip()
 end)
 button.MouseLeave:Connect(function()
 self.hovered=false
@@ -12001,8 +12004,10 @@ self.nameLabel.Position,self.nameLabel.Size=UDim2.fromOffset(side and 12 or 34,0
 end
 self:_placeDot()
 end
-function Tab:SetActive(on,color)
+function Tab:SetActive(on,color,tip)
 self.Active=on==true
+self.ActiveTip=self.Active and tip~=nil and tostring(tip)or nil
+if self.hovered then self:_showTip()end
 local dot=self._activeDot
 if not dot then
 if not self.Active then return end
@@ -12014,6 +12019,15 @@ end
 Theme.bind(dot,"BackgroundColor3",color or"live")
 dot.Visible=self.Active
 self:_placeDot()
+end
+function Tab:_showTip()
+local window=self.window
+local tip=self.ActiveTip
+if window.dockSide=="Side"then
+if tip then window:_dockTip(tip,self.y or DOCK_TOP)else window:_hideTip()end
+else
+window:_dockTip(tip and(self.Title.." · "..tip)or self.Title,self.y or DOCK_TOP)
+end
 end
 function Tab:SetBadge(value,color)
 local shown=value~=nil and value~=false and value~=0 and tostring(value)~=""and tostring(value)~="0"

@@ -471,7 +471,7 @@ function Tab.new(window, cfg)
     button.MouseEnter:Connect(function()
         self.hovered = true
         self:_render(true)
-        if window.dockSide ~= "Side" then window:_dockTip(self.Title, self.y or DOCK_TOP) end -- (the sidebar shows the name)
+        self:_showTip()
     end)
     button.MouseLeave:Connect(function()
         self.hovered = false
@@ -529,8 +529,11 @@ end
 -- A small tag on the tab's dock button (new messages, an error, an update...).
 -- tab:SetActive(true): a small green dot at the bottom-right of the dock button, or at the right end of the row in
 -- the sidebar (something in this tab is running); SetActive(false) hides it. Color: a theme role or Color3 (default "live": the theme's colour). Kept apart from SetBadge.
-function Tab:SetActive(on, color)
+-- Tip: what the dot means ("On · 3 in range"), shown on hover while the dot is.
+function Tab:SetActive(on, color, tip)
     self.Active = on == true
+    self.ActiveTip = self.Active and tip ~= nil and tostring(tip) or nil
+    if self.hovered then self:_showTip() end
     local dot = self._activeDot
     if not dot then
         if not self.Active then return end
@@ -542,6 +545,17 @@ function Tab:SetActive(on, color)
     Theme.bind(dot, "BackgroundColor3", color or "live")
     dot.Visible = self.Active
     self:_placeDot()
+end
+
+-- the hover tip: the tab's name next to the dock icons (the sidebar shows the name), and what its dot means
+function Tab:_showTip()
+    local window = self.window
+    local tip = self.ActiveTip
+    if window.dockSide == "Side" then
+        if tip then window:_dockTip(tip, self.y or DOCK_TOP) else window:_hideTip() end
+    else
+        window:_dockTip(tip and (self.Title .. " · " .. tip) or self.Title, self.y or DOCK_TOP)
+    end
 end
 
 function Tab:SetBadge(value, color)

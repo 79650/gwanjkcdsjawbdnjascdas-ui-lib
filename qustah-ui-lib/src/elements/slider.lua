@@ -1,8 +1,10 @@
--- card:Slider({ Title, Desc, Flag, Min, Max, Default, Step, Suffix, Callback, Locked, Icons = { From = "volume", To = "volume-2" }, Bubble = true })
+-- card:Slider({ Title, Desc, Flag, Min, Max, Default, Step, Suffix, Callback, Locked, Icons = { From = "volume", To = "volume-2" }, Bubble = true,
+--     Labels = { [1000] = "No limit" } })
 -- Drag the track, or click the value and type a number. Icons puts an icon at each end of the track (clicking one
 -- steps the value); while dragging a bubble over the knob shows the value (Bubble = false turns it off).
 -- Callback(value, dragging): dragging is true while the knob is held, and one last call with false comes on
--- release - do heavy work only when `dragging` is false.
+-- release - do heavy work only when `dragging` is false. Labels: words shown instead of some values (the value itself
+-- stays a number).
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -83,7 +85,10 @@ return function(card, cfg)
     local dragging, movedWhileDragging = false, false
     element.Dragging = false
 
+    local labels = type(cfg.Labels) == "table" and cfg.Labels or {}
     local function format(value)
+        local word = labels[decimals > 0 and value or math.floor(value + 0.5)]
+        if word ~= nil then return tostring(word) end
         return (decimals > 0 and string.format("%." .. decimals .. "f", value) or tostring(math.floor(value + 0.5))) .. suffix
     end
     local function render()
