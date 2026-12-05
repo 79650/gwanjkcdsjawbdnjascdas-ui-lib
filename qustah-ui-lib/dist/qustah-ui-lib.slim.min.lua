@@ -12956,7 +12956,18 @@ BorderSizePixel=0,ZIndex=251,Active=false,Parent=clip,
 })
 Util.create("UICorner",{CornerRadius=UDim.new(0.5,0),Parent=wave})
 Util.tween(wave,0.45,{Size=UDim2.fromScale(2.2,2.2),BackgroundTransparency=1})
-task.delay(0.5,function()clip:Destroy()end)
+local follow=button:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+local now=Util.screenPos(button)
+clip.Position=UDim2.fromOffset(now.X,now.Y)
+end)
+local hide=button:GetPropertyChangedSignal("Visible"):Connect(function()
+if not button.Visible then clip.Visible=false end
+end)
+task.delay(0.5,function()
+follow:Disconnect()
+hide:Disconnect()
+clip:Destroy()
+end)
 end
 local FADE_PROPS={
 {"GuiObject","BackgroundTransparency"},{"TextLabel","TextTransparency"},{"TextButton","TextTransparency"},

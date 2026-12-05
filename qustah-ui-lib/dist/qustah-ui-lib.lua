@@ -15859,7 +15859,20 @@ function Util.ripple(button, input)
     })
     Util.create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = wave })
     Util.tween(wave, 0.45, { Size = UDim2.fromScale(2.2, 2.2), BackgroundTransparency = 1 })
-    task.delay(0.5, function() clip:Destroy() end)
+    -- (the button can move while the wave plays - a sidebar row going up as the open tab's pages fold away - or be
+    -- hidden: the wave goes with it, or goes)
+    local follow = button:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+        local now = Util.screenPos(button)
+        clip.Position = UDim2.fromOffset(now.X, now.Y)
+    end)
+    local hide = button:GetPropertyChangedSignal("Visible"):Connect(function()
+        if not button.Visible then clip.Visible = false end
+    end)
+    task.delay(0.5, function()
+        follow:Disconnect()
+        hide:Disconnect()
+        clip:Destroy()
+    end)
 end
 
 -- Fades a small piece of UI (toast, pill, key screen) by tweening each part's own transparency, so nothing is
