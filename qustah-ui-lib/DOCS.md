@@ -796,7 +796,7 @@ There are 12 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings ›
 - **Ice**: near black with an ice blue accent (the selected sidebar row stays grey)
 - **Forest**: deep emerald, bright green accent
 - **Wine**: soft red-brown, pink accent
-- **Amethyst**: purple wine, lavender accent
+- **Amethyst**: deep violet, bright purple accent
 - **Peach**: charcoal-brown, peach accent
 - **Latte**: light coffee, cream peach accent
 - **Rust**: burnt brown, copper accent

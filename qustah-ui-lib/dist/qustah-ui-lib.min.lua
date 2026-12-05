@@ -13231,7 +13231,7 @@ local MADE={
 Midnight={colors={base="#121620",text="#E4E8F2",muted="#8E96AA",accent="#5B8CFF"},states="Charcoal"},
 Forest={colors={base="#0D1F1A",text="#DFF0E8",muted="#86A69A",accent="#34E0A1"},
 success=rgb(143,209,168),warning=rgb(232,170,100),danger=rgb(226,138,128)},
-Amethyst={colors={base="#221326",text="#F0E4F4",muted="#A592AC",accent="#C69CFF"},states="Wine"},
+Amethyst={colors={base="#1A1424",text="#EEE6F6",muted="#A197B2",accent="#B98CFF",card="#241C33"},states="Wine"},
 Latte={colors={base="#3A2F2B",text="#F6ECE6",muted="#BCA9A0",accent="#FFD3B0"},states="Peach"},
 }
 for name,entry in pairs(MADE)do
