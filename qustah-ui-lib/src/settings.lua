@@ -256,6 +256,8 @@ return function(window, cfg)
         end })
     styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
+    styleTab:Toggle({ Title = "Plain selection", Desc = "Selected tab stays grey, no accent tint", Flag = "__ui_plain_selection",
+        Callback = function(on) Theme.setPlainSelection(on) end })
     look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
     look2:Toggle({ Title = "Blur game", Desc = "Blurs da game while open", Flag = "__ui_blur",

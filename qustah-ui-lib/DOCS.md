@@ -21,7 +21,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `Size`, `MinSize`, `MaxSize` | `540×390` | `Vector2`; resized from the corner, scaled down on small screens |
 | `ToggleKey` | `RightShift` | key that opens and closes the menu |
 | `Accent` | Qustah grey | `Color3` |
-| `Theme` | `"Ash"` | starting theme: `"Ash"`, `"Charcoal"`, `"Midnight"`, `"Onyx"`, `"Charcoal Rose"`, `"Forest"`, `"Wine"`, `"Amethyst"`, `"Peach"`, `"ScriptBlox"` (see [Themes](#themes)) |
+| `Theme` | `"Ash"` | starting theme: `"Ash"`, `"Charcoal"`, `"Midnight"`, `"Onyx"`, `"Forest"`, `"Wine"`, `"Amethyst"`, `"Peach"`, `"ScriptBlox"` (see [Themes](#themes)) |
 | `WaitForDownloads` | `true` | the window stays hidden while the download strip shows (icon sheets) and opens when it is done; `false` opens it at once |
 | `DownloadTimeout` | `30` | seconds the window waits for the downloads at most |
 | `Footer` | the game's name | text in the status bar, after the status |
@@ -787,12 +787,11 @@ Window:KeyHint({ Title = "ESP / SILENT AIM", Key = Enum.KeyCode.KeypadEight, Sid
 
 ## Themes
 
-There are 10 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings › Interface › Theme):
+There are 9 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings › Interface › Theme):
 - **Ash** (default): grey, white accent
 - **Charcoal**: dark grey, neutral accent
 - **Midnight**: night blue, electric blue accent
 - **Onyx**: near black, white accent
-- **Charcoal Rose**: Charcoal with a rose accent (the selected sidebar row stays grey)
 - **Forest**: deep emerald, bright green accent
 - **Wine**: soft red-brown, pink accent
 - **Amethyst**: deep violet, bright purple accent
@@ -801,7 +800,9 @@ There are 10 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings ›
 
 The "live" dots (footer Connected, a tab's active dot, the profile dot) take the theme's accent; when the accent is a grey they stay green. Their role is `live`.
 
-A theme can bring more than colours: `Theme.packs[name].extras` (`alpha` per colour role, `blur = true`, `plainSelection = true`).
+A theme can bring more than colours: `Theme.packs[name].extras` (`alpha` per colour role, `blur = true`).
+
+Settings › Style › **Plain selection** keeps the selected sidebar row grey instead of the accent's tint, with any theme (`Theme.setPlainSelection(on)`).
 `Lib.Theme.extras` is the current set; `Lib.Theme.onExtras(fn)` runs when it changes.
 
 Accent presets (Settings › Interface › Theme): Neutral, Blue, Crimson, Violet, Mint, Gold.

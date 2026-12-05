@@ -13476,6 +13476,8 @@ return function(window, cfg)
         end })
     styleTab:Toggle({ Title = "Icon boxes", Desc = "Card icons in a tinted box", Flag = "__ui_iconboxes", Default = window.iconBoxes == true,
         Callback = function(on) window:SetIconBoxes(on) end })
+    styleTab:Toggle({ Title = "Plain selection", Desc = "Selected tab stays grey, no accent tint", Flag = "__ui_plain_selection",
+        Callback = function(on) Theme.setPlainSelection(on) end })
     look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
     look2:Toggle({ Title = "Blur game", Desc = "Blurs da game while open", Flag = "__ui_blur",
@@ -14899,8 +14901,8 @@ local function derive()
     colors.accent = accent
     Theme.isLight = light
     colors.accentDeep = colors.base:Lerp(colors.accent, 0.12) -- selected dock button / indicator fill
-    -- the selected sidebar row: the accent's tint, or plain grey when the pack asks for it
-    colors.dockSelected = (Theme.extras and Theme.extras.plainSelection) and (colors.selected or colors.accentDeep) or colors.accentDeep
+    -- the selected sidebar row: the accent's tint, or plain grey with Plain selection on (Settings, any theme)
+    colors.dockSelected = Theme.plainSelection and (colors.selected or colors.accentDeep) or colors.accentDeep
     -- muted text is also the placeholder colour inside input boxes: keep it readable there (3:1)
     if colors.muted and colors.input and colors.text then
         for _ = 1, 10 do
@@ -15029,6 +15031,13 @@ function Theme.set(role, color)
     for _, listener in ipairs(listeners) do Util.safe(listener, role, color) end
 end
 
+-- Plain selection (Settings › Style): the selected sidebar row in plain grey instead of the accent's tint.
+Theme.plainSelection = false
+function Theme.setPlainSelection(on)
+    Theme.plainSelection = on == true
+    Theme.setMany({})
+end
+
 -- Several roles at once (one recolour pass).
 function Theme.setMany(colors)
     local before = table.clone(Theme.colors)
@@ -15044,10 +15053,9 @@ end
 -- own accent), and what else the pack brings to the window (Theme.packs[name].extras: see Theme.extras). Built in:
 --   Ash            grey, white accent (the default) Charcoal      dark grey
 --   Midnight       night blue, electric blue       Onyx           near black, white accent
---   Charcoal Rose  Charcoal with a rose accent     Forest         deep emerald, bright green
---   Wine           soft red-brown, pink accent     Amethyst       deep violet, bright purple
---   Peach          charcoal-brown, peach accent    ScriptBlox     navy, lavender purple accent
--- extras.plainSelection: the selected sidebar row keeps a grey fill instead of the accent's tint.
+--   Forest         deep emerald, bright green      Wine           soft red-brown, pink accent
+--   Amethyst       deep violet, bright purple      Peach          charcoal-brown, peach accent
+--   ScriptBlox     navy, lavender purple accent
 -- A pack may also bring its own success / warning / danger (footer dot, profile dot, module rows); the rest keep the defaults.
 Theme.packs = {
     Charcoal = {
@@ -15061,14 +15069,6 @@ Theme.packs = {
         buttonEdge = rgb(69, 69, 70), text = rgb(222, 222, 222), muted = rgb(141, 141, 144), heading = rgb(236, 236, 236), knob = rgb(255, 255, 255),
         accent = rgb(232, 232, 232),
         success = rgb(159, 214, 176), warning = rgb(234, 164, 104), danger = rgb(230, 160, 164),
-    },
-    ["Charcoal Rose"] = {
-        base = rgb(19, 19, 22), footer = rgb(17, 17, 19), dock = rgb(19, 19, 22), selected = rgb(44, 44, 46), icon = rgb(200, 200, 204),
-        card = rgb(26, 26, 29), input = rgb(36, 36, 39), hover = rgb(44, 44, 46), line = rgb(41, 41, 43), edge = rgb(35, 35, 37),
-        buttonEdge = rgb(58, 58, 61), text = rgb(228, 228, 231), muted = rgb(148, 148, 155), heading = rgb(242, 242, 244), knob = rgb(255, 255, 255),
-        accent = rgb(236, 159, 178),
-        success = rgb(140, 212, 168), warning = rgb(240, 168, 108), danger = rgb(236, 140, 152),
-        extras = { plainSelection = true }, -- (the selected sidebar row stays grey, not rose)
     },
     Ash = {
         base = rgb(25, 25, 27), footer = rgb(22, 22, 24), dock = rgb(25, 25, 27), selected = rgb(50, 50, 52), icon = rgb(203, 203, 208),
@@ -15127,7 +15127,7 @@ function Theme.makePack(p)
     for _ = 1, 10 do if contrast(pack.buttonEdge, pack.card) >= 1.35 then break end pack.buttonEdge = pack.buttonEdge:Lerp(text, 0.08) end
     return pack
 end
-Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Charcoal Rose", "Forest", "Wine", "Amethyst", "Peach", "ScriptBlox" }
+Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Forest", "Wine", "Amethyst", "Peach", "ScriptBlox" }
 -- Themes made from a few colours like custom themes (Theme.makePack); the state colours come from `states` (a built-in
 -- theme with the same feel) unless given.
 local MADE = {
