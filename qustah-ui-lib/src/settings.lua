@@ -17,9 +17,6 @@ local RED = "danger" -- theme role
 
 return function(window, cfg)
     cfg = cfg or {}
-    -- Reset layout goes back to the script's own size (CreateWindow({ Size })), not to a size remembered from last time
-    local configured = typeof(window.cfg.Size) == "Vector2" and window.cfg.Size or Vector2.new(540, 390)
-    local defaultSize = Vector2.new(math.clamp(configured.X, window.minSize.X, window.maxSize.X), math.clamp(configured.Y, window.minSize.Y, window.maxSize.Y))
     -- (Icon = false: no icon, like tabs made without one)
     local icon = cfg.Icon
     if icon == nil then icon = "settings" elseif icon == false then icon = nil end
@@ -173,41 +170,30 @@ return function(window, cfg)
     end
     -- SettingsTab({ Behaviour = function(section) section:Toggle(...) end }): the script's own rows, above the buttons
     if type(cfg.Behaviour) == "function" then window:_safe("Settings", cfg.Behaviour, menu) end
-    local menuActions = menu:Row({ Widths = { 3, 2 } })
-    menuActions:Button({
-        Title = "Reset layout", Tooltip = "Puts the window back to its default size and place",
-        Callback = function()
-            window.width, window.height, window.topLeft = defaultSize.X, defaultSize.Y, nil
-            window.memory.window = nil
-            window:_layout()
-            window:_saveMemory()
-        end,
-    })
-    -- (held for a second instead of a confirm dialog: a slip cannot unload it, and no second step)
-    menuActions:Button({
-        Title = "Unload", Style = "Danger", Hold = 1, Tooltip = "Hold to remove the menu and everything it runs",
-        Callback = function() window:Destroy() end,
-    })
     -- the look of the menu back to its defaults (theme, accent, font, window, overlays, scale) - nothing else changes
     local LOOK_FLAGS = { "__ui_theme", "__ui_accent", "__ui_font", "__ui_textsize", "__ui_glow", "__ui_transparency", "__ui_bg", "__ui_bg_alpha",
         "__ui_live", "__ui_edge_glow", "__ui_edge_gradient", "__ui_motion", "__ui_corners", "__ui_cards", "__ui_iconboxes", "__ui_texture", "__ui_blur", "__ui_hud_watermark", "__ui_hud_keys", "__ui_hud_session", "__ui_hud_stats", "__ui_dock", "__ui_pagetabs" }
     local function resetLook()
-        window:Confirm("Reset the interface?", "Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.", function()
-            for _, flag in ipairs(LOOK_FLAGS) do
-                local element = window.flags[flag]
-                local default = window.Config.Defaults[flag]
-                if element and default ~= nil then
-                    pcall(element._load or element.Set, element, default)
-                    if element._updateReset then pcall(element._updateReset, element) end
-                end
+        for _, flag in ipairs(LOOK_FLAGS) do
+            local element = window.flags[flag]
+            local default = window.Config.Defaults[flag]
+            if element and default ~= nil then
+                pcall(element._load or element.Set, element, default)
+                if element._updateReset then pcall(element._updateReset, element) end
             end
-            window:SetUIScale(1)
-            if scaleDropdown then scaleDropdown:Set("100%", true) end
-            window:Notify({ Title = "Interface reset", Content = "The menu looks like the first time", Icon = "paintbrush" })
-        end, "Reset")
+        end
+        window:SetUIScale(1)
+        if scaleDropdown then scaleDropdown:Set("100%", true) end
+        window:Notify({ Title = "Interface reset", Content = "The menu looks like the first time", Icon = "paintbrush" })
     end
-    -- (Simple: at the end of Appearance › Style - the card's title row is taken by its tabs)
-    if not simple then menu:Button({ Title = "Reset interface", Icon = "paintbrush", Style = "Ghost", Callback = resetLook }) end
+    -- (both held instead of a confirm dialog: a slip does nothing, and no second step)
+    local menuActions = menu:Row({ Widths = { 3, 2 } })
+    menuActions:Button({ Title = "Reset look", Hold = 0.5, Tooltip = "Hold to put the theme, font and window look back to their defaults",
+        Callback = resetLook })
+    menuActions:Button({
+        Title = "Unload", Style = "Danger", Hold = 1, Tooltip = "Hold to remove the menu and everything it runs",
+        Callback = function() window:Destroy() end,
+    })
 
     -- Window: Look (transparency, where the tab icons and page names sit, edge glow, gradient border, blur), Background (image,
     -- animated glow), Overlays
@@ -261,7 +247,6 @@ return function(window, cfg)
         Callback = function(on) window:SetIconBoxes(on) end })
     styleTab:Toggle({ Title = "Plain selection", Desc = "Selected tab stays grey, no accent tint", Flag = "__ui_plain_selection",
         Callback = function(on) Theme.setPlainSelection(on) end })
-    if simple then styleTab:Button({ Title = "Reset look", Icon = "rotate-ccw", Style = "Ghost", Callback = resetLook }) end
     look2:Toggle({ Title = "Gradient border", Flag = "__ui_edge_gradient",
         Default = window.edgeGradient == true, Callback = function(on) window:SetEdgeGradient(on) end })
     look2:Toggle({ Title = "Blur game", Desc = "Blurs da game while open", Flag = "__ui_blur",

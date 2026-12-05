@@ -10838,8 +10838,6 @@ local Profiles=require("profiles")
 local RED="danger"
 return function(window,cfg)
 cfg=cfg or{}
-local configured=typeof(window.cfg.Size)=="Vector2"and window.cfg.Size or Vector2.new(540,390)
-local defaultSize=Vector2.new(math.clamp(configured.X,window.minSize.X,window.maxSize.X),math.clamp(configured.Y,window.minSize.Y,window.maxSize.Y))
 local icon=cfg.Icon
 if icon==nil then icon="settings"elseif icon==false then icon=nil end
 local tab=window:Tab({Title=cfg.Title or"Settings",Icon=icon,Divider=cfg.Divider~=false,Header=cfg.Header~=false,Compact=cfg.Compact==true})
@@ -10969,24 +10967,9 @@ Callback=function(on)window:_state("welcomeToast",on)end,
 })
 end
 if type(cfg.Behaviour)=="function"then window:_safe("Settings",cfg.Behaviour,menu)end
-local menuActions=menu:Row({Widths={3,2}})
-menuActions:Button({
-Title="Reset layout",Tooltip="Puts the window back to its default size and place",
-Callback=function()
-window.width,window.height,window.topLeft=defaultSize.X,defaultSize.Y,nil
-window.memory.window=nil
-window:_layout()
-window:_saveMemory()
-end,
-})
-menuActions:Button({
-Title="Unload",Style="Danger",Hold=1,Tooltip="Hold to remove the menu and everything it runs",
-Callback=function()window:Destroy()end,
-})
 local LOOK_FLAGS={"__ui_theme","__ui_accent","__ui_font","__ui_textsize","__ui_glow","__ui_transparency","__ui_bg","__ui_bg_alpha",
 "__ui_live","__ui_edge_glow","__ui_edge_gradient","__ui_motion","__ui_corners","__ui_cards","__ui_iconboxes","__ui_texture","__ui_blur","__ui_hud_watermark","__ui_hud_keys","__ui_hud_session","__ui_hud_stats","__ui_dock","__ui_pagetabs"}
 local function resetLook()
-window:Confirm("Reset the interface?","Theme, accent, font, window look and overlays go back to their defaults. Your script settings stay.",function()
 for _,flag in ipairs(LOOK_FLAGS)do
 local element=window.flags[flag]
 local default=window.Config.Defaults[flag]
@@ -10998,9 +10981,14 @@ end
 window:SetUIScale(1)
 if scaleDropdown then scaleDropdown:Set("100%",true)end
 window:Notify({Title="Interface reset",Content="The menu looks like the first time",Icon="paintbrush"})
-end,"Reset")
 end
-if not simple then menu:Button({Title="Reset interface",Icon="paintbrush",Style="Ghost",Callback=resetLook})end
+local menuActions=menu:Row({Widths={3,2}})
+menuActions:Button({Title="Reset look",Hold=0.5,Tooltip="Hold to put the theme, font and window look back to their defaults",
+Callback=resetLook})
+menuActions:Button({
+Title="Unload",Style="Danger",Hold=1,Tooltip="Hold to remove the menu and everything it runs",
+Callback=function()window:Destroy()end,
+})
 local windowCard=menuTabs and menuTabs.Window or interface:Card({Title="Window",Side="Right",Icon="app-window"})
 local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"})or nil
 local look2=windowTabs and windowTabs.Look or windowCard
@@ -11044,7 +11032,6 @@ styleTab:Toggle({Title="Icon boxes",Desc="Card icons in a tinted box",Flag="__ui
 Callback=function(on)window:SetIconBoxes(on)end})
 styleTab:Toggle({Title="Plain selection",Desc="Selected tab stays grey, no accent tint",Flag="__ui_plain_selection",
 Callback=function(on)Theme.setPlainSelection(on)end})
-if simple then styleTab:Button({Title="Reset look",Icon="rotate-ccw",Style="Ghost",Callback=resetLook})end
 look2:Toggle({Title="Gradient border",Flag="__ui_edge_gradient",
 Default=window.edgeGradient==true,Callback=function(on)window:SetEdgeGradient(on)end})
 look2:Toggle({Title="Blur game",Desc="Blurs da game while open",Flag="__ui_blur",
