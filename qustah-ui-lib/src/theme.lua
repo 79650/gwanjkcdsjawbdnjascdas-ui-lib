@@ -208,10 +208,9 @@ end
 -- own accent), and what else the pack brings to the window (Theme.packs[name].extras: see Theme.extras). Built in:
 --   Ash            grey, white accent (the default) Charcoal      dark grey
 --   Midnight       night blue, electric blue       Onyx           near black, white accent
---   Charcoal Rose  Charcoal with a rose accent     Ice            near black with ice blue
---   Forest         deep emerald, bright green      Wine           soft red-brown, pink accent
---   Amethyst       deep violet, bright purple      Peach          charcoal-brown, peach accent
---   Latte          light coffee, cream accent      Rust           burnt brown, copper accent
+--   Charcoal Rose  Charcoal with a rose accent     Forest         deep emerald, bright green
+--   Wine           soft red-brown, pink accent     Amethyst       deep violet, bright purple
+--   Peach          charcoal-brown, peach accent    ScriptBlox     navy, lavender purple accent
 -- extras.plainSelection: the selected sidebar row keeps a grey fill instead of the accent's tint.
 -- A pack may also bring its own success / warning / danger (footer dot, profile dot, module rows); the rest keep the defaults.
 Theme.packs = {
@@ -235,14 +234,6 @@ Theme.packs = {
         success = rgb(140, 212, 168), warning = rgb(240, 168, 108), danger = rgb(236, 140, 152),
         extras = { plainSelection = true }, -- (the selected sidebar row stays grey, not rose)
     },
-    Ice = {
-        base = rgb(17, 18, 19), footer = rgb(15, 16, 17), dock = rgb(17, 18, 19), selected = rgb(42, 42, 45), icon = rgb(198, 202, 207),
-        card = rgb(24, 24, 27), input = rgb(34, 35, 37), hover = rgb(42, 42, 45), line = rgb(39, 40, 42), edge = rgb(33, 34, 35),
-        buttonEdge = rgb(57, 58, 60), text = rgb(226, 229, 233), muted = rgb(146, 152, 160), heading = rgb(240, 243, 246), knob = rgb(255, 255, 255),
-        accent = rgb(184, 216, 240),
-        success = rgb(148, 220, 192), warning = rgb(240, 176, 118), danger = rgb(236, 162, 166),
-        extras = { plainSelection = true }, -- (the selected sidebar row stays grey, not blue)
-    },
     Ash = {
         base = rgb(25, 25, 27), footer = rgb(22, 22, 24), dock = rgb(25, 25, 27), selected = rgb(50, 50, 52), icon = rgb(203, 203, 208),
         card = rgb(32, 32, 35), input = rgb(42, 42, 45), hover = rgb(50, 50, 52), line = rgb(47, 47, 49), edge = rgb(40, 40, 42),
@@ -264,12 +255,12 @@ Theme.packs = {
         accent = rgb(245, 189, 148),
         success = rgb(166, 214, 166), warning = rgb(244, 152, 80), danger = rgb(238, 154, 152),
     },
-    Rust = {
-        base = rgb(28, 20, 18), footer = rgb(25, 18, 16), dock = rgb(28, 20, 18), selected = rgb(63, 53, 50), icon = rgb(210, 195, 189),
-        card = rgb(38, 28, 25), input = rgb(52, 42, 39), hover = rgb(63, 53, 50), line = rgb(59, 49, 46), edge = rgb(50, 42, 39),
-        buttonEdge = rgb(84, 74, 70), text = rgb(233, 222, 216), muted = rgb(167, 147, 138), heading = rgb(245, 235, 230), knob = rgb(255, 255, 255),
-        accent = rgb(238, 159, 116),
-        success = rgb(168, 208, 160), warning = rgb(236, 196, 110), danger = rgb(236, 143, 134),
+    ScriptBlox = {
+        base = rgb(15, 23, 43), footer = rgb(12, 18, 36), dock = rgb(15, 23, 43), selected = rgb(30, 34, 64), icon = rgb(196, 200, 222),
+        card = rgb(22, 28, 53), input = rgb(30, 36, 64), hover = rgb(30, 34, 64), line = rgb(30, 34, 64), edge = rgb(26, 31, 58),
+        buttonEdge = rgb(44, 51, 88), text = rgb(241, 242, 250), muted = rgb(144, 161, 185), heading = rgb(255, 255, 255), knob = rgb(255, 255, 255),
+        accent = rgb(166, 132, 255),
+        success = rgb(143, 209, 168), warning = rgb(240, 176, 110), danger = rgb(236, 140, 150),
     },
 }
 -- state and code colours that read on a light background (light custom themes take these)
@@ -300,7 +291,7 @@ function Theme.makePack(p)
     for _ = 1, 10 do if contrast(pack.buttonEdge, pack.card) >= 1.35 then break end pack.buttonEdge = pack.buttonEdge:Lerp(text, 0.08) end
     return pack
 end
-Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Charcoal Rose", "Ice", "Forest", "Wine", "Amethyst", "Peach", "Latte", "Rust" }
+Theme.packOrder = { "Ash", "Charcoal", "Midnight", "Onyx", "Charcoal Rose", "Forest", "Wine", "Amethyst", "Peach", "ScriptBlox" }
 -- Themes made from a few colours like custom themes (Theme.makePack); the state colours come from `states` (a built-in
 -- theme with the same feel) unless given.
 local MADE = {
@@ -308,7 +299,6 @@ local MADE = {
     Forest = { colors = { base = "#0D1F1A", text = "#DFF0E8", muted = "#86A69A", accent = "#34E0A1" },
         success = rgb(143, 209, 168), warning = rgb(232, 170, 100), danger = rgb(226, 138, 128) },
     Amethyst = { colors = { base = "#1A1424", text = "#EEE6F6", muted = "#A197B2", accent = "#B98CFF", card = "#241C33" }, states = "Wine" },
-    Latte = { colors = { base = "#3A2F2B", text = "#F6ECE6", muted = "#BCA9A0", accent = "#FFD3B0" }, states = "Peach" },
 }
 for name, entry in pairs(MADE) do
     local pack = Theme.makePack(entry.colors)

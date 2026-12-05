@@ -21,7 +21,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `Size`, `MinSize`, `MaxSize` | `540×390` | `Vector2`; resized from the corner, scaled down on small screens |
 | `ToggleKey` | `RightShift` | key that opens and closes the menu |
 | `Accent` | Qustah grey | `Color3` |
-| `Theme` | `"Ash"` | starting theme: `"Ash"`, `"Charcoal"`, `"Midnight"`, `"Onyx"`, `"Charcoal Rose"`, `"Ice"`, `"Forest"`, `"Wine"`, `"Amethyst"`, `"Peach"`, `"Latte"`, `"Rust"` (see [Themes](#themes)) |
+| `Theme` | `"Ash"` | starting theme: `"Ash"`, `"Charcoal"`, `"Midnight"`, `"Onyx"`, `"Charcoal Rose"`, `"Forest"`, `"Wine"`, `"Amethyst"`, `"Peach"`, `"ScriptBlox"` (see [Themes](#themes)) |
 | `WaitForDownloads` | `true` | the window stays hidden while the download strip shows (icon sheets) and opens when it is done; `false` opens it at once |
 | `DownloadTimeout` | `30` | seconds the window waits for the downloads at most |
 | `Footer` | the game's name | text in the status bar, after the status |
@@ -787,19 +787,17 @@ Window:KeyHint({ Title = "ESP / SILENT AIM", Key = Enum.KeyCode.KeypadEight, Sid
 
 ## Themes
 
-There are 12 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings › Interface › Theme):
+There are 10 built-in themes (`CreateWindow({ Theme = "Forest" })`, Settings › Interface › Theme):
 - **Ash** (default): grey, white accent
 - **Charcoal**: dark grey, neutral accent
 - **Midnight**: night blue, electric blue accent
 - **Onyx**: near black, white accent
 - **Charcoal Rose**: Charcoal with a rose accent (the selected sidebar row stays grey)
-- **Ice**: near black with an ice blue accent (the selected sidebar row stays grey)
 - **Forest**: deep emerald, bright green accent
 - **Wine**: soft red-brown, pink accent
 - **Amethyst**: deep violet, bright purple accent
 - **Peach**: charcoal-brown, peach accent
-- **Latte**: light coffee, cream peach accent
-- **Rust**: burnt brown, copper accent
+- **ScriptBlox**: navy, lavender purple accent
 
 The "live" dots (footer Connected, a tab's active dot, the profile dot) take the theme's accent; when the accent is a grey they stay green. Their role is `live`.
 
