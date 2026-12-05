@@ -11596,6 +11596,7 @@ return row
 end
 local bottom=create("Frame",{Name="Bottom",BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=card:_order(),Parent=card.body})
 Util.list(bottom,8,Enum.FillDirection.Horizontal)
+Util.padding(bottom,0,0,6,0)
 local create_=card:ActionInput({
 Name="CreateProfile",Icon="pen-line",Label="New",Placeholder="type a name...",Button="Create",
 ButtonIcon="plus",ButtonBox=true,
