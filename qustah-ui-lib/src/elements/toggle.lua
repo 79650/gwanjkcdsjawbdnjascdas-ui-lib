@@ -127,6 +127,11 @@ return function(card, cfg)
 
     ------------------------------------------------------------ key bind
     local tag
+    -- (sized from the measured text, not AutomaticSize: Roblox kept the width it measured before the UI font
+    -- loaded, so a key set at start showed cut off ("NU...") until the text changed)
+    local function fitTag()
+        tag.Size = UDim2.fromOffset(Util.textWidth(tag.Text, 9, Enum.Font.GothamMedium) + 12, 16)
+    end
     function element:SetBind(key)
         key = Util.toKey(key)
         self.BindKey = key
@@ -134,6 +139,7 @@ return function(card, cfg)
         if tag then
             tag.Text = key and Util.keyName(key) or ""
             tag.Visible = key ~= nil
+            fitTag()
             -- make room for the key tag only while a key is bound
             local reserve = (key and 100 or 50) - (box and 20 or 0) + (cfg.Help and 16 or 0)
             title.Size = UDim2.new(1, -reserve, 0, title.Size.Y.Offset)
@@ -158,7 +164,7 @@ return function(card, cfg)
         -- the bound key: a small key cap left of the switch (same look as the Keybind element, smaller)
         tag = Util.label(row, "", 9, {
             Name = "Bind", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, (cfg.Help and -20 or 0) - (box and 24 or 44), 0.5, 0), Size = UDim2.fromOffset(0, 16),
-            AutomaticSize = Enum.AutomaticSize.X, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, Visible = false,
+            TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamMedium, Visible = false,
         })
         Util.corner(tag, 4)
         Util.create("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), Parent = tag })
@@ -166,9 +172,11 @@ return function(card, cfg)
         Theme.bind(tagEdge, "Color", "buttonEdge")
         Theme.bind(tag, "TextColor3", "muted")
         element._keyLabel, element._keyStroke = tag, tagEdge
+        Util.onTextMetrics(tag, fitTag)
         row.MouseButton2Click:Connect(function()
             if element.Locked then return end
             tag.Text, tag.Visible = "...", true
+            fitTag()
             title.Size = UDim2.new(1, -(100 - (box and 20 or 0) + (cfg.Help and 16 or 0)), 0, title.Size.Y.Offset)
             window._capture = function(key)
                 -- (a key something else uses - the menu key included - is refused with a notification)
