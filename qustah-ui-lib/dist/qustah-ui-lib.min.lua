@@ -11611,7 +11611,7 @@ if saveProfile(name)then say("Created \""..name.."\"")end
 end,
 })
 local import=card:ActionInput({
-Name="ImportProfile",Icon="clipboard-copy",Label="Import",Placeholder="paste a share code...",Button="Import",
+Name="ImportProfile",Icon="inbox",Label="Import",Placeholder="paste a share code...",Button="Import",
 ButtonIcon="import",ButtonBox=true,
 Validate=function(code)
 local name,flags=store:Decode(code)
