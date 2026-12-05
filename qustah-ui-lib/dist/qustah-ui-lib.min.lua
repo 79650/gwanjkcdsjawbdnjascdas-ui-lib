@@ -13828,10 +13828,12 @@ local offset=Util.pointer(input)-Util.screenPos(button)
 at=Vector2.new(math.clamp(offset.X/size.X,0,1),math.clamp(offset.Y/size.Y,0,1))
 end
 local place=Util.screenPos(button)
-local clip=Util.create("Frame",{
+local clip=Util.create("CanvasGroup",{
 Name="Ripple",BackgroundTransparency=1,Position=UDim2.fromOffset(place.X,place.Y),Size=UDim2.fromOffset(size.X,size.Y),
-ClipsDescendants=true,ZIndex=250,Active=false,Parent=gui,
+ZIndex=250,Active=false,Parent=gui,
 })
+local round=button:FindFirstChildOfClass("UICorner")
+if round then Util.create("UICorner",{CornerRadius=round.CornerRadius,Parent=clip})end
 local color=button:IsA("TextButton")and button.Text~=""and button.TextColor3 or Color3.new(1,1,1)
 local wave=Util.create("Frame",{
 Name="Wave",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(at.X,at.Y),Size=UDim2.fromScale(0,0),
