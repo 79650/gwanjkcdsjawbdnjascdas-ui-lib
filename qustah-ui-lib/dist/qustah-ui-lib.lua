@@ -6764,12 +6764,14 @@ return Parts
 end
 
 __modules["elements/playerlist"] = function()
--- card:PlayerList({ Title, Flag, Multi = true, Height = 150, IncludeSelf = false, Callback = function(ids) end })
+-- card:PlayerList({ Title, Flag, Multi = true, Height = 150, IncludeSelf = false, Callback = function(ids) end,
+--     OnClick = function(player) end })
 -- Searchable list of the players in the server (avatar, display name, @name); updates when players join / leave.
 -- Value is a list of UserIds (Multi) or one UserId; :GetPlayers() returns the chosen Player objects in the server.
 -- Chosen players who leave stay chosen and come back selected.
 -- :Mark(player, on, note) puts a dot on the avatar (live when on, grey when off) and adds the note after the
 -- @name ("@Mert · teammate"); :Mark(player, nil) takes both away.
+-- OnClick(player) runs on a click before the row is chosen; returning true skips the choosing (it was handled).
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -6894,6 +6896,11 @@ return function(card, cfg)
         button.MouseLeave:Connect(function() renderRow(entry) end)
         button.Activated:Connect(function()
             if element.Locked then return end
+            if cfg.OnClick then
+                local ok, handled = pcall(cfg.OnClick, player)
+                if not ok then Util.log("[qustah-ui-lib] OnClick error: " .. tostring(handled)) end
+                if ok and handled == true then return end
+            end
             local id = player.UserId
             if multi then
                 chosen[id] = not chosen[id] or nil

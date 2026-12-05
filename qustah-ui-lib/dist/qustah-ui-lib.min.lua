@@ -6063,6 +6063,11 @@ button.MouseEnter:Connect(function()if not chosen[player.UserId]then button.Back
 button.MouseLeave:Connect(function()renderRow(entry)end)
 button.Activated:Connect(function()
 if element.Locked then return end
+if cfg.OnClick then
+local ok,handled=pcall(cfg.OnClick,player)
+if not ok then Util.log("[qustah-ui-lib] OnClick error: "..tostring(handled))end
+if ok and handled==true then return end
+end
 local id=player.UserId
 if multi then
 chosen[id]=not chosen[id]or nil
