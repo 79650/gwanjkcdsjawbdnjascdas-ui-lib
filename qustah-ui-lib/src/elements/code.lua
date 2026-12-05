@@ -1,5 +1,6 @@
 -- card:Code({ Title = "loader.lua", Code = "print('hi')", Copy = true, CopyIcon = true, CopyText = true, MaxHeight = 200, Truncate = false })
 -- CopyValue = function() return text end: what Copy copies (default: the code); CopyTooltip: its tooltip.
+-- Icon = false: no <> icon before the title.
 -- Actions = { { Icon = "trash-2", Tooltip = "Clear", Callback = fn } }: more icons in the header, left of Copy.
 -- A code block: monospace, Lua colouring (keywords, strings, numbers, comments, functions), scrolls sideways for long
 -- lines and down past MaxHeight. Copy button in the header. :Set(code), :SetTitle(text).
@@ -75,8 +76,10 @@ return function(card, cfg)
     corner(holder, 7)
     Theme.bind(stroke(holder), "Color", "line")
     local head = create("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), Parent = holder })
-    Icons.themed(head, "code", 12, "muted", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
-    local title = label(head, tostring(cfg.Title or "Code"), 10, { Name = "Title", Position = UDim2.fromOffset(28, 0), Size = UDim2.new(1, -90, 1, 0), Font = Enum.Font.GothamMedium })
+    if cfg.Icon ~= false then
+        Icons.themed(head, "code", 12, "muted", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0) })
+    end
+    local title = label(head, tostring(cfg.Title or "Code"), 10, { Name = "Title", Position = UDim2.fromOffset(cfg.Icon ~= false and 28 or 10, 0), Size = UDim2.new(1, -90, 1, 0), Font = Enum.Font.GothamMedium })
     Theme.bind(title, "TextColor3", "text")
     local line = create("Frame", { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = holder })
     Theme.bind(line, "BackgroundColor3", "line")

@@ -3280,8 +3280,10 @@ Theme.bind(holder,"BackgroundColor3","base")
 corner(holder,7)
 Theme.bind(stroke(holder),"Color","line")
 local head=create("Frame",{Name="Head",BackgroundTransparency=1,Size=UDim2.new(1,0,0,26),Parent=holder})
+if cfg.Icon~=false then
 Icons.themed(head,"code",12,"muted",{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,10,0.5,0)})
-local title=label(head,tostring(cfg.Title or"Code"),10,{Name="Title",Position=UDim2.fromOffset(28,0),Size=UDim2.new(1,-90,1,0),Font=Enum.Font.GothamMedium})
+end
+local title=label(head,tostring(cfg.Title or"Code"),10,{Name="Title",Position=UDim2.fromOffset(cfg.Icon~=false and 28 or 10,0),Size=UDim2.new(1,-90,1,0),Font=Enum.Font.GothamMedium})
 Theme.bind(title,"TextColor3","text")
 local line=create("Frame",{Position=UDim2.fromOffset(0,26),Size=UDim2.new(1,0,0,1),BorderSizePixel=0,Parent=holder})
 Theme.bind(line,"BackgroundColor3","line")
@@ -10721,7 +10723,7 @@ element.Row.LayoutOrder=order
 element.Row.Size=UDim2.new(0.5,-4,0,0)
 end
 local shareCard=page:Card({})
-local shareCode=shareCard:Code({Title="Share code",Code="",CopyText=false,Highlight=false,Truncate=true})
+local shareCode=shareCard:Code({Title="Share code",Icon=false,Code="",CopyText=false,Highlight=false,Truncate=true})
 local function updateShare()
 local name=store.Active or"Default"
 shareCode:SetTitle("Share code · "..name)
