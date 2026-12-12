@@ -299,6 +299,13 @@ function Window:_build()
     -- (sidebar: a line between the tab list and the pages)
     self.sideLine = create("Frame", { Name = "SideLine", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 1, 1, 0), BorderSizePixel = 0, Visible = false, ZIndex = 41, Parent = dock })
     Theme.bind(self.sideLine, "BackgroundColor3", "line")
+    -- (sidebar: the tab list scrolls on its own, above the profile card, when the tabs and an open tab's pages do not fit)
+    self.sideList = create("ScrollingFrame", {
+        Name = "SideList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(),
+        ScrollBarThickness = 2, ScrollingDirection = Enum.ScrollingDirection.Y, ElasticBehavior = Enum.ElasticBehavior.Never,
+        ZIndex = 41, Visible = false, Parent = dock,
+    })
+    Theme.bind(self.sideList, "ScrollBarImageColor3", "line")
     self.dockScale = create("UIScale", { Scale = 1, Parent = dock })
     -- drag handle (three lines) at the top of the dock moves the window like the header
     local dockGrip = create("TextButton", { Name = "DragHandle", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(5, 6), Size = UDim2.fromOffset(30, 28), ZIndex = 42, Parent = dock })
@@ -683,6 +690,7 @@ function Window:_layoutDock()
                 cursor = cursor + 8
             end
             tab.y = cursor
+            tab.button.Parent = self.dock
             self:_dockSpot(tab.button, cursor, 5)
             if tab._shape then tab:_shape(false) end
             cursor = cursor + DOCK_STEP
@@ -698,6 +706,7 @@ function Window:_dockShape(side)
     if self.dockCorner then Util.setCornerRadius(self.dockCorner, side and 0 or 20) end
     if self.dockStroke then self.dockStroke.Enabled = not side end
     self.sideLine.Visible = side
+    self.sideList.Visible = side
     self.dockGrip.Visible = not side
     self.body.Position = UDim2.fromOffset(side and SIDE_WIDTH or 0, HEADER + 1)
     self.body.Size = UDim2.new(1, side and -SIDE_WIDTH or 0, 1, -(HEADER + 1 + FOOTER))
@@ -706,26 +715,40 @@ end
 -- Sidebar (DockSide = "Side"): the tabs as full-width rows with their names, top to bottom.
 function Window:_layoutSidebar()
     self:_dockShape(true)
-    local cursor = 10
+    local list = self.sideList
+    local cursor, openFrom, openTo = 10, nil, nil
     for _, tab in ipairs(self.Tabs) do
         if tab.Hidden then
             tab.button.Visible = false
         else
             tab.button.Visible = true
             if tab.Divider then
-                local divider = create("Frame", { Name = "Divider", BorderSizePixel = 0, ZIndex = 42, Size = UDim2.fromOffset(SIDE_WIDTH - 28, 1), Position = UDim2.fromOffset(14, cursor + 2), Parent = self.dock })
+                local divider = create("Frame", { Name = "Divider", BorderSizePixel = 0, ZIndex = 42, Size = UDim2.fromOffset(SIDE_WIDTH - 28, 1), Position = UDim2.fromOffset(14, cursor + 2), Parent = list })
                 Theme.bind(divider, "BackgroundColor3", "line")
                 self.dockDividers[#self.dockDividers + 1] = divider
                 cursor = cursor + 8
             end
             tab.y = cursor
+            tab.button.Parent = list
             tab.button.Position = UDim2.fromOffset(8, cursor)
             if tab._shape then tab:_shape(true, SIDE_WIDTH - 16, SIDE_BUTTON) end
+            if tab == self.current then openFrom = cursor end
             cursor = cursor + SIDE_STEP
             if self.pagesInSidebar and tab == self.current and #tab.Pages > 1 then cursor = self:_layoutSidePages(tab, cursor) end
+            if tab == self.current then openTo = cursor end
         end
     end
     self.dockHeight = cursor + 8
+    list.Size = UDim2.new(1, 0, 1, -(self._sideReserve or 0))
+    list.CanvasSize = UDim2.fromOffset(0, cursor + 4)
+    -- the open tab and its pages stay in view (scrolled as little as needed)
+    local visible = self.height - HEADER - 1 - FOOTER - (self._sideReserve or 0)
+    if openFrom and visible > 0 then
+        local top = list.CanvasPosition.Y
+        if openTo - top > visible then top = openTo - visible end
+        if openFrom - 6 < top then top = openFrom - 6 end
+        list.CanvasPosition = Vector2.new(0, math.max(0, math.min(top, cursor + 4 - visible)))
+    end
 end
 
 -- PageTabs = "Sidebar": the open tab's pages under it, each on a short arm off a line down from the tab; the open
@@ -736,14 +759,14 @@ function Window:_sidePage(page)
     local item = {}
     local button = create("TextButton", {
         Name = page.Name .. "Page", Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundTransparency = 1,
-        ZIndex = 42, Visible = false, Parent = self.dock,
+        ZIndex = 42, Visible = false, Parent = self.sideList,
     })
     Theme.bind(button, "BackgroundColor3", "dockSelected")
     corner(button, 7)
     local ring = stroke(button, nil, 0, 1)
     Theme.bind(ring, "Color", "line")
     local text = label(button, page.Name, 12, { Name = "Name", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), ZIndex = 43 })
-    local arm = create("Frame", { Name = "Arm", BorderSizePixel = 0, Size = UDim2.fromOffset(PAGE_INDENT - PAGE_LINE - 2, 1), ZIndex = 42, Visible = false, Parent = self.dock })
+    local arm = create("Frame", { Name = "Arm", BorderSizePixel = 0, Size = UDim2.fromOffset(PAGE_INDENT - PAGE_LINE - 2, 1), ZIndex = 42, Visible = false, Parent = self.sideList })
     Theme.bind(arm, "BackgroundColor3", "line")
     item.button, item.label, item.ring, item.arm = button, text, ring, arm
     button.MouseEnter:Connect(function() item.hovered = true self:_paintSidePages(page.tab) end)
@@ -780,7 +803,7 @@ function Window:_layoutSidePages(tab, cursor)
     end
     local trunk = tab._trunk
     if not trunk then
-        trunk = create("Frame", { Name = "PageLine", BorderSizePixel = 0, ZIndex = 42, Parent = self.dock })
+        trunk = create("Frame", { Name = "PageLine", BorderSizePixel = 0, ZIndex = 42, Parent = self.sideList })
         Theme.bind(trunk, "BackgroundColor3", "line")
         tab._trunk = trunk
     end

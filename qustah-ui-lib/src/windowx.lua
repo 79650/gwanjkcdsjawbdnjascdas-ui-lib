@@ -101,6 +101,8 @@ return function(Window)
 
     local layoutDock = Window._layoutDock
     function Window:_layoutDock()
+        -- (sidebar: the tab list ends above the profile card: 40 px card, 8 px under it, 8 px over it)
+        self._sideReserve = self._profileCard and 56 or 0
         layoutDock(self)
         if not self._profile then return end
         local side = self.dockSide == "Side"

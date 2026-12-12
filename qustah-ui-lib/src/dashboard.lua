@@ -17,7 +17,10 @@ return function(window, cfg)
     cfg = cfg or {}
     local Players = Services.Players
     local player = Players.LocalPlayer
-    local tab = window:Tab({ Title = cfg.Title or "Dashboard", Icon = cfg.Icon or "layout-dashboard", Header = cfg.Header ~= false })
+    -- (Icon = false: no icon, as in SettingsTab)
+    local icon = cfg.Icon
+    if icon == nil then icon = "layout-dashboard" elseif icon == false then icon = nil end
+    local tab = window:Tab({ Title = cfg.Title or "Dashboard", Icon = icon, Header = cfg.Header ~= false })
     window._dividerNext = true
     local page = tab:Page(tab.Title)
     local started = os.clock()

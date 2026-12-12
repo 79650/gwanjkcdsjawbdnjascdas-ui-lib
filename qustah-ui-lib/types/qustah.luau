@@ -288,7 +288,7 @@ export type Window = {
 	GetUIScale: (self: Window) -> number,
 	SetMobileButton: (self: Window, on: boolean, remember: boolean?) -> (),
 	SettingsTab: (self: Window, cfg: { Title: string?, Icon: string?, Info: { { string } }? }?) -> Tab,
-	DashboardTab: (self: Window, cfg: { Title: string?, Icon: string?, Info: { { string } }?, Server: boolean? }?) -> Tab,
+	DashboardTab: (self: Window, cfg: { Title: string?, Icon: (string | false)?, Info: { { string } }?, Server: boolean? }?) -> Tab,
 	Notify: (self: Window, cfg: NotifyConfig | string) -> Notification,
 	Toast: (self: Window, cfg: string | { Text: string, Icon: string?, Image: string?, Color: Paint?, Position: ("Top" | "Bottom")?, Duration: number? }) -> any,
 	Dialog: (self: Window, cfg: { Title: string?, Content: string?, Icon: string?, Input: { Text: string?, Placeholder: string? }?, Buttons: { { Title: string, Style: ("Primary" | "Danger")?, Callback: ((text: string?) -> ())? } }?, OnCancel: Callback<>? }) -> any,

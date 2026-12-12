@@ -760,7 +760,7 @@ The locked **Default** profile holds the values the script started with.
 ## Built-in tabs
 
 ```lua
-Window:DashboardTab({ Info = { { "Code revision", "571" } }, Server = true })   -- as the first tab
+Window:DashboardTab({ Info = { { "Code revision", "571" } }, Server = true })   -- as the first tab (Icon = false: no icon)
 -- ... your tabs ...
 Window:SettingsTab()                                                             -- as the last tab
 ```
