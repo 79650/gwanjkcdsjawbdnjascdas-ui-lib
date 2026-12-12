@@ -14,7 +14,6 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 local ROW = 36
 
 return function(card, cfg)
-    local window = card.window
     local rowsShown = math.max(1, tonumber(cfg.Rows) or 4)
     local searchable = cfg.Search ~= false
     local top = searchable and 34 or 0

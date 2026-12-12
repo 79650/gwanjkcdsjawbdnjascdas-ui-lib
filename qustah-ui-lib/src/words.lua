@@ -6,7 +6,6 @@
 -- The picture follows the label: its colour (theme, accent, the text glow's shine) and its transparency. The label
 -- keeps its place in the layout (its text is moved to the QWord attribute).
 local Util = require("util")
-local Theme = require("theme")
 
 local Words = { sheet = nil, image = nil, waiting = {} }
 
@@ -33,7 +32,7 @@ local function attach(label)
             ImageRectSize = Vector2.new(w, h), Size = UDim2.fromOffset(w, h),
             -- (its line of text centred in the label like Roblox centres text, on whole pixels)
             Position = UDim2.new(0, -pad, 0.5, -math.floor(line / 2) - pad),
-            ZIndex = label.ZIndex, Parent = label,
+            ZIndex = z, Parent = label,
         })
     end
     local glow = glowX and picture("WordGlow", glowX, math.max(1, label.ZIndex - 1)) or nil

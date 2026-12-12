@@ -264,17 +264,33 @@ return self.order
 end
 function Card:Tabs(names,cfg)
 cfg=cfg or{}
-local holder
-if self.titleLabel then
-holder=create("Frame",{Name="Tabs",BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,self._chevron and-20 or 0,0,1),Size=UDim2.new(0.6,self._chevron and-20 or 0,0,18),Parent=self.titleLabel.Parent})
-self.titleLabel.Size=UDim2.new(0.4,-13,0,20)
-else
-holder=create("Frame",{Name="Tabs",BackgroundTransparency=1,Size=UDim2.new(1,0,0,20),LayoutOrder=self:_order(),Parent=self.body})
-end
+local holder=create("Frame",{Name="Tabs",BackgroundTransparency=1})
+local bodyOrder=self:_order()
 local layout=Util.list(holder,4,Enum.FillDirection.Horizontal)
+local buttons={}
+local function place(inHeader)
+if inHeader then
+local right=(self._headRight or(self._chevron and 22 or 0))+4
+holder.AnchorPoint,holder.Position=Vector2.new(1,0),UDim2.new(1,-right,0,1)
+holder.Size=UDim2.new(0.6,-right,0,18)
+holder.Parent=self.titleLabel.Parent
+self.titleLabel.Size=UDim2.new(0.4,-13,0,20)
 layout.HorizontalAlignment=Enum.HorizontalAlignment.Right
+else
+holder.AnchorPoint,holder.Position=Vector2.new(0,0),UDim2.new()
+holder.Size=UDim2.new(1,0,0,20)
+holder.LayoutOrder=bodyOrder
+holder.Parent=self.body
+layout.HorizontalAlignment=Enum.HorizontalAlignment.Left
+end
+local share=UDim2.new(1/#names,-4*(#names-1)/#names,0,18)
+for _,button in pairs(buttons)do
+button.Size=inHeader and UDim2.fromOffset(Util.textWidth(button.Text,9,Enum.Font.GothamMedium)+16,18)or share
+end
+self._headTabs=inHeader and place or nil
+end
 local self_card=self
-local sections,buttons,current={},{},nil
+local sections,current={},nil
 local selector={}
 local function render()
 for name,button in pairs(buttons)do
@@ -295,7 +311,7 @@ for index,name in ipairs(names)do
 name=tostring(name)
 local button=create("TextButton",{
 Name=name,AutoButtonColor=false,BorderSizePixel=0,Text=name,TextSize=9,Font=Enum.Font.GothamMedium,
-Size=UDim2.fromOffset(Util.textWidth(name,9,Enum.Font.GothamMedium)+16,18),LayoutOrder=index,Parent=holder,
+LayoutOrder=index,Parent=holder,
 })
 corner(button,9)
 buttons[name]=button
@@ -304,6 +320,7 @@ Util.list(body,4)
 sections[name]=setmetatable({page=self.page,window=self.window,order=0,body=body,frame=self.frame,title=self.title,compact=self.compact},Card)
 button.Activated:Connect(function()selector:Select(name)end)
 end
+place(self.titleLabel~=nil and cfg.Header~=false and not self._headText)
 current=tostring(cfg.Default or names[1])
 render()
 return sections,selector
@@ -332,9 +349,10 @@ end
 table.sort(presets,function(a,b)return a.name<b.name end)
 end
 local holder
-local inHeader=self.titleLabel and not self.titleLabel.Parent:FindFirstChild("Tabs")and not self.titleLabel.Parent:FindFirstChild("Presets")
+local inHeader=self.titleLabel and not self._headText and not self.titleLabel.Parent:FindFirstChild("Tabs")and not self.titleLabel.Parent:FindFirstChild("Presets")
 if inHeader then
-holder=create("Frame",{Name="Presets",BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,self._chevron and-20 or 0,0,1),Size=UDim2.new(0.65,self._chevron and-20 or 0,0,18),Parent=self.titleLabel.Parent})
+local right=(self._headRight or(self._chevron and 22 or 0))+4
+holder=create("Frame",{Name="Presets",BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,-right,0,1),Size=UDim2.new(0.65,-right,0,18),Parent=self.titleLabel.Parent})
 self.titleLabel.Size=UDim2.new(0.35,-13,0,20)
 else
 holder=create("Frame",{Name="Presets",BackgroundTransparency=1,Size=UDim2.new(1,0,0,20),LayoutOrder=self:_order(),Parent=self.body})
@@ -607,6 +625,7 @@ function Card:HeaderText(cfg)
 cfg=cfg or{}
 local head=self.titleLabel and self.titleLabel.Parent
 if not head then return nil end
+if self._headTabs then self._headTabs(false)end
 local right=self._headRight or(self._chevron and 22 or 0)
 local text=label(head,tostring(cfg.Text or""),9,{Name="HeaderText",AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-(right+4),0,10),
 Size=UDim2.new(0.5,-(right+4),0,16),TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd})
@@ -3872,7 +3891,6 @@ local Base=require("elements/base")
 local Crosshair=require("crosshair")
 local create,corner,stroke=Util.create,Util.corner,Util.stroke
 return function(card,cfg)
-local window=card.window
 local box=create("Frame",{
 Name="CrosshairPreview",Size=UDim2.new(1,0,0,cfg.Height or 110),BorderSizePixel=0,ClipsDescendants=true,
 LayoutOrder=card:_order(),Parent=card.body,
@@ -3915,11 +3933,17 @@ cfg=type(cfg)=="table"and cfg or{}
 if cfg.Title then
 local holder=create("Frame",{Name="Section",BackgroundTransparency=1,Size=UDim2.new(1,0,0,18),LayoutOrder=card:_order(),Parent=card.body})
 local text=string.upper(tostring(cfg.Title))
-local width=Util.textWidth(text,8,Enum.Font.GothamBold)+2
-local title=label(holder,text,8,{Name="Title",Position=UDim2.fromOffset(0,4),Size=UDim2.new(0,width,0,12),Font=Enum.Font.GothamBold})
+local title=label(holder,text,8,{Name="Title",Position=UDim2.fromOffset(0,4),Size=UDim2.new(0,0,0,12),Font=Enum.Font.GothamBold})
 Theme.bind(title,"TextColor3","muted")
-local line=create("Frame",{Name="Line",Position=UDim2.new(0,width+6,0,10),Size=UDim2.new(1,-(width+6),0,1),BorderSizePixel=0,BackgroundTransparency=0.3,Parent=holder})
+local line=create("Frame",{Name="Line",BorderSizePixel=0,BackgroundTransparency=0.3,Parent=holder})
 Theme.bind(line,"BackgroundColor3","line")
+local function fit()
+local width=Util.textWidth(text,8,Enum.Font.GothamBold)+2
+title.Size=UDim2.new(0,width,0,12)
+line.Position,line.Size=UDim2.new(0,width+6,0,10),UDim2.new(1,-(width+6),0,1)
+end
+fit()
+Util.onTextMetrics(holder,fit)
 return Base.element(card,"Divider",{Title=cfg.Title},holder,nil,nil)
 end
 local holder=create("Frame",{Name="Divider",BackgroundTransparency=1,Size=UDim2.new(1,0,0,7),LayoutOrder=card:_order(),Parent=card.body})
@@ -4840,7 +4864,6 @@ local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
 local ROW=36
 return function(card,cfg)
-local window=card.window
 local rowsShown=math.max(1,tonumber(cfg.Rows)or 4)
 local searchable=cfg.Search~=false
 local top=searchable and 34 or 0
@@ -5605,7 +5628,6 @@ local Services=Util.Services
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
 local ROW=30
 return function(card,cfg)
-local window=card.window
 local Players=Services.Players
 local multi=cfg.Multi~=false
 local height=tonumber(cfg.Height)or 150
@@ -5789,7 +5811,6 @@ local Theme=require("theme")
 local Base=require("elements/base")
 local create,corner,label=Util.create,Util.corner,Util.label
 return function(card,cfg)
-local window=card.window
 local top=cfg.Desc and 38 or 22
 local row,title,desc=Base.row(card,cfg,top+12,{right=90,titleHeight=22})
 local value=label(row,"",10,{Name="Value",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,0,0,1),Size=UDim2.fromOffset(86,20),TextXAlignment=Enum.TextXAlignment.Right,Font=Enum.Font.GothamMedium})
@@ -6129,15 +6150,11 @@ Theme.tweenTo(button,"BackgroundColor3",selected and"selected"or"input",duration
 Theme.tweenTo(button,"TextColor3",selected and"accent"or"muted",duration)
 Theme.tweenTo(outlines[index],"Color",selected and"accent"or"line",duration)
 outlines[index].Transparency=selected and 0.25 or 0.65
-elseif style=="Pills"then
+elseif style=="Pills"or style=="Capsule"then
 Theme.tweenTo(button,"TextColor3",selected and"base"or"muted",duration)
 elseif style=="Ghost"then
 Theme.tweenTo(button,"TextColor3",selected and"heading"or"muted",duration)
 outlines[index].Transparency=selected and 0.35 or 1
-elseif style=="Capsule"then
-Theme.tweenTo(button,"TextColor3",selected and"base"or"muted",duration)
-elseif style=="Line"or style=="Dot"or style=="Divided"or style=="Tab"then
-Theme.tweenTo(button,"TextColor3",selected and"heading"or"muted",duration)
 else
 Theme.tweenTo(button,"TextColor3",selected and"heading"or"muted",duration)
 end
@@ -11598,7 +11615,7 @@ end
 __modules["status"]=function()
 local Util=require("util")
 local Theme=require("theme")
-local GREEN,YELLOW,RED="success","warning","danger"
+local YELLOW,RED="warning","danger"
 return function(Window)
 local function changed(self)
 self:_refreshStatus()
@@ -15678,7 +15695,6 @@ end
 end
 __modules["words"]=function()
 local Util=require("util")
-local Theme=require("theme")
 local Words={sheet=nil,image=nil,waiting={}}
 local function entry(label)
 local sheet=Words.sheet
@@ -15700,7 +15716,7 @@ return Util.create("ImageLabel",{
 Name=name,BackgroundTransparency=1,Image=Words.image,ImageRectOffset=Vector2.new(offsetX,y),
 ImageRectSize=Vector2.new(w,h),Size=UDim2.fromOffset(w,h),
 Position=UDim2.new(0,-pad,0.5,-math.floor(line/2)-pad),
-ZIndex=label.ZIndex,Parent=label,
+ZIndex=z,Parent=label,
 })
 end
 local glow=glowX and picture("WordGlow",glowX,math.max(1,label.ZIndex-1))or nil

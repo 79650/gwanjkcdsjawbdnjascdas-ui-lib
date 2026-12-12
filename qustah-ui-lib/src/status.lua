@@ -8,7 +8,7 @@ local Util = require("util")
 
 local Theme = require("theme")
 -- theme roles, so the colours suit every theme pack
-local GREEN, YELLOW, RED = "success", "warning", "danger"
+local YELLOW, RED = "warning", "danger"
 
 return function(Window)
     local function changed(self)

@@ -121,15 +121,11 @@ return function(card, cfg)
                 Theme.tweenTo(button, "TextColor3", selected and "accent" or "muted", duration)
                 Theme.tweenTo(outlines[index], "Color", selected and "accent" or "line", duration)
                 outlines[index].Transparency = selected and 0.25 or 0.65
-            elseif style == "Pills" then
+            elseif style == "Pills" or style == "Capsule" then
                 Theme.tweenTo(button, "TextColor3", selected and "base" or "muted", duration)
             elseif style == "Ghost" then
                 Theme.tweenTo(button, "TextColor3", selected and "heading" or "muted", duration)
                 outlines[index].Transparency = selected and 0.35 or 1
-            elseif style == "Capsule" then
-                Theme.tweenTo(button, "TextColor3", selected and "base" or "muted", duration)
-            elseif style == "Line" or style == "Dot" or style == "Divided" or style == "Tab" then
-                Theme.tweenTo(button, "TextColor3", selected and "heading" or "muted", duration)
             else
                 Theme.tweenTo(button, "TextColor3", selected and "heading" or "muted", duration)
             end

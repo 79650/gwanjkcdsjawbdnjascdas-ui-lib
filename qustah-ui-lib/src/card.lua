@@ -280,19 +280,38 @@ end
 -- card:Tabs({ "Main", "Extra" }) -> { Main = section, Extra = section }, selector
 -- Sub-sections inside one card, switched with a capsule selector in the card header (or a row when the card
 -- has no title). Each section works like a card: section:Toggle({...}).
+-- Header = false (or a card without a title, or one with a HeaderText status): the capsules sit at the top of the
+-- card instead, sharing its width.
 function Card:Tabs(names, cfg)
     cfg = cfg or {}
-    local holder
-    if self.titleLabel then
-        holder = create("Frame", { Name = "Tabs", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, self._chevron and -20 or 0, 0, 1), Size = UDim2.new(0.6, self._chevron and -20 or 0, 0, 18), Parent = self.titleLabel.Parent })
-        self.titleLabel.Size = UDim2.new(0.4, -13, 0, 20) -- (same height as before, so it stays level with the icon)
-    else
-        holder = create("Frame", { Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = self:_order(), Parent = self.body })
-    end
+    local holder = create("Frame", { Name = "Tabs", BackgroundTransparency = 1 })
+    local bodyOrder = self:_order()
     local layout = Util.list(holder, 4, Enum.FillDirection.Horizontal)
-    layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    local buttons = {}
+    local function place(inHeader)
+        if inHeader then
+            -- (right of the title, left of the fold arrow and any header buttons, with a little gap)
+            local right = (self._headRight or (self._chevron and 22 or 0)) + 4
+            holder.AnchorPoint, holder.Position = Vector2.new(1, 0), UDim2.new(1, -right, 0, 1)
+            holder.Size = UDim2.new(0.6, -right, 0, 18)
+            holder.Parent = self.titleLabel.Parent
+            self.titleLabel.Size = UDim2.new(0.4, -13, 0, 20) -- (same height as before, so it stays level with the icon)
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+        else
+            holder.AnchorPoint, holder.Position = Vector2.new(0, 0), UDim2.new()
+            holder.Size = UDim2.new(1, 0, 0, 20)
+            holder.LayoutOrder = bodyOrder -- (where Tabs was called: above its sections)
+            holder.Parent = self.body
+            layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+        end
+        local share = UDim2.new(1 / #names, -4 * (#names - 1) / #names, 0, 18)
+        for _, button in pairs(buttons) do
+            button.Size = inHeader and UDim2.fromOffset(Util.textWidth(button.Text, 9, Enum.Font.GothamMedium) + 16, 18) or share
+        end
+        self._headTabs = inHeader and place or nil
+    end
     local self_card = self
-    local sections, buttons, current = {}, {}, nil
+    local sections, current = {}, nil
     local selector = {}
     local function render()
         for name, button in pairs(buttons) do
@@ -313,7 +332,7 @@ function Card:Tabs(names, cfg)
         name = tostring(name)
         local button = create("TextButton", {
             Name = name, AutoButtonColor = false, BorderSizePixel = 0, Text = name, TextSize = 9, Font = Enum.Font.GothamMedium,
-            Size = UDim2.fromOffset(Util.textWidth(name, 9, Enum.Font.GothamMedium) + 16, 18), LayoutOrder = index, Parent = holder,
+            LayoutOrder = index, Parent = holder,
         })
         corner(button, 9)
         buttons[name] = button
@@ -322,6 +341,7 @@ function Card:Tabs(names, cfg)
         sections[name] = setmetatable({ page = self.page, window = self.window, order = 0, body = body, frame = self.frame, title = self.title, compact = self.compact }, Card)
         button.Activated:Connect(function() selector:Select(name) end)
     end
+    place(self.titleLabel ~= nil and cfg.Header ~= false and not self._headText)
     current = tostring(cfg.Default or names[1])
     render()
     return sections, selector
@@ -356,9 +376,10 @@ function Card:Presets(list, cfg)
         table.sort(presets, function(a, b) return a.name < b.name end)
     end
     local holder
-    local inHeader = self.titleLabel and not self.titleLabel.Parent:FindFirstChild("Tabs") and not self.titleLabel.Parent:FindFirstChild("Presets")
+    local inHeader = self.titleLabel and not self._headText and not self.titleLabel.Parent:FindFirstChild("Tabs") and not self.titleLabel.Parent:FindFirstChild("Presets")
     if inHeader then
-        holder = create("Frame", { Name = "Presets", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, self._chevron and -20 or 0, 0, 1), Size = UDim2.new(0.65, self._chevron and -20 or 0, 0, 18), Parent = self.titleLabel.Parent })
+        local right = (self._headRight or (self._chevron and 22 or 0)) + 4 -- (clear of the fold arrow and header buttons)
+        holder = create("Frame", { Name = "Presets", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -right, 0, 1), Size = UDim2.new(0.65, -right, 0, 18), Parent = self.titleLabel.Parent })
         self.titleLabel.Size = UDim2.new(0.35, -13, 0, 20)
     else
         holder = create("Frame", { Name = "Presets", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = self:_order(), Parent = self.body })
@@ -662,6 +683,7 @@ function Card:HeaderText(cfg)
     cfg = cfg or {}
     local head = self.titleLabel and self.titleLabel.Parent
     if not head then return nil end
+    if self._headTabs then self._headTabs(false) end -- (the status takes the title row; the tabs go under it)
     local right = self._headRight or (self._chevron and 22 or 0)
     local text = label(head, tostring(cfg.Text or ""), 9, { Name = "HeaderText", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -(right + 4), 0, 10),
         Size = UDim2.new(0.5, -(right + 4), 0, 16), TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd })

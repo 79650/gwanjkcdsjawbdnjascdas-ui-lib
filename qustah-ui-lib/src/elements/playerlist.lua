@@ -15,7 +15,6 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 local ROW = 30
 
 return function(card, cfg)
-    local window = card.window
     local Players = Services.Players
     local multi = cfg.Multi ~= false
     local height = tonumber(cfg.Height) or 150

@@ -10,7 +10,6 @@ local Crosshair = require("crosshair")
 local create, corner, stroke = Util.create, Util.corner, Util.stroke
 
 return function(card, cfg)
-    local window = card.window
     local box = create("Frame", {
         Name = "CrosshairPreview", Size = UDim2.new(1, 0, 0, cfg.Height or 110), BorderSizePixel = 0, ClipsDescendants = true,
         LayoutOrder = card:_order(), Parent = card.body,

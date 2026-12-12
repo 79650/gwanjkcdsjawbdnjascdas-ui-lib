@@ -12,7 +12,6 @@ local Base = require("elements/base")
 local create, corner, label = Util.create, Util.corner, Util.label
 
 return function(card, cfg)
-    local window = card.window
     local top = cfg.Desc and 38 or 22
     local row, title, desc = Base.row(card, cfg, top + 12, { right = 90, titleHeight = 22 })
     local value = label(row, "", 10, { Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.fromOffset(86, 20), TextXAlignment = Enum.TextXAlignment.Right, Font = Enum.Font.GothamMedium })
