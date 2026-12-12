@@ -126,6 +126,13 @@ function Theme.get(role)
     return Theme.colors[role] or role
 end
 
+-- Theme.toHex("accent") -> "#e6ba9a": a role's colour (or a Color3) for RichText <font color="..."> (Theme.hex is the
+-- other way: "#e6ba9a" -> Color3)
+function Theme.toHex(role)
+    local color = Theme.get(role)
+    return typeof(color) == "Color3" and ("#" .. color:ToHex()) or nil
+end
+
 -- bind(object, "BackgroundColor3", "card")
 function Theme.bind(object, property, role)
     local entry = bound[object] or track(object)

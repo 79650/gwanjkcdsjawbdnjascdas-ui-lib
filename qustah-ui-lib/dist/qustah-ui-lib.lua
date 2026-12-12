@@ -33,6 +33,8 @@ Card.Elements = {
     Label       = require("elements/label"),
     Paragraph   = require("elements/paragraph"),
     Divider     = require("elements/divider"),
+    Spacer      = require("elements/spacer"),
+    Metrics     = require("elements/metrics"),
     Segment     = require("elements/segment"),
     Info        = require("elements/info"),
     Range       = require("elements/range"),
@@ -159,10 +161,12 @@ function Card.new(page, column, cfg, order)
     if cfg.Title then
         -- accent dot with a soft glow + medium heading (Qustah card title); Icon = "name" replaces the dot
         local head = create("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, self.compact and 24 or 20), LayoutOrder = 0, Parent = frame })
-        if self.compact then                                     -- a thin line under the title, the rows start right after it
-            local rule = create("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = head })
-            Theme.bind(rule, "BackgroundColor3", "line")
-        end
+        self._head = head
+        -- a thin line under the title: compact cards have it; Rule = true / false on the card, or
+        -- CreateWindow({ CardRules = true }) for every card
+        local ruled = cfg.Rule
+        if ruled == nil then ruled = self.compact or (page.window and page.window.cfg and page.window.cfg.CardRules == true) end
+        self:SetRule(ruled)
         local icon = cfg.Icon and Icons.themed(head, cfg.Icon, 14, "accent", { Name = "CardIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -1, 0, 10) })
         -- Dot = false (or CreateWindow({ CardDots = false }) for every card): plain title when there is no icon
         local dotted = cfg.Dot
@@ -649,6 +653,24 @@ function Card:HeaderSwitch(cfg)
     return element
 end
 
+-- card:SetRule(true / false): the thin line under the title (compact cards: right under it; others: a little lower and
+-- lighter, so the title keeps its room).
+function Card:SetRule(on)
+    local head = self._head
+    if not head then return end
+    on = on == true
+    self.Rule = on
+    if on and not self._rule then
+        self._rule = create("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = head })
+        Theme.bind(self._rule, "BackgroundColor3", "line")
+        if not self.compact then self._rule.BackgroundTransparency = 0.45 end
+    elseif not on and self._rule then
+        self._rule:Destroy()
+        self._rule = nil
+    end
+    head.Size = UDim2.new(1, 0, 0, self.compact and 24 or (on and 25 or 20))
+end
+
 -- card:HeaderText({ Text = "Off", Color = "muted" }) -> a short line of text on the right of the card's title row (left
 -- of the fold arrow): a live status without a row of its own. :Set(text), :SetColor(role).
 function Card:HeaderText(cfg)
@@ -663,9 +685,11 @@ function Card:HeaderText(cfg)
     self._headText = true
     self.titleLabel.Size = UDim2.new(0.5, -self.titleLabel.Position.X.Offset, 0, 20)
     local element = { Type = "HeaderText", Label = text }
-    function element:Set(value) text.Text = tostring(value or "") end
+    -- (the same text or colour again changes nothing: a status refreshed every frame costs nothing)
+    local role = cfg.Color or "muted"
+    function element:Set(value) value = tostring(value or "") if text.Text ~= value then text.Text = value end end
     function element:Get() return text.Text end
-    function element:SetColor(role) Theme.bind(text, "TextColor3", role or "muted") end
+    function element:SetColor(color) color = color or "muted" if color ~= role then role = color Theme.bind(text, "TextColor3", color) end end
     function element:Destroy() text:Destroy() end
     return element
 end
@@ -4507,7 +4531,8 @@ __modules["elements/dropdown"] = function()
 -- Search = true (automatic above 8 options) puts a filter box at the top; long lists are drawn in chunks while
 -- scrolling, so thousands of options stay fast. Multi lists can be ticked by dragging over them (DragSelect = false
 -- turns it off). AllowNone = true lets a single dropdown be cleared by clicking the chosen option again.
--- NoneText = "All": what the button says while nothing is chosen (default "None").
+-- NoneText = "All": what the button says while nothing is chosen (default "None"). :Set takes keys or labels in any
+-- case; a Multi dropdown also takes a text such as "Dragon, Lion".
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -4846,14 +4871,25 @@ return function(card, cfg)
     end)
 
     -- accepts keys or labels
+    -- (then, whatever the case: "dragon" finds "Dragon")
     local function resolve(value)
         value = tostring(value)
         if info[value] then return value end
         for _, key in ipairs(options) do if info[key].Title == value then return key end end
+        local lower = string.lower(value)
+        for _, key in ipairs(options) do
+            if string.lower(key) == lower or string.lower(info[key].Title) == lower then return key end
+        end
         return nil
     end
     function element:Set(value, silent)
         if multi then
+            -- a text such as "Dragon, Lion" (an older config that kept a text box) is read as a list
+            if type(value) == "string" and not info[value] and value:find("[,;]") then
+                local names = {}
+                for name in value:gmatch("[^,;]+") do names[#names + 1] = name:match("^%s*(.-)%s*$") end
+                value = names
+            end
             local list = {}
             for _, option in ipairs(type(value) == "table" and value or { value }) do
                 local key = resolve(option)
@@ -5697,7 +5733,8 @@ end
 __modules["elements/info"] = function()
 -- card:Info({ Title = "User ID", Value = "#123", Copy = true | "text to copy" | function() return ... end })
 -- A read-only "name ........ value" row; :Set(value) updates it. With Copy a small Copy button right after the
--- value copies it.
+-- value copies it. Dot = "success" (a theme role): a small dot before the name (a state per row, e.g. a list of
+-- quests); :SetDot(role), nil takes it away. The same value, colour or dot again changes nothing.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -5706,8 +5743,10 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 
 return function(card, cfg)
     local row = create("Frame", { Name = tostring(cfg.Title or "Info"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = card:_order(), Parent = card.body })
-    local title = label(row, tostring(cfg.Title or ""), 10, { Name = "Title", Size = UDim2.new(0.42, -6, 1, 0) })
+    local title = label(row, tostring(cfg.Title or ""), 10, { Name = "Title", Size = UDim2.new(0.42, -6, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
     Theme.bind(title, "TextColor3", "muted")
+    local dot, dotRole = nil, nil
+    local function lead() return dot and dot.Visible and 10 or 0 end
     local copyWidth = cfg.Copy and 40 or 0
     local value = label(row, "", 10, {
         Name = "Value", Position = UDim2.new(0.42, 0, 0, 0), Size = UDim2.new(0.58, -copyWidth, 1, 0),
@@ -5723,7 +5762,7 @@ return function(card, cfg)
         local scale = card.window.scale and card.window.scale.Scale or 1
         local width = row.AbsoluteSize.X / scale
         if width <= 0 then return end
-        local need = Util.textWidth(title.Text, 10, Enum.Font.Gotham) + 10
+        local need = Util.textWidth(title.Text, 10, Enum.Font.Gotham) + 10 + lead()
         local valueNeed = Util.textWidth(value.Text, 10, Enum.Font.GothamMedium)
         -- 42% for the name; less when the value needs it (never less than the name needs), more when a long name fits
         local titleWidth = width * 0.42
@@ -5732,15 +5771,42 @@ return function(card, cfg)
         elseif valueNeed + 10 > width - titleWidth then
             titleWidth = math.max(need, width - valueNeed - 10) -- (a little slack: fonts measure a few px wider on some screens)
         end
-        title.Size = UDim2.new(0, titleWidth - 6, 1, 0)
+        title.Position = UDim2.fromOffset(lead(), 0)
+        title.Size = UDim2.new(0, titleWidth - 6 - lead(), 1, 0)
         value.Position = UDim2.new(0, titleWidth, 0, 0)
         value.Size = UDim2.new(1, -titleWidth, 1, 0)
     end
     row:GetPropertyChangedSignal("AbsoluteSize"):Connect(share)
-    function element:Set(text) self.Value = text value.Text = tostring(text) share() end
+    function element:Set(text)
+        self.Value = text
+        text = tostring(text)
+        if value.Text == text then return end
+        value.Text = text
+        share()
+    end
     function element:Get() return self.Value end
     -- a theme role ("success") or a Color3
-    function element:SetColor(color) Theme.bind(value, "TextColor3", color or "text") end
+    local valueColor = "text"
+    function element:SetColor(color)
+        color = color or "text"
+        if color == valueColor then return end
+        valueColor = color
+        Theme.bind(value, "TextColor3", color)
+    end
+    function element:SetDot(role)
+        if role == dotRole then return end
+        dotRole = role
+        if role and not dot then
+            dot = create("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0), Size = UDim2.fromOffset(5, 5), BorderSizePixel = 0, Parent = row })
+            corner(dot, 3)
+        end
+        if dot then
+            dot.Visible = role ~= nil
+            if role then Theme.bind(dot, "BackgroundColor3", role) end
+        end
+        if cfg.Copy then title.Position = UDim2.fromOffset(lead(), 0) title.Size = UDim2.new(0.42, -6 - lead(), 1, 0) end
+        share()
+    end
 
     if cfg.Copy then
         local copy = create("TextButton", {
@@ -5763,6 +5829,7 @@ return function(card, cfg)
         end)
     end
     element:Set(cfg.Value ~= nil and cfg.Value or "--")
+    if cfg.Dot then element:SetDot(cfg.Dot) end
     return element
 end
 end
@@ -6288,19 +6355,50 @@ end
 
 __modules["elements/label"] = function()
 -- card:Label("text") or card:Label({ Title = "text", Color = Color3 }) - a wrapped line of muted text.
+-- Dot = "success" (a theme role): a small coloured dot before the text (a connection, a state); :SetDot(role), nil
+-- takes it away. AutoHide = true: the row is hidden while its text is empty (a status shown only when it says
+-- something). The same text, colour or dot again changes nothing.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
 
 return function(card, cfg)
-    local text = Util.label(card.body, tostring(cfg.Title or cfg.Text or ""), 10, {
+    local text = Util.label(card.body, "", 10, {
         Name = "Label", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true,
         TextTruncate = Enum.TextTruncate.None, RichText = true, LayoutOrder = card:_order(),
     })
-    if typeof(cfg.Color) == "Color3" then text.TextColor3 = cfg.Color else Theme.bind(text, "TextColor3", "muted") end
+    local color = typeof(cfg.Color) == "Color3" and cfg.Color or "muted"
+    Theme.bind(text, "TextColor3", color)
     local element = Base.element(card, "Label", {}, text, text, nil)
-    function element:Set(value) text.Text = tostring(value) end
-    function element:SetColor(color) Theme.bind(text, "TextColor3", color or "muted") end
+    local current, dot = tostring(cfg.Title or cfg.Text or ""), cfg.Dot
+    local function render()
+        -- (the dot is a RichText bullet in the role's colour: it wraps with the text and follows the theme)
+        local shown = dot and current ~= "" and ('<font color="' .. tostring(Theme.toHex(dot)) .. '">●</font>  ' .. current) or current
+        if text.Text ~= shown then text.Text = shown end
+        if cfg.AutoHide then text.Visible = current ~= "" end
+    end
+    function element:Set(value)
+        value = tostring(value == nil and "" or value)
+        if value == current then return end
+        current = value
+        self.Value = value
+        render()
+    end
+    function element:Get() return current end
+    function element:SetColor(value)
+        value = value or "muted"
+        if value == color then return end
+        color = value
+        Theme.bind(text, "TextColor3", value)
+    end
+    function element:SetDot(role)
+        if role == dot then return end
+        dot = role
+        render()
+    end
+    if Theme.onChange then element.Maid:give(Theme.onChange(function() if dot then text.Text = "" render() end end)) end
+    element.Value = current
+    render()
     return element
 end
 end
@@ -6508,6 +6606,67 @@ return function(card, cfg)
     end)
     element:Refresh()
     return element
+end
+end
+
+__modules["elements/metrics"] = function()
+-- card:Metrics({ Items = { "Current", "Best", { Title = "Total", Value = 0, Color = "accent" } }, Columns = 3 })
+-- A row of small boxed numbers: a muted upper-case title over a centred value (a coverage count, coins ready, FPS
+-- now / average...). Lighter than StatTiles: no history, no line under it. Items are titles or { Title, Value, Color };
+-- Columns defaults to the item count (at most 4, then the next row). Color: a theme role or a Color3 per value.
+-- :Set(item, value [, color]), :SetColor(item, color), :Get(item); item = its index or its title. The same value
+-- again changes nothing, so a status refreshed every frame costs nothing. No flag (it shows numbers).
+local Util = require("util")
+local Theme = require("theme")
+local Base = require("elements/base")
+local Parts = require("elements/parts")
+
+local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
+
+return function(card, cfg)
+    local list = {}
+    for _, item in ipairs(cfg.Items or {}) do list[#list + 1] = type(item) == "table" and item or { Title = tostring(item) } end
+    local columns = math.max(1, tonumber(cfg.Columns) or math.min(#list, 4))
+    local height, gap = tonumber(cfg.Height) or 46, 6
+    local holder = create("Frame", { Name = tostring(cfg.Title or "Metrics"), BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, Parts.gridHeight(#list, columns, gap, height)), LayoutOrder = card:_order(), Parent = card.body })
+    local element = Base.element(card, "Metrics", cfg, holder, nil, nil)
+    local cells = {}
+    for index, spec in ipairs(list) do
+        local position, size = Parts.cell(index, columns, gap, height)
+        -- (the look of card:Group: the base colour, half see-through, a line around it)
+        local box = create("Frame", { Name = tostring(spec.Title or index), Position = position, Size = size, BorderSizePixel = 0, Parent = holder })
+        Theme.bind(box, "BackgroundColor3", "base")
+        box.BackgroundTransparency = 0.35
+        corner(box, 7)
+        Theme.bind(stroke(box), "Color", "line")
+        local title = label(box, string.upper(tostring(spec.Title or "")), 8, { Name = "Title", Position = UDim2.fromOffset(10, 6),
+            Size = UDim2.new(1, -20, 0, 12), Font = Enum.Font.GothamMedium })
+        Theme.bind(title, "TextColor3", "muted")
+        local value = label(box, tostring(spec.Value or "—"), 16, { Name = "Value", Position = UDim2.new(0, 6, 0, 19),
+            Size = UDim2.new(1, -12, 0, 20), Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Center })
+        local cell = { box = box, value = value, color = spec.Color or "text" }
+        Theme.bind(value, "TextColor3", cell.color)
+        cells[index] = cell
+        cells[tostring(spec.Title)] = cell
+    end
+    local function find(which) return type(which) == "number" and cells[which] or cells[tostring(which)] end
+    function element:SetColor(which, color)
+        local cell = find(which)
+        color = color or "text"
+        if not cell or cell.color == color then return end
+        cell.color = color
+        Theme.bind(cell.value, "TextColor3", color)
+    end
+    function element:Set(which, value, color)
+        local cell = find(which)
+        if not cell then return end
+        value = tostring(value == nil and "—" or value)
+        if cell.value.Text ~= value then cell.value.Text = value end
+        if color ~= nil then self:SetColor(which, color) end
+    end
+    function element:Get(which) local cell = find(which) return cell and cell.value.Text end
+    return Base.finish(element, cfg)
 end
 end
 
@@ -7059,8 +7218,19 @@ return function(card, cfg)
         fill.Position = UDim2.fromScale(0, 0)
         if animate then Util.tween(fill, 0.25, { Size = UDim2.fromScale(ratio, 1) }) else fill.Size = UDim2.fromScale(ratio, 1) end
     end
-    function element:Set(v) self.Value = math.max(0, tonumber(v) or 0) render(true) end
-    function element:SetMax(m) max = math.max(tonumber(m) or max, 1e-9) render(true) end
+    -- (the same value or maximum again changes nothing: no restarted animation for a bar refreshed every frame)
+    function element:Set(v)
+        v = math.max(0, tonumber(v) or 0)
+        if v == self.Value then return end
+        self.Value = v
+        render(true)
+    end
+    function element:SetMax(m)
+        m = math.max(tonumber(m) or max, 1e-9)
+        if m == max then return end
+        max = m
+        render(true)
+    end
     function element:Get() return self.Value, max end
     local started = os.clock()
     local stopSpinner, syncSpinner = Util.animateInView(row, Util.Services.RunService.Heartbeat, function()
@@ -7100,6 +7270,8 @@ return function(card, cfg)
         render(false)
     end
     function element:SetColor(role)
+        if role == color and element._colored then return end
+        element._colored = true
         color = role
         Theme.bind(fill, "BackgroundColor3", color or "accent")
         for _, part in ipairs(segments) do Theme.bind(part, "BackgroundColor3", color or "accent") end
@@ -7956,6 +8128,24 @@ return function(card, cfg)
     render()
     element:_fire(element.Value, true)
     return Base.finish(element, cfg)
+end
+end
+
+__modules["elements/spacer"] = function()
+-- card:Spacer(8) or card:Spacer({ Height = 8 }) - empty room between rows: 8 px more than the card's usual spacing
+-- (e.g. a little air under a tracker card's title, or between two groups that need no line).
+local Util = require("util")
+local Base = require("elements/base")
+
+return function(card, cfg)
+    local height = tonumber(cfg) or (type(cfg) == "table" and tonumber(cfg.Height)) or 6
+    -- (the card's list already puts its spacing on both sides of this frame: it adds only what is asked)
+    local spacing = card.compact and 2 or 4
+    local holder = Util.create("Frame", { Name = "Spacer", BackgroundTransparency = 1, BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, math.max(0, height - spacing)), LayoutOrder = card:_order(), Parent = card.body })
+    local element = Base.element(card, "Spacer", {}, holder, nil, nil)
+    function element:SetHeight(px) holder.Size = UDim2.new(1, 0, 0, math.max(0, (tonumber(px) or 0) - spacing)) end
+    return element
 end
 end
 
@@ -13482,7 +13672,7 @@ return function(window, cfg)
 
     local scaleDropdown
     -- (Simple: Behaviour and Window are the two tabs of one compact Menu card - check boxes, shorter rows)
-    local menuTabs = simple and interface:Card({ Title = "Menu", Side = "Right", Icon = "app-window", Compact = true }):Tabs({ "Behaviour", "Window" }) or nil
+    local menuTabs = simple and interface:Card({ Title = "Menu", Side = "Right", Icon = "app-window", Compact = true, Rule = false }):Tabs({ "Behaviour", "Window" }) or nil
     local menu = menuTabs and menuTabs.Behaviour or interface:Card({ Title = "Behaviour", Side = "Right", Icon = "settings-2" })
     local menuKey = menu:Keybind({
         Title = "Menu key", Flag = "__ui_menu_key", Default = window.key,
@@ -15113,6 +15303,13 @@ local listeners = {}
 
 function Theme.get(role)
     return Theme.colors[role] or role
+end
+
+-- Theme.toHex("accent") -> "#e6ba9a": a role's colour (or a Color3) for RichText <font color="..."> (Theme.hex is the
+-- other way: "#e6ba9a" -> Color3)
+function Theme.toHex(role)
+    local color = Theme.get(role)
+    return typeof(color) == "Color3" and ("#" .. color:ToHex()) or nil
 end
 
 -- bind(object, "BackgroundColor3", "card")

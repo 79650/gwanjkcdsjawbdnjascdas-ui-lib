@@ -55,8 +55,19 @@ return function(card, cfg)
         fill.Position = UDim2.fromScale(0, 0)
         if animate then Util.tween(fill, 0.25, { Size = UDim2.fromScale(ratio, 1) }) else fill.Size = UDim2.fromScale(ratio, 1) end
     end
-    function element:Set(v) self.Value = math.max(0, tonumber(v) or 0) render(true) end
-    function element:SetMax(m) max = math.max(tonumber(m) or max, 1e-9) render(true) end
+    -- (the same value or maximum again changes nothing: no restarted animation for a bar refreshed every frame)
+    function element:Set(v)
+        v = math.max(0, tonumber(v) or 0)
+        if v == self.Value then return end
+        self.Value = v
+        render(true)
+    end
+    function element:SetMax(m)
+        m = math.max(tonumber(m) or max, 1e-9)
+        if m == max then return end
+        max = m
+        render(true)
+    end
     function element:Get() return self.Value, max end
     local started = os.clock()
     local stopSpinner, syncSpinner = Util.animateInView(row, Util.Services.RunService.Heartbeat, function()
@@ -96,6 +107,8 @@ return function(card, cfg)
         render(false)
     end
     function element:SetColor(role)
+        if role == color and element._colored then return end
+        element._colored = true
         color = role
         Theme.bind(fill, "BackgroundColor3", color or "accent")
         for _, part in ipairs(segments) do Theme.bind(part, "BackgroundColor3", color or "accent") end

@@ -7,7 +7,8 @@
 -- Search = true (automatic above 8 options) puts a filter box at the top; long lists are drawn in chunks while
 -- scrolling, so thousands of options stay fast. Multi lists can be ticked by dragging over them (DragSelect = false
 -- turns it off). AllowNone = true lets a single dropdown be cleared by clicking the chosen option again.
--- NoneText = "All": what the button says while nothing is chosen (default "None").
+-- NoneText = "All": what the button says while nothing is chosen (default "None"). :Set takes keys or labels in any
+-- case; a Multi dropdown also takes a text such as "Dragon, Lion".
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -346,14 +347,25 @@ return function(card, cfg)
     end)
 
     -- accepts keys or labels
+    -- (then, whatever the case: "dragon" finds "Dragon")
     local function resolve(value)
         value = tostring(value)
         if info[value] then return value end
         for _, key in ipairs(options) do if info[key].Title == value then return key end end
+        local lower = string.lower(value)
+        for _, key in ipairs(options) do
+            if string.lower(key) == lower or string.lower(info[key].Title) == lower then return key end
+        end
         return nil
     end
     function element:Set(value, silent)
         if multi then
+            -- a text such as "Dragon, Lion" (an older config that kept a text box) is read as a list
+            if type(value) == "string" and not info[value] and value:find("[,;]") then
+                local names = {}
+                for name in value:gmatch("[^,;]+") do names[#names + 1] = name:match("^%s*(.-)%s*$") end
+                value = names
+            end
             local list = {}
             for _, option in ipairs(type(value) == "table" and value or { value }) do
                 local key = resolve(option)

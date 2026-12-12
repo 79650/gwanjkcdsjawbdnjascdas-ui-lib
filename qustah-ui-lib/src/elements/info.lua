@@ -1,6 +1,7 @@
 -- card:Info({ Title = "User ID", Value = "#123", Copy = true | "text to copy" | function() return ... end })
 -- A read-only "name ........ value" row; :Set(value) updates it. With Copy a small Copy button right after the
--- value copies it.
+-- value copies it. Dot = "success" (a theme role): a small dot before the name (a state per row, e.g. a list of
+-- quests); :SetDot(role), nil takes it away. The same value, colour or dot again changes nothing.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -9,8 +10,10 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 
 return function(card, cfg)
     local row = create("Frame", { Name = tostring(cfg.Title or "Info"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = card:_order(), Parent = card.body })
-    local title = label(row, tostring(cfg.Title or ""), 10, { Name = "Title", Size = UDim2.new(0.42, -6, 1, 0) })
+    local title = label(row, tostring(cfg.Title or ""), 10, { Name = "Title", Size = UDim2.new(0.42, -6, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd })
     Theme.bind(title, "TextColor3", "muted")
+    local dot, dotRole = nil, nil
+    local function lead() return dot and dot.Visible and 10 or 0 end
     local copyWidth = cfg.Copy and 40 or 0
     local value = label(row, "", 10, {
         Name = "Value", Position = UDim2.new(0.42, 0, 0, 0), Size = UDim2.new(0.58, -copyWidth, 1, 0),
@@ -26,7 +29,7 @@ return function(card, cfg)
         local scale = card.window.scale and card.window.scale.Scale or 1
         local width = row.AbsoluteSize.X / scale
         if width <= 0 then return end
-        local need = Util.textWidth(title.Text, 10, Enum.Font.Gotham) + 10
+        local need = Util.textWidth(title.Text, 10, Enum.Font.Gotham) + 10 + lead()
         local valueNeed = Util.textWidth(value.Text, 10, Enum.Font.GothamMedium)
         -- 42% for the name; less when the value needs it (never less than the name needs), more when a long name fits
         local titleWidth = width * 0.42
@@ -35,15 +38,42 @@ return function(card, cfg)
         elseif valueNeed + 10 > width - titleWidth then
             titleWidth = math.max(need, width - valueNeed - 10) -- (a little slack: fonts measure a few px wider on some screens)
         end
-        title.Size = UDim2.new(0, titleWidth - 6, 1, 0)
+        title.Position = UDim2.fromOffset(lead(), 0)
+        title.Size = UDim2.new(0, titleWidth - 6 - lead(), 1, 0)
         value.Position = UDim2.new(0, titleWidth, 0, 0)
         value.Size = UDim2.new(1, -titleWidth, 1, 0)
     end
     row:GetPropertyChangedSignal("AbsoluteSize"):Connect(share)
-    function element:Set(text) self.Value = text value.Text = tostring(text) share() end
+    function element:Set(text)
+        self.Value = text
+        text = tostring(text)
+        if value.Text == text then return end
+        value.Text = text
+        share()
+    end
     function element:Get() return self.Value end
     -- a theme role ("success") or a Color3
-    function element:SetColor(color) Theme.bind(value, "TextColor3", color or "text") end
+    local valueColor = "text"
+    function element:SetColor(color)
+        color = color or "text"
+        if color == valueColor then return end
+        valueColor = color
+        Theme.bind(value, "TextColor3", color)
+    end
+    function element:SetDot(role)
+        if role == dotRole then return end
+        dotRole = role
+        if role and not dot then
+            dot = create("Frame", { Name = "Dot", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 1, 0.5, 0), Size = UDim2.fromOffset(5, 5), BorderSizePixel = 0, Parent = row })
+            corner(dot, 3)
+        end
+        if dot then
+            dot.Visible = role ~= nil
+            if role then Theme.bind(dot, "BackgroundColor3", role) end
+        end
+        if cfg.Copy then title.Position = UDim2.fromOffset(lead(), 0) title.Size = UDim2.new(0.42, -6 - lead(), 1, 0) end
+        share()
+    end
 
     if cfg.Copy then
         local copy = create("TextButton", {
@@ -66,5 +96,6 @@ return function(card, cfg)
         end)
     end
     element:Set(cfg.Value ~= nil and cfg.Value or "--")
+    if cfg.Dot then element:SetDot(cfg.Dot) end
     return element
 end

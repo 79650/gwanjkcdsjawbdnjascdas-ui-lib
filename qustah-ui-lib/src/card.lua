@@ -18,6 +18,8 @@ Card.Elements = {
     Label       = require("elements/label"),
     Paragraph   = require("elements/paragraph"),
     Divider     = require("elements/divider"),
+    Spacer      = require("elements/spacer"),
+    Metrics     = require("elements/metrics"),
     Segment     = require("elements/segment"),
     Info        = require("elements/info"),
     Range       = require("elements/range"),
@@ -144,10 +146,12 @@ function Card.new(page, column, cfg, order)
     if cfg.Title then
         -- accent dot with a soft glow + medium heading (Qustah card title); Icon = "name" replaces the dot
         local head = create("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, self.compact and 24 or 20), LayoutOrder = 0, Parent = frame })
-        if self.compact then                                     -- a thin line under the title, the rows start right after it
-            local rule = create("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = head })
-            Theme.bind(rule, "BackgroundColor3", "line")
-        end
+        self._head = head
+        -- a thin line under the title: compact cards have it; Rule = true / false on the card, or
+        -- CreateWindow({ CardRules = true }) for every card
+        local ruled = cfg.Rule
+        if ruled == nil then ruled = self.compact or (page.window and page.window.cfg and page.window.cfg.CardRules == true) end
+        self:SetRule(ruled)
         local icon = cfg.Icon and Icons.themed(head, cfg.Icon, 14, "accent", { Name = "CardIcon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -1, 0, 10) })
         -- Dot = false (or CreateWindow({ CardDots = false }) for every card): plain title when there is no icon
         local dotted = cfg.Dot
@@ -634,6 +638,24 @@ function Card:HeaderSwitch(cfg)
     return element
 end
 
+-- card:SetRule(true / false): the thin line under the title (compact cards: right under it; others: a little lower and
+-- lighter, so the title keeps its room).
+function Card:SetRule(on)
+    local head = self._head
+    if not head then return end
+    on = on == true
+    self.Rule = on
+    if on and not self._rule then
+        self._rule = create("Frame", { Name = "Rule", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Parent = head })
+        Theme.bind(self._rule, "BackgroundColor3", "line")
+        if not self.compact then self._rule.BackgroundTransparency = 0.45 end
+    elseif not on and self._rule then
+        self._rule:Destroy()
+        self._rule = nil
+    end
+    head.Size = UDim2.new(1, 0, 0, self.compact and 24 or (on and 25 or 20))
+end
+
 -- card:HeaderText({ Text = "Off", Color = "muted" }) -> a short line of text on the right of the card's title row (left
 -- of the fold arrow): a live status without a row of its own. :Set(text), :SetColor(role).
 function Card:HeaderText(cfg)
@@ -648,9 +670,11 @@ function Card:HeaderText(cfg)
     self._headText = true
     self.titleLabel.Size = UDim2.new(0.5, -self.titleLabel.Position.X.Offset, 0, 20)
     local element = { Type = "HeaderText", Label = text }
-    function element:Set(value) text.Text = tostring(value or "") end
+    -- (the same text or colour again changes nothing: a status refreshed every frame costs nothing)
+    local role = cfg.Color or "muted"
+    function element:Set(value) value = tostring(value or "") if text.Text ~= value then text.Text = value end end
     function element:Get() return text.Text end
-    function element:SetColor(role) Theme.bind(text, "TextColor3", role or "muted") end
+    function element:SetColor(color) color = color or "muted" if color ~= role then role = color Theme.bind(text, "TextColor3", color) end end
     function element:Destroy() text:Destroy() end
     return element
 end

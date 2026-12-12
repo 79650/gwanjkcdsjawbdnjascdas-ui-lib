@@ -115,6 +115,7 @@ Overview:FitHeight(List, Scroller, { Min = 110 })              -- Scroller (dire
 - The arrow in the header folds the card. `Collapsible = false` removes the arrow, `Collapsed = true` starts folded, and the folded state is remembered.
 - The title starts with an accent dot; `Icon = "name"` puts an icon there instead. `Dot = false` leaves the plain title, and `CreateWindow({ CardDots = false })` does that for every card without an icon.
 - Methods: `card:SetCollapsed(bool)`, `card:SetTitle()`, `card:SetDesc()`, `card:SetVisible()`, `card:SetDot("success")` (the title dot in a theme role, e.g. green while what the card controls is running; `SetDot()` gives back the accent).
+- A thin line under the title: `Rule = true` (compact cards have it by default, `Rule = false` removes it), `CreateWindow({ CardRules = true })` for every card, `card:SetRule(bool)` later.
 - A card with nothing visible in it shows "Nothing here" (`Empty = "your text"`, or `Empty = false`).
 
 Layout inside a card:
@@ -424,10 +425,16 @@ Fields: `button.Value`, `button.Selected`, `button.Loading`, `button.CoolingDown
 
 ```lua
 Card:Label("A short line of text")
+local status = Card:Label({ Text = "", Dot = "success", AutoHide = true })   -- coloured dot in front; hidden while empty
+status:Set("Connected")  status:SetDot("danger")  status:SetDot()         -- SetDot() drops the dot
 Card:Paragraph({ Title = "About", Content = "Longer text that wraps over as many lines as it needs." })
 Card:Info({ Title = "User ID", Value = "#123", Copy = true })   -- a "name ...... value" row with a Copy button
+local row = Card:Info({ Title = "Metallic", Value = "Lv. 3", Dot = "danger" })   -- small dot before the name
+row:SetDot("success")
 Card:Divider()
+Card:Spacer(10)                                                  -- 10 px of empty space (the card's row gap included)
 Card:Code({ Title = "loader.lua", Code = 'print("hi")', Copy = true, MaxHeight = 200 })   -- Lua highlighting
+-- Set / SetColor / SetDot skip the work when the value is unchanged, so they are cheap to call every frame
 -- (CopyText = false: the Copy button is just the copy icon; CopyIcon = false: just the word)
 -- (CopyValue = function() return text end: what Copy copies; Actions = { { Icon, Tooltip, Callback, Danger } }: more header icons)
 ```
@@ -559,6 +566,9 @@ local tiles = Card:StatTiles({ Columns = 4, Items = {
 } })
 tiles:Set("Memory", { Value = "30 MB" }) tiles:Push("Memory", 30)    -- by title or index
 -- history is drawn as 12 grey bars (newest on the right); Bars = 20 for more, Style = "Line" for a line sparkline
+
+local run = Card:Metrics({ Items = { "Current", "Best", { Title = "Total", Value = 0, Color = "accent" } } })
+run:Set("Current", 7)  run:Set(3, 12, "success")  run:Get("Best")   -- boxed numbers (up to 4 per row, more wrap)
 
 local gauges = Card:Gauges({ Items = { { Title = "FPS", Source = "FPS", Max = 60 }, { Title = "Ping", Value = 40, Max = 150, Sub = "ms", Color = "warning" } } })
 gauges:Set("Ping", 55)                                                 -- a ring of dots fills to Value / Max
