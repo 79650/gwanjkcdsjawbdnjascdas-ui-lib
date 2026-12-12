@@ -267,7 +267,8 @@ cfg=cfg or{}
 local holder=create("Frame",{Name="Tabs",BackgroundTransparency=1})
 local bodyOrder=self:_order()
 local layout=Util.list(holder,4,Enum.FillDirection.Horizontal)
-local buttons={}
+local buttons,render={},nil
+local headerLook=true
 local function place(inHeader)
 if inHeader then
 local right=(self._headRight or(self._chevron and 22 or 0))+4
@@ -288,15 +289,17 @@ for _,button in pairs(buttons)do
 button.Size=inHeader and UDim2.fromOffset(Util.textWidth(button.Text,9,Enum.Font.GothamMedium)+16,18)or share
 end
 self._headTabs=inHeader and place or nil
+headerLook=inHeader
+if render then render()end
 end
 local self_card=self
 local sections,current={},nil
 local selector={}
-local function render()
+function render()
 for name,button in pairs(buttons)do
 local on=name==current
-Theme.tweenTo(button,"BackgroundColor3",on and"selected"or"input",0.1)
-Theme.tweenTo(button,"TextColor3",on and"heading"or"muted",0.1)
+Theme.tweenTo(button,"BackgroundColor3",on and(headerLook and"selected"or"accent")or"input",0.1)
+Theme.tweenTo(button,"TextColor3",on and(headerLook and"heading"or"base")or"muted",0.1)
 sections[name].body.Visible=on
 end
 end

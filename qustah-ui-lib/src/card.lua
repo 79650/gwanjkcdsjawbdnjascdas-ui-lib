@@ -287,7 +287,8 @@ function Card:Tabs(names, cfg)
     local holder = create("Frame", { Name = "Tabs", BackgroundTransparency = 1 })
     local bodyOrder = self:_order()
     local layout = Util.list(holder, 4, Enum.FillDirection.Horizontal)
-    local buttons = {}
+    local buttons, render = {}, nil
+    local headerLook = true
     local function place(inHeader)
         if inHeader then
             -- (right of the title, left of the fold arrow and any header buttons, with a little gap)
@@ -309,15 +310,18 @@ function Card:Tabs(names, cfg)
             button.Size = inHeader and UDim2.fromOffset(Util.textWidth(button.Text, 9, Enum.Font.GothamMedium) + 16, 18) or share
         end
         self._headTabs = inHeader and place or nil
+        headerLook = inHeader
+        if render then render() end
     end
     local self_card = self
     local sections, current = {}, nil
     local selector = {}
-    local function render()
+    -- (in the title row a soft highlight; under the title the chosen one filled with the accent, as Segment "Pills")
+    function render()
         for name, button in pairs(buttons) do
             local on = name == current
-            Theme.tweenTo(button, "BackgroundColor3", on and "selected" or "input", 0.1)
-            Theme.tweenTo(button, "TextColor3", on and "heading" or "muted", 0.1)
+            Theme.tweenTo(button, "BackgroundColor3", on and (headerLook and "selected" or "accent") or "input", 0.1)
+            Theme.tweenTo(button, "TextColor3", on and (headerLook and "heading" or "base") or "muted", 0.1)
             sections[name].body.Visible = on
         end
     end
