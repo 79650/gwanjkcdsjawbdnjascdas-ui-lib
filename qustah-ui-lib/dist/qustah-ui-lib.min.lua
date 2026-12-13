@@ -680,10 +680,45 @@ button.Size=UDim2.fromOffset(textWidth+(cfg.Icon and 30 or 16),18)
 end)
 local window=self.window
 local cooldown,cooling,hovered=tonumber(cfg.Cooldown)or 0,false,false
+local holdTime,holding,holdToken=tonumber(cfg.Hold)or 0,false,0
+local fill
+if holdTime>0 then
+fill=create("Frame",{Name="Fill",BorderSizePixel=0,Size=UDim2.fromScale(0,1),BackgroundTransparency=1,ZIndex=0,Parent=button})
+corner(fill,6)
+Theme.bind(fill,"BackgroundColor3","accent")
+end
 local function tint()Theme.tweenTo(caption,"TextColor3",cooling and"muted"or(hovered and"heading"or"text"),0.1)end
+local run
+local function cancelHold()
+if not holding then return end
+holding=false
+holdToken=holdToken+1
+Util.tween(fill,0.15,{Size=UDim2.fromScale(0,1)})
+task.delay(0.16,function()if not holding then fill.BackgroundTransparency=1 end end)
+end
+local function startHold()
+if cooling or holding then return end
+holding=true
+holdToken=holdToken+1
+local token=holdToken
+fill.Size=UDim2.fromScale(0,1)
+fill.BackgroundTransparency=0.7
+Util.tween(fill,holdTime,{Size=UDim2.fromScale(1,1)},Enum.EasingStyle.Linear)
+task.delay(holdTime,function()
+if token~=holdToken or not holding or not button.Parent then return end
+holding=false
+fill.BackgroundTransparency=1
+fill.Size=UDim2.fromScale(0,1)
+run()
+end)
+end
 button.MouseEnter:Connect(function()hovered=true tint()end)
-button.MouseLeave:Connect(function()hovered=false tint()end)
-button.Activated:Connect(function()
+button.MouseLeave:Connect(function()hovered=false tint()if fill then cancelHold()end end)
+if holdTime>0 then
+button.InputBegan:Connect(function(input)if Util.isPress(input)then startHold()end end)
+button.InputEnded:Connect(function(input)if Util.isPress(input)then cancelHold()end end)
+end
+function run()
 if cooling then return end
 require("sounds").Play("click")
 if cooldown>0 then
@@ -695,7 +730,8 @@ if button.Parent then tint()end
 end)
 end
 if cfg.Callback then window:_safe(text,cfg.Callback)end
-end)
+end
+button.Activated:Connect(function()if holdTime<=0 then run()end end)
 local element={Type="HeaderButton",Title=text,Row=button}
 function element:SetTitle(t)caption.Text=tostring(t)end
 function element:SetVisible(shown)button.Visible=shown~=false end
@@ -813,11 +849,11 @@ if not drawn then window:ReportError("Server list",err)end
 end)
 end
 srvCurrent=srvRow(1,cfg.Current(),true)
-SrvCard:HeaderButton({Title="Refresh",Cooldown=1.5,Callback=refreshServers})
+SrvCard:HeaderButton({Title="Refresh",Hold=1,Callback=refreshServers})
 local srvBtns=SrvCard:Row()
-srvBtns:Button({Title="Emptiest",Callback=function()srvSort="Smallest"drawServers()end})
-srvBtns:Button({Title="Lowest ping",Callback=function()srvSort="Ping"drawServers()end})
-srvBtns:Button({Title="Hop",Style="Primary",Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
+srvBtns:Button({Title="Emptiest",Hold=1,Callback=function()srvSort="Smallest"drawServers()end})
+srvBtns:Button({Title="Lowest ping",Hold=1,Callback=function()srvSort="Ping"drawServers()end})
+srvBtns:Button({Title="Hop",Style="Primary",Hold=1,Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
 if Util.watchInView then
 local requested=false
 window.maid:give(Util.watchInView(srvBox,function(visible)
