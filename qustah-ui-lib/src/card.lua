@@ -20,6 +20,7 @@ Card.Elements = {
     Divider     = require("elements/divider"),
     Spacer      = require("elements/spacer"),
     Metrics     = require("elements/metrics"),
+    Slots       = require("elements/slots"),
     Segment     = require("elements/segment"),
     Info        = require("elements/info"),
     Range       = require("elements/range"),

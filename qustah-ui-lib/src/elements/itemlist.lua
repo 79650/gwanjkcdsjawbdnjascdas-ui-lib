@@ -3,7 +3,7 @@
 -- A list of rows (icon, title, muted line, a small button on the right) with a search box over it. At most Rows rows
 -- show at once; the rest scroll. Clicking a row or its button runs Callback with the item table.
 -- :SetItems(items) replaces the list (the search text stays), :SetDesc(title, text) changes one row's muted line,
--- :SetFilter(text). No flag.
+-- :SetFilter(text). No flag. Icon = false (on the list or an item): no icon box, the text starts at the left.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -83,15 +83,21 @@ return function(card, cfg)
                 local line = create("Frame", { Name = "Line", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Parent = frame })
                 Theme.bind(line, "BackgroundColor3", "line")
             end
-            local iconBox = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(24, 24), BorderSizePixel = 0, Parent = frame })
-            Theme.bind(iconBox, "BackgroundColor3", "input")
-            corner(iconBox, 7)
-            Icons.themed(iconBox, item.Icon or cfg.Icon or "map-pin", 12, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+            local iconName = item.Icon
+            if iconName == nil then iconName = cfg.Icon end
+            if iconName == nil then iconName = "map-pin" end
+            local textX = iconName and 32 or 2
+            if iconName then
+                local iconBox = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(24, 24), BorderSizePixel = 0, Parent = frame })
+                Theme.bind(iconBox, "BackgroundColor3", "input")
+                corner(iconBox, 7)
+                Icons.themed(iconBox, iconName, 12, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+            end
             local hasDesc = item.Desc ~= nil and item.Desc ~= ""
             local buttonWidth = Util.textWidth(tostring(item.Button or cfg.Button or "Go"), 9, Enum.Font.GothamMedium) + 18
-            local title = label(frame, tostring(item.Title or ""), 10, { Name = "Title", Position = UDim2.fromOffset(32, hasDesc and 4 or 0), Size = UDim2.new(1, -(40 + buttonWidth), 0, hasDesc and 16 or ROW) })
+            local title = label(frame, tostring(item.Title or ""), 10, { Name = "Title", Position = UDim2.fromOffset(textX, hasDesc and 4 or 0), Size = UDim2.new(1, -(textX + 8 + buttonWidth), 0, hasDesc and 16 or ROW) })
             Theme.bind(title, "TextColor3", "text")
-            local desc = label(frame, tostring(item.Desc or ""), 8, { Name = "Desc", Position = UDim2.fromOffset(32, 19), Size = UDim2.new(1, -(40 + buttonWidth), 0, 12), Visible = hasDesc })
+            local desc = label(frame, tostring(item.Desc or ""), 8, { Name = "Desc", Position = UDim2.fromOffset(textX, 19), Size = UDim2.new(1, -(textX + 8 + buttonWidth), 0, 12), Visible = hasDesc })
             Theme.bind(desc, "TextColor3", "muted")
             local go = create("TextButton", {
                 Name = "Go", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(buttonWidth, 22),
@@ -116,7 +122,7 @@ return function(card, cfg)
                 row.item.Desc = text
                 row.desc.Text = tostring(text or "")
                 row.desc.Visible = text ~= nil and text ~= ""
-                row.title.Position = UDim2.fromOffset(32, row.desc.Visible and 4 or 0)
+                row.title.Position = UDim2.fromOffset(row.title.Position.X.Offset, row.desc.Visible and 4 or 0)
                 row.title.Size = UDim2.new(row.title.Size.X.Scale, row.title.Size.X.Offset, 0, row.desc.Visible and 16 or ROW)
                 return
             end

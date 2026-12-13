@@ -35,6 +35,7 @@ Card.Elements = {
     Divider     = require("elements/divider"),
     Spacer      = require("elements/spacer"),
     Metrics     = require("elements/metrics"),
+    Slots       = require("elements/slots"),
     Segment     = require("elements/segment"),
     Info        = require("elements/info"),
     Range       = require("elements/range"),
@@ -6183,7 +6184,7 @@ __modules["elements/itemlist"] = function()
 -- A list of rows (icon, title, muted line, a small button on the right) with a search box over it. At most Rows rows
 -- show at once; the rest scroll. Clicking a row or its button runs Callback with the item table.
 -- :SetItems(items) replaces the list (the search text stays), :SetDesc(title, text) changes one row's muted line,
--- :SetFilter(text). No flag.
+-- :SetFilter(text). No flag. Icon = false (on the list or an item): no icon box, the text starts at the left.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -6263,15 +6264,21 @@ return function(card, cfg)
                 local line = create("Frame", { Name = "Line", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 1), Parent = frame })
                 Theme.bind(line, "BackgroundColor3", "line")
             end
-            local iconBox = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(24, 24), BorderSizePixel = 0, Parent = frame })
-            Theme.bind(iconBox, "BackgroundColor3", "input")
-            corner(iconBox, 7)
-            Icons.themed(iconBox, item.Icon or cfg.Icon or "map-pin", 12, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+            local iconName = item.Icon
+            if iconName == nil then iconName = cfg.Icon end
+            if iconName == nil then iconName = "map-pin" end
+            local textX = iconName and 32 or 2
+            if iconName then
+                local iconBox = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(24, 24), BorderSizePixel = 0, Parent = frame })
+                Theme.bind(iconBox, "BackgroundColor3", "input")
+                corner(iconBox, 7)
+                Icons.themed(iconBox, iconName, 12, "muted", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+            end
             local hasDesc = item.Desc ~= nil and item.Desc ~= ""
             local buttonWidth = Util.textWidth(tostring(item.Button or cfg.Button or "Go"), 9, Enum.Font.GothamMedium) + 18
-            local title = label(frame, tostring(item.Title or ""), 10, { Name = "Title", Position = UDim2.fromOffset(32, hasDesc and 4 or 0), Size = UDim2.new(1, -(40 + buttonWidth), 0, hasDesc and 16 or ROW) })
+            local title = label(frame, tostring(item.Title or ""), 10, { Name = "Title", Position = UDim2.fromOffset(textX, hasDesc and 4 or 0), Size = UDim2.new(1, -(textX + 8 + buttonWidth), 0, hasDesc and 16 or ROW) })
             Theme.bind(title, "TextColor3", "text")
-            local desc = label(frame, tostring(item.Desc or ""), 8, { Name = "Desc", Position = UDim2.fromOffset(32, 19), Size = UDim2.new(1, -(40 + buttonWidth), 0, 12), Visible = hasDesc })
+            local desc = label(frame, tostring(item.Desc or ""), 8, { Name = "Desc", Position = UDim2.fromOffset(textX, 19), Size = UDim2.new(1, -(textX + 8 + buttonWidth), 0, 12), Visible = hasDesc })
             Theme.bind(desc, "TextColor3", "muted")
             local go = create("TextButton", {
                 Name = "Go", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(buttonWidth, 22),
@@ -6296,7 +6303,7 @@ return function(card, cfg)
                 row.item.Desc = text
                 row.desc.Text = tostring(text or "")
                 row.desc.Visible = text ~= nil and text ~= ""
-                row.title.Position = UDim2.fromOffset(32, row.desc.Visible and 4 or 0)
+                row.title.Position = UDim2.fromOffset(row.title.Position.X.Offset, row.desc.Visible and 4 or 0)
                 row.title.Size = UDim2.new(row.title.Size.X.Scale, row.title.Size.X.Offset, 0, row.desc.Visible and 16 or ROW)
                 return
             end
@@ -8229,6 +8236,86 @@ return function(card, cfg)
     element.Value = math.clamp(tonumber(cfg.Default) or min, min, max)
     render()
     element:_fire(element.Value, true)
+    return Base.finish(element, cfg)
+end
+end
+
+__modules["elements/slots"] = function()
+-- card:Slots({ Count = 4, Title = "Slot", Get = function(index) return "Fire" end, Columns = 4, Empty = "Empty",
+--              Callback = function(index) end })
+-- Numbered slots as boxes: a muted upper-case "SLOT 1" over what is in it now (Empty, muted, when nothing). A click on
+-- a box runs Callback with its number (put the picked thing there), then the box reads Get again and flashes when it
+-- changed. Get(index) gives a slot's text (nil or "" for empty); Values = { ... } instead gives fixed texts.
+-- Titles = { "Equipped" } names the boxes instead of "SLOT 1", "SLOT 2"...
+-- :Set(index, text), :Get(index), :Refresh() (every box reads Get again). Locked = true: clicks do nothing. No flag.
+local Util = require("util")
+local Theme = require("theme")
+local Base = require("elements/base")
+local Parts = require("elements/parts")
+
+local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
+
+return function(card, cfg)
+    local count = math.max(1, math.floor(tonumber(cfg.Count) or 4))
+    local columns = math.max(1, math.floor(tonumber(cfg.Columns) or math.min(count, 4)))
+    local height, gap = tonumber(cfg.Height) or 44, 4
+    local word, empty = tostring(cfg.Title or "Slot"), tostring(cfg.Empty or "Empty")
+    local holder = create("Frame", { Name = "Slots", BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, Parts.gridHeight(count, columns, gap, height)), LayoutOrder = card:_order(), Parent = card.body })
+    local element = Base.element(card, "Slots", cfg, holder, nil, nil)
+    local boxes = {}
+
+    local function show(index, text)
+        local box = boxes[index]
+        if not box then return false end
+        text = text ~= nil and tostring(text) or ""
+        local shown = text ~= "" and text or empty
+        if box.value.Text == shown then return false end
+        box.value.Text = shown
+        Theme.bind(box.value, "TextColor3", text ~= "" and "heading" or "muted")
+        return true
+    end
+    local function read(index)
+        if cfg.Get then
+            local ok, text = pcall(cfg.Get, index)
+            return ok and text or nil
+        end
+        return cfg.Values and cfg.Values[index]
+    end
+
+    for index = 1, count do
+        local position, size = Parts.cell(index, columns, gap, height)
+        local button = create("TextButton", { Name = word .. index, Text = "", AutoButtonColor = false, BorderSizePixel = 0,
+            Position = position, Size = size, Parent = holder })
+        Theme.bind(button, "BackgroundColor3", "input")
+        corner(button, 7)
+        local edge = stroke(button)
+        Theme.bind(edge, "Color", "buttonEdge")
+        local title = label(button, string.upper(cfg.Titles and cfg.Titles[index] or word .. " " .. index), 8, { Name = "Title", Position = UDim2.fromOffset(9, 6),
+            Size = UDim2.new(1, -18, 0, 12), Font = Enum.Font.GothamMedium })
+        Theme.bind(title, "TextColor3", "muted")
+        local value = label(button, empty, 10, { Name = "Value", Position = UDim2.fromOffset(9, 20),
+            Size = UDim2.new(1, -18, 0, 16), Font = Enum.Font.GothamMedium })
+        Theme.bind(value, "TextColor3", "muted")
+        boxes[index] = { button = button, value = value, edge = edge }
+        button.MouseEnter:Connect(function() if not element.Locked then Theme.tweenTo(button, "BackgroundColor3", "hover", 0.1) end end)
+        button.MouseLeave:Connect(function() Theme.tweenTo(button, "BackgroundColor3", "input", 0.1) end)
+        button.Activated:Connect(function()
+            if element.Locked then return end
+            require("sounds").Play("click")
+            if cfg.Callback then card.window:_safe(word .. " " .. index, cfg.Callback, index) end
+            -- (the slot reads itself again: a short accent edge when what is in it changed)
+            if show(index, read(index)) then
+                Theme.bind(edge, "Color", "accent")
+                task.delay(0.6, function() if button.Parent then Theme.tweenTo(edge, "Color", "buttonEdge", 0.3) end end)
+            end
+        end)
+        show(index, read(index))
+    end
+
+    function element:Set(index, text) show(index, text) end
+    function element:Get(index) local box = boxes[index] return box and box.value.Text ~= empty and box.value.Text or nil end
+    function element:Refresh() for index = 1, count do show(index, read(index)) end end
     return Base.finish(element, cfg)
 end
 end
