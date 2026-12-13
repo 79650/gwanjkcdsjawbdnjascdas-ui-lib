@@ -404,6 +404,24 @@ function Util.textWidth(text, size, font)
     if fontModule and not code then width = width * fontModule.drawnScale(size) end
     return math.ceil(width) + textSpare
 end
+-- Util.hugText(object, size, font, fit): fit(width) runs with the width the label's text needs, now and whenever
+-- it can change: Util.textWidth, and once Roblox has laid the text out its real drawn width (TextBounds), whichever
+-- is wider. (The estimate alone can come out short in the game, and a box fitted to it cuts "Refresh" to "Refr…".)
+-- The label must not truncate (TextTruncate None), or TextBounds reports the cut text.
+-- Util.drawnTextWidth(object, size, font) is that width once.
+function Util.drawnTextWidth(object, size, font)
+    local width = Util.textWidth(object.Text, size, font)
+    local ok, bounds = pcall(function() return object.TextBounds.X end)
+    if ok and type(bounds) == "number" and bounds > 0 then width = math.max(width, math.ceil(bounds) + 2) end
+    return width
+end
+function Util.hugText(object, size, font, fit)
+    local function run() fit(Util.drawnTextWidth(object, size, font)) end
+    run()
+    object:GetPropertyChangedSignal("TextBounds"):Connect(run)
+    Util.onTextMetrics(object, run)
+    return run
+end
 -- Util.onTextMetrics(object, fn): fn runs whenever text widths change (another font, text size, a measured font)
 -- while `object` is alive, so something laid out by Util.textWidth can size itself again.
 function Util.onTextMetrics(object, fn)

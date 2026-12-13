@@ -308,7 +308,7 @@ function Card:Tabs(names, cfg)
         local share = UDim2.new(1 / #names, -4 * (#names - 1) / #names, 0, 18)
         local width = 0
         for _, button in pairs(buttons) do
-            button.Size = inHeader and UDim2.fromOffset(Util.textWidth(button.Text, 9, Enum.Font.GothamMedium) + 16, 18) or share
+            button.Size = inHeader and UDim2.fromOffset(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium) + 16, 18) or share
             width = width + button.Size.X.Offset + 4
         end
         self._headTabs = inHeader and place or nil
@@ -348,6 +348,10 @@ function Card:Tabs(names, cfg)
         Util.list(body, 4)
         sections[name] = setmetatable({ page = self.page, window = self.window, order = 0, body = body, frame = self.frame, title = self.title, compact = self.compact }, Card)
         button.Activated:Connect(function() selector:Select(name) end)
+        -- (in the title row each capsule hugs its word as really drawn: laid out again when that is known)
+        local function refit() if self._headTabs == place then place(true) end end
+        button:GetPropertyChangedSignal("TextBounds"):Connect(refit)
+        Util.onTextMetrics(button, refit)
     end
     place(self.titleLabel ~= nil and cfg.Header ~= false)
     current = tostring(cfg.Default or names[1])
@@ -439,6 +443,7 @@ function Card:Presets(list, cfg)
             Name = name, AutoButtonColor = false, BorderSizePixel = 0, Text = name, TextSize = 9, Font = Enum.Font.GothamMedium,
             Size = UDim2.fromOffset(Util.textWidth(name, 9, Enum.Font.GothamMedium) + 16, 18), LayoutOrder = order, Parent = holder,
         })
+        Util.hugText(button, 9, Enum.Font.GothamMedium, function(width) button.Size = UDim2.fromOffset(width + 16, 18) end)
         corner(button, 9)
         stroke(button, nil, 0.6)
         chips[name] = button
@@ -729,15 +734,16 @@ function Card:HeaderButton(cfg)
     Theme.bind(button, "BackgroundColor3", "input")
     corner(button, 6)
     Theme.bind(stroke(button, nil, 0.2), "Color", "buttonEdge")
-    local caption = label(button, text, 9, { Name = "Title", Position = UDim2.fromOffset(cfg.Icon and 22 or 8, 0), Size = UDim2.new(1, cfg.Icon and -28 or -16, 1, 0), Font = Enum.Font.GothamMedium })
+    button.ClipsDescendants = true
+    local caption = label(button, text, 9, { Name = "Title", Position = UDim2.fromOffset(cfg.Icon and 22 or 8, 0), Size = UDim2.new(1, cfg.Icon and -28 or -16, 1, 0), Font = Enum.Font.GothamMedium, TextTruncate = Enum.TextTruncate.None })
     Theme.bind(caption, "TextColor3", "text")
     if cfg.Icon then Icons.themed(button, cfg.Icon, 11, "text", { Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0) }) end
     local used = right + width + 6
     self.titleLabel.Size = UDim2.new(1, self.titleLabel.Size.X.Offset - (used - right), 0, 20)
     self._headRight = used
-    -- another font: the button fits its word again (the title keeps the room it was given)
-    Util.onTextMetrics(button, function()
-        button.Size = UDim2.fromOffset(Util.textWidth(text, 9, Enum.Font.GothamMedium) + (cfg.Icon and 30 or 16), 18)
+    -- the button hugs the word as it is really drawn (another font, a new title); the card title keeps its room
+    Util.hugText(caption, 9, Enum.Font.GothamMedium, function(textWidth)
+        button.Size = UDim2.fromOffset(textWidth + (cfg.Icon and 30 or 16), 18)
     end)
     local window = self.window
     button.MouseEnter:Connect(function() Theme.tweenTo(caption, "TextColor3", "heading", 0.1) end)

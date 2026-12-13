@@ -323,7 +323,7 @@ function Card:Tabs(names, cfg)
         local share = UDim2.new(1 / #names, -4 * (#names - 1) / #names, 0, 18)
         local width = 0
         for _, button in pairs(buttons) do
-            button.Size = inHeader and UDim2.fromOffset(Util.textWidth(button.Text, 9, Enum.Font.GothamMedium) + 16, 18) or share
+            button.Size = inHeader and UDim2.fromOffset(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium) + 16, 18) or share
             width = width + button.Size.X.Offset + 4
         end
         self._headTabs = inHeader and place or nil
@@ -363,6 +363,10 @@ function Card:Tabs(names, cfg)
         Util.list(body, 4)
         sections[name] = setmetatable({ page = self.page, window = self.window, order = 0, body = body, frame = self.frame, title = self.title, compact = self.compact }, Card)
         button.Activated:Connect(function() selector:Select(name) end)
+        -- (in the title row each capsule hugs its word as really drawn: laid out again when that is known)
+        local function refit() if self._headTabs == place then place(true) end end
+        button:GetPropertyChangedSignal("TextBounds"):Connect(refit)
+        Util.onTextMetrics(button, refit)
     end
     place(self.titleLabel ~= nil and cfg.Header ~= false)
     current = tostring(cfg.Default or names[1])
@@ -454,6 +458,7 @@ function Card:Presets(list, cfg)
             Name = name, AutoButtonColor = false, BorderSizePixel = 0, Text = name, TextSize = 9, Font = Enum.Font.GothamMedium,
             Size = UDim2.fromOffset(Util.textWidth(name, 9, Enum.Font.GothamMedium) + 16, 18), LayoutOrder = order, Parent = holder,
         })
+        Util.hugText(button, 9, Enum.Font.GothamMedium, function(width) button.Size = UDim2.fromOffset(width + 16, 18) end)
         corner(button, 9)
         stroke(button, nil, 0.6)
         chips[name] = button
@@ -744,15 +749,16 @@ function Card:HeaderButton(cfg)
     Theme.bind(button, "BackgroundColor3", "input")
     corner(button, 6)
     Theme.bind(stroke(button, nil, 0.2), "Color", "buttonEdge")
-    local caption = label(button, text, 9, { Name = "Title", Position = UDim2.fromOffset(cfg.Icon and 22 or 8, 0), Size = UDim2.new(1, cfg.Icon and -28 or -16, 1, 0), Font = Enum.Font.GothamMedium })
+    button.ClipsDescendants = true
+    local caption = label(button, text, 9, { Name = "Title", Position = UDim2.fromOffset(cfg.Icon and 22 or 8, 0), Size = UDim2.new(1, cfg.Icon and -28 or -16, 1, 0), Font = Enum.Font.GothamMedium, TextTruncate = Enum.TextTruncate.None })
     Theme.bind(caption, "TextColor3", "text")
     if cfg.Icon then Icons.themed(button, cfg.Icon, 11, "text", { Name = "Icon", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0) }) end
     local used = right + width + 6
     self.titleLabel.Size = UDim2.new(1, self.titleLabel.Size.X.Offset - (used - right), 0, 20)
     self._headRight = used
-    -- another font: the button fits its word again (the title keeps the room it was given)
-    Util.onTextMetrics(button, function()
-        button.Size = UDim2.fromOffset(Util.textWidth(text, 9, Enum.Font.GothamMedium) + (cfg.Icon and 30 or 16), 18)
+    -- the button hugs the word as it is really drawn (another font, a new title); the card title keeps its room
+    Util.hugText(caption, 9, Enum.Font.GothamMedium, function(textWidth)
+        button.Size = UDim2.fromOffset(textWidth + (cfg.Icon and 30 or 16), 18)
     end)
     local window = self.window
     button.MouseEnter:Connect(function() Theme.tweenTo(caption, "TextColor3", "heading", 0.1) end)
@@ -6877,10 +6883,9 @@ function Parts.chip(parent, text, role, iconName, props)
     end
     local text_ = label(frame, text, 9, { Name = "Text", Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x - 6, 1, 0), Font = Enum.Font.GothamMedium, TextTruncate = Enum.TextTruncate.None })
     Theme.bind(text_, "TextColor3", role or "text")
-    local function resize(value)
-        text_.Text = tostring(value)
-        frame.Size = UDim2.fromOffset(Util.textWidth(text_.Text, 9, Enum.Font.GothamMedium) + x + 16, 18)
-    end
+    -- (the chip hugs its text as really drawn, also after resize)
+    Util.hugText(text_, 9, Enum.Font.GothamMedium, function(textWidth) frame.Size = UDim2.fromOffset(textWidth + x + 16, 18) end)
+    local function resize(value) text_.Text = tostring(value) end
     return frame, text_, resize
 end
 
@@ -16438,6 +16443,24 @@ function Util.textWidth(text, size, font)
     end
     if fontModule and not code then width = width * fontModule.drawnScale(size) end
     return math.ceil(width) + textSpare
+end
+-- Util.hugText(object, size, font, fit): fit(width) runs with the width the label's text needs, now and whenever
+-- it can change: Util.textWidth, and once Roblox has laid the text out its real drawn width (TextBounds), whichever
+-- is wider. (The estimate alone can come out short in the game, and a box fitted to it cuts "Refresh" to "Refr…".)
+-- The label must not truncate (TextTruncate None), or TextBounds reports the cut text.
+-- Util.drawnTextWidth(object, size, font) is that width once.
+function Util.drawnTextWidth(object, size, font)
+    local width = Util.textWidth(object.Text, size, font)
+    local ok, bounds = pcall(function() return object.TextBounds.X end)
+    if ok and type(bounds) == "number" and bounds > 0 then width = math.max(width, math.ceil(bounds) + 2) end
+    return width
+end
+function Util.hugText(object, size, font, fit)
+    local function run() fit(Util.drawnTextWidth(object, size, font)) end
+    run()
+    object:GetPropertyChangedSignal("TextBounds"):Connect(run)
+    Util.onTextMetrics(object, run)
+    return run
 end
 -- Util.onTextMetrics(object, fn): fn runs whenever text widths change (another font, text size, a measured font)
 -- while `object` is alive, so something laid out by Util.textWidth can size itself again.
