@@ -285,10 +285,14 @@ holder.Parent=self.body
 layout.HorizontalAlignment=Enum.HorizontalAlignment.Left
 end
 local share=UDim2.new(1/#names,-4*(#names-1)/#names,0,18)
+local width=0
 for _,button in pairs(buttons)do
 button.Size=inHeader and UDim2.fromOffset(Util.textWidth(button.Text,9,Enum.Font.GothamMedium)+16,18)or share
+width=width+button.Size.X.Offset+4
 end
 self._headTabs=inHeader and place or nil
+self._headTabsWidth=inHeader and width-4 or nil
+if self._placeHeadText then self._placeHeadText()end
 headerLook=inHeader
 if render then render()end
 end
@@ -323,7 +327,7 @@ Util.list(body,4)
 sections[name]=setmetatable({page=self.page,window=self.window,order=0,body=body,frame=self.frame,title=self.title,compact=self.compact},Card)
 button.Activated:Connect(function()selector:Select(name)end)
 end
-place(self.titleLabel~=nil and cfg.Header~=false and not self._headText)
+place(self.titleLabel~=nil and cfg.Header~=false)
 current=tostring(cfg.Default or names[1])
 render()
 return sections,selector
@@ -628,11 +632,14 @@ function Card:HeaderText(cfg)
 cfg=cfg or{}
 local head=self.titleLabel and self.titleLabel.Parent
 if not head then return nil end
-if self._headTabs then self._headTabs(false)end
-local right=self._headRight or(self._chevron and 22 or 0)
-local text=label(head,tostring(cfg.Text or""),9,{Name="HeaderText",AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-(right+4),0,10),
-Size=UDim2.new(0.5,-(right+4),0,16),TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd})
+local text=label(head,tostring(cfg.Text or""),9,{Name="HeaderText",AnchorPoint=Vector2.new(1,0.5),
+TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd})
 Theme.bind(text,"TextColor3",cfg.Color or"muted")
+self._placeHeadText=function()
+local right=(self._headRight or(self._chevron and 22 or 0))+4+(self._headTabsWidth and self._headTabsWidth+8 or 0)
+text.Position,text.Size=UDim2.new(1,-right,0,10),UDim2.new(0.5,-right,0,16)
+end
+self._placeHeadText()
 self._headText=true
 self.titleLabel.Size=UDim2.new(0.5,-self.titleLabel.Position.X.Offset,0,20)
 local element={Type="HeaderText",Label=text}
