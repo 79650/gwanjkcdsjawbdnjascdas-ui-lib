@@ -796,6 +796,8 @@ function Card:WhileVisible(interval, callback)
     self.window.maid:give(cleanup)
     return cleanup
 end
+-- card:ServerList({ Fetch, Current, OnJoin, OnHop }) -> a server list: a "you are here" row, the servers Fetch returns
+-- (Join buttons), Refresh in the card's title row, and Emptiest / Lowest ping (sort) and Hop (calls OnHop) under it.
 function Card:ServerList(cfg)
     local SrvCard, window, Running = self, self.window, true
     local floor = math.floor
@@ -887,11 +889,12 @@ local function refreshServers()
 end
 srvCurrent = srvRow(1, cfg.Current(), true)
 
+-- Refresh in the title row; under the list the two sorts and Hop (the hub's OnHop picks where to)
+SrvCard:HeaderButton({ Title = "Refresh", Icon = "refresh-cw", Callback = refreshServers })
 local srvBtns = SrvCard:Row()
-srvBtns:Button({ Title = "Refresh", Icon = "refresh-cw", Cooldown = 3, Callback = refreshServers })
-srvBtns:Button({ Title = "Emptiest", Icon = "shuffle", Callback = function() srvSort = "Smallest" drawServers() end })
+srvBtns:Button({ Title = "Emptiest", Icon = "users", Callback = function() srvSort = "Smallest" drawServers() end })
 srvBtns:Button({ Title = "Lowest ping", Icon = "wifi", Callback = function() srvSort = "Ping" drawServers() end })
-SrvCard:Button({ Title = "Random hop", Icon = "shuffle", Style = "Ghost", Cooldown = 5, Callback = function() if cfg.OnHop then cfg.OnHop() end end })
+srvBtns:Button({ Title = "Hop", Icon = "shuffle", Style = "Primary", Cooldown = 5, Callback = function() if cfg.OnHop then cfg.OnHop() end end })
 
 if Util.watchInView then
     local requested = false

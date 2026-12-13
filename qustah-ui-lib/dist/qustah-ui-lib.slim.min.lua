@@ -797,11 +797,11 @@ if not drawn then window:ReportError("Server list",err)end
 end)
 end
 srvCurrent=srvRow(1,cfg.Current(),true)
+SrvCard:HeaderButton({Title="Refresh",Icon="refresh-cw",Callback=refreshServers})
 local srvBtns=SrvCard:Row()
-srvBtns:Button({Title="Refresh",Icon="refresh-cw",Cooldown=3,Callback=refreshServers})
-srvBtns:Button({Title="Emptiest",Icon="shuffle",Callback=function()srvSort="Smallest"drawServers()end})
+srvBtns:Button({Title="Emptiest",Icon="users",Callback=function()srvSort="Smallest"drawServers()end})
 srvBtns:Button({Title="Lowest ping",Icon="wifi",Callback=function()srvSort="Ping"drawServers()end})
-SrvCard:Button({Title="Random hop",Icon="shuffle",Style="Ghost",Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
+srvBtns:Button({Title="Hop",Icon="shuffle",Style="Primary",Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
 if Util.watchInView then
 local requested=false
 window.maid:give(Util.watchInView(srvBox,function(visible)
