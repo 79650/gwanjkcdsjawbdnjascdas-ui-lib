@@ -1010,25 +1010,41 @@ function Card:ColorChoice(cfg)
 end
 -- card:LocationList({ Items = { { Title, Position, Icon } }, Origin = function() return Vector3 end, Callback, Placeholder,
 -- Empty, Button = "Go", Rows = 4, Interval = 2, Icon }) -> a searchable ItemList whose muted line is the distance from
--- Origin, refreshed while the card is on screen. Icon = false: no icon at the start of the rows.
+-- Origin, refreshed while the card is on screen. Icon = false: no icon at the start of the rows. Position may be a
+-- function (something that moves, e.g. an NPC): read again at each refresh; one that returns nil shows no distance.
+-- :SetItems(items) replaces the places (the search text stays).
 function Card:LocationList(cfg)
-    local source, items, byTitle = cfg.Items or {}, {}, {}
+    local source, byTitle = {}, {}
+    local function positionOf(item)
+        if type(item.Position) == "function" then
+            local ok, position = pcall(item.Position)
+            return ok and position or nil
+        end
+        return item.Position
+    end
     local function distance(item)
-        local origin = cfg.Origin()
-        if not origin then return nil end
-        local d = (origin - item.Position).Magnitude
+        local origin, position = cfg.Origin(), positionOf(item)
+        if not (origin and position) then return nil end
+        local d = (origin - position).Magnitude
         return d >= 1000 and string.format("%.1fk studs", d / 1000) or string.format("%d studs", math.floor(d + 0.5))
     end
-    for _, item in ipairs(source) do
-        local icon = item.Icon
-        if icon == nil then icon = cfg.Icon end
-        if icon == nil then icon = "map-pin" end
-        items[#items + 1] = { Title = item.Title, Desc = distance(item), Icon = icon }
-        byTitle[item.Title] = item
+    local function rows(list)
+        source, byTitle = list or {}, {}
+        local out = {}
+        for _, item in ipairs(source) do
+            local icon = item.Icon
+            if icon == nil then icon = cfg.Icon end
+            if icon == nil then icon = "map-pin" end
+            out[#out + 1] = { Title = item.Title, Desc = distance(item), Icon = icon }
+            byTitle[item.Title] = item
+        end
+        return out
     end
-    local element = self:ItemList({ Items = items, Button = cfg.Button or "Go", Rows = cfg.Rows or 4,
+    local element = self:ItemList({ Items = rows(cfg.Items), Button = cfg.Button or "Go", Rows = cfg.Rows or 4,
         Placeholder = cfg.Placeholder, Empty = cfg.Empty,
-        Callback = function(item) if cfg.Callback then cfg.Callback(byTitle[item.Title]) end end })
+        Callback = function(item) if cfg.Callback and byTitle[item.Title] then cfg.Callback(byTitle[item.Title]) end end })
+    local setRows = element.SetItems
+    function element:SetItems(list) setRows(self, rows(list)) end
     local refresh = function()
         for _, item in ipairs(source) do element:SetDesc(item.Title, distance(item)) end
     end

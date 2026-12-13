@@ -906,23 +906,37 @@ function control:Destroy()dots:Destroy()picker:Destroy()end
 return control
 end
 function Card:LocationList(cfg)
-local source,items,byTitle=cfg.Items or{},{},{}
+local source,byTitle={},{}
+local function positionOf(item)
+if type(item.Position)=="function"then
+local ok,position=pcall(item.Position)
+return ok and position or nil
+end
+return item.Position
+end
 local function distance(item)
-local origin=cfg.Origin()
-if not origin then return nil end
-local d=(origin-item.Position).Magnitude
+local origin,position=cfg.Origin(),positionOf(item)
+if not(origin and position)then return nil end
+local d=(origin-position).Magnitude
 return d>=1000 and string.format("%.1fk studs",d/1000)or string.format("%d studs",math.floor(d+0.5))
 end
+local function rows(list)
+source,byTitle=list or{},{}
+local out={}
 for _,item in ipairs(source)do
 local icon=item.Icon
 if icon==nil then icon=cfg.Icon end
 if icon==nil then icon="map-pin"end
-items[#items+1]={Title=item.Title,Desc=distance(item),Icon=icon}
+out[#out+1]={Title=item.Title,Desc=distance(item),Icon=icon}
 byTitle[item.Title]=item
 end
-local element=self:ItemList({Items=items,Button=cfg.Button or"Go",Rows=cfg.Rows or 4,
+return out
+end
+local element=self:ItemList({Items=rows(cfg.Items),Button=cfg.Button or"Go",Rows=cfg.Rows or 4,
 Placeholder=cfg.Placeholder,Empty=cfg.Empty,
-Callback=function(item)if cfg.Callback then cfg.Callback(byTitle[item.Title])end end})
+Callback=function(item)if cfg.Callback and byTitle[item.Title]then cfg.Callback(byTitle[item.Title])end end})
+local setRows=element.SetItems
+function element:SetItems(list)setRows(self,rows(list))end
 local refresh=function()
 for _,item in ipairs(source)do element:SetDesc(item.Title,distance(item))end
 end
