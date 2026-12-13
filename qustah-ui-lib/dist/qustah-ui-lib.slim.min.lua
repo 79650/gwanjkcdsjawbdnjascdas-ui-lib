@@ -914,7 +914,10 @@ local d=(origin-item.Position).Magnitude
 return d>=1000 and string.format("%.1fk studs",d/1000)or string.format("%d studs",math.floor(d+0.5))
 end
 for _,item in ipairs(source)do
-items[#items+1]={Title=item.Title,Desc=distance(item),Icon=item.Icon or"map-pin"}
+local icon=item.Icon
+if icon==nil then icon=cfg.Icon end
+if icon==nil then icon="map-pin"end
+items[#items+1]={Title=item.Title,Desc=distance(item),Icon=icon}
 byTitle[item.Title]=item
 end
 local element=self:ItemList({Items=items,Button=cfg.Button or"Go",Rows=cfg.Rows or 4,

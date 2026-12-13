@@ -993,6 +993,9 @@ function Card:ColorChoice(cfg)
     function control:Destroy() dots:Destroy() picker:Destroy() end
     return control
 end
+-- card:LocationList({ Items = { { Title, Position, Icon } }, Origin = function() return Vector3 end, Callback, Placeholder,
+-- Empty, Button = "Go", Rows = 4, Interval = 2, Icon }) -> a searchable ItemList whose muted line is the distance from
+-- Origin, refreshed while the card is on screen. Icon = false: no icon at the start of the rows.
 function Card:LocationList(cfg)
     local source, items, byTitle = cfg.Items or {}, {}, {}
     local function distance(item)
@@ -1002,7 +1005,10 @@ function Card:LocationList(cfg)
         return d >= 1000 and string.format("%.1fk studs", d / 1000) or string.format("%d studs", math.floor(d + 0.5))
     end
     for _, item in ipairs(source) do
-        items[#items + 1] = { Title = item.Title, Desc = distance(item), Icon = item.Icon or "map-pin" }
+        local icon = item.Icon
+        if icon == nil then icon = cfg.Icon end
+        if icon == nil then icon = "map-pin" end
+        items[#items + 1] = { Title = item.Title, Desc = distance(item), Icon = icon }
         byTitle[item.Title] = item
     end
     local element = self:ItemList({ Items = items, Button = cfg.Button or "Go", Rows = cfg.Rows or 4,
