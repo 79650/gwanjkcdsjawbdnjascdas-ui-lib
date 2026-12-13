@@ -275,6 +275,13 @@ return function(window, cfg)
                     t.pill.Position = UDim2.fromOffset(lead + 9, 20)
                     t.pill.Size = UDim2.new(1, -lead - 17, 0, 12)
                 end
+                -- (an Off module shows just its name, dimmed and centred: no dot, no "OFF")
+                local off = module.state == "Off"
+                t.dot.Visible = not off
+                if off then
+                    t.pill.Visible = false
+                    t.title.Position = UDim2.new(0, t.title.Position.X.Offset, 0.5, -8)
+                end
                 Theme.bind(t.pill, "TextColor3", role)
                 Theme.bind(t.dot, "BackgroundColor3", role)
                 Theme.bind(t.title, "TextColor3", module.state == "Off" and "muted" or "text")

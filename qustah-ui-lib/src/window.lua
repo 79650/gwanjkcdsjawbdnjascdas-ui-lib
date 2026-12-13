@@ -1098,7 +1098,7 @@ end
 function Window:GetKeyConflicts() return self._keyConflicts or {} end
 
 -- A switch flipped with its key while the menu is hidden shows a short pill at the top of the screen: a dot in the
--- theme's live colour, the switch's name and an ON / OFF badge (grey while off). Its corners follow Settings ›
+-- theme's live colour and the switch's name, with an ON badge while on (off: a grey dot, the name and no badge). Its corners follow Settings ›
 -- Style › Corners. A new press replaces the one on screen.
 function Window:_keyPill(title, on)
     local pill = self._keyPillFrame
@@ -1123,7 +1123,8 @@ function Window:_keyPill(title, on)
     end
     local badge = pill.Badge
     pill.Title.Text = tostring(title or "")
-    badge.State.Text = on and "ON" or "OFF"
+    badge.State.Text = "ON"
+    badge.Visible = on
     Theme.bind(pill.Dot, "BackgroundColor3", on and "live" or "buttonEdge")
     Theme.bind(badge, "BackgroundColor3", on and "live" or "input")
     badge.BackgroundTransparency = on and 0.8 or 0

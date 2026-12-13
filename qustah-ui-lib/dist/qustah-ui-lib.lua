@@ -1836,6 +1836,13 @@ return function(window, cfg)
                     t.pill.Position = UDim2.fromOffset(lead + 9, 20)
                     t.pill.Size = UDim2.new(1, -lead - 17, 0, 12)
                 end
+                -- (an Off module shows just its name, dimmed and centred: no dot, no "OFF")
+                local off = module.state == "Off"
+                t.dot.Visible = not off
+                if off then
+                    t.pill.Visible = false
+                    t.title.Position = UDim2.new(0, t.title.Position.X.Offset, 0.5, -8)
+                end
                 Theme.bind(t.pill, "TextColor3", role)
                 Theme.bind(t.dot, "BackgroundColor3", role)
                 Theme.bind(t.title, "TextColor3", module.state == "Off" and "muted" or "text")
@@ -18129,7 +18136,7 @@ end
 function Window:GetKeyConflicts() return self._keyConflicts or {} end
 
 -- A switch flipped with its key while the menu is hidden shows a short pill at the top of the screen: a dot in the
--- theme's live colour, the switch's name and an ON / OFF badge (grey while off). Its corners follow Settings ›
+-- theme's live colour and the switch's name, with an ON badge while on (off: a grey dot, the name and no badge). Its corners follow Settings ›
 -- Style › Corners. A new press replaces the one on screen.
 function Window:_keyPill(title, on)
     local pill = self._keyPillFrame
@@ -18154,7 +18161,8 @@ function Window:_keyPill(title, on)
     end
     local badge = pill.Badge
     pill.Title.Text = tostring(title or "")
-    badge.State.Text = on and "ON" or "OFF"
+    badge.State.Text = "ON"
+    badge.Visible = on
     Theme.bind(pill.Dot, "BackgroundColor3", on and "live" or "buttonEdge")
     Theme.bind(badge, "BackgroundColor3", on and "live" or "input")
     badge.BackgroundTransparency = on and 0.8 or 0
