@@ -679,10 +679,21 @@ Util.hugText(caption,9,Enum.Font.GothamMedium,function(textWidth)
 button.Size=UDim2.fromOffset(textWidth+(cfg.Icon and 30 or 16),18)
 end)
 local window=self.window
-button.MouseEnter:Connect(function()Theme.tweenTo(caption,"TextColor3","heading",0.1)end)
-button.MouseLeave:Connect(function()Theme.tweenTo(caption,"TextColor3","text",0.1)end)
+local cooldown,cooling,hovered=tonumber(cfg.Cooldown)or 0,false,false
+local function tint()Theme.tweenTo(caption,"TextColor3",cooling and"muted"or(hovered and"heading"or"text"),0.1)end
+button.MouseEnter:Connect(function()hovered=true tint()end)
+button.MouseLeave:Connect(function()hovered=false tint()end)
 button.Activated:Connect(function()
+if cooling then return end
 require("sounds").Play("click")
+if cooldown>0 then
+cooling=true
+tint()
+task.delay(cooldown,function()
+cooling=false
+if button.Parent then tint()end
+end)
+end
 if cfg.Callback then window:_safe(text,cfg.Callback)end
 end)
 local element={Type="HeaderButton",Title=text,Row=button}
@@ -802,11 +813,11 @@ if not drawn then window:ReportError("Server list",err)end
 end)
 end
 srvCurrent=srvRow(1,cfg.Current(),true)
-SrvCard:HeaderButton({Title="Refresh",Callback=refreshServers})
+SrvCard:HeaderButton({Title="Refresh",Cooldown=1.5,Callback=refreshServers})
 local srvBtns=SrvCard:Row()
-srvBtns:Button({Title="Emptiest",Icon="users",Callback=function()srvSort="Smallest"drawServers()end})
-srvBtns:Button({Title="Lowest ping",Icon="wifi",Callback=function()srvSort="Ping"drawServers()end})
-srvBtns:Button({Title="Hop",Icon="shuffle",Style="Primary",Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
+srvBtns:Button({Title="Emptiest",Callback=function()srvSort="Smallest"drawServers()end})
+srvBtns:Button({Title="Lowest ping",Callback=function()srvSort="Ping"drawServers()end})
+srvBtns:Button({Title="Hop",Style="Primary",Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
 if Util.watchInView then
 local requested=false
 window.maid:give(Util.watchInView(srvBox,function(visible)
