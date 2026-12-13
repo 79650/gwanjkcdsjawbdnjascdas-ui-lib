@@ -797,7 +797,7 @@ if not drawn then window:ReportError("Server list",err)end
 end)
 end
 srvCurrent=srvRow(1,cfg.Current(),true)
-SrvCard:HeaderButton({Title="Refresh",Icon="refresh-cw",Callback=refreshServers})
+SrvCard:HeaderButton({Title="Refresh",Callback=refreshServers})
 local srvBtns=SrvCard:Row()
 srvBtns:Button({Title="Emptiest",Icon="users",Callback=function()srvSort="Smallest"drawServers()end})
 srvBtns:Button({Title="Lowest ping",Icon="wifi",Callback=function()srvSort="Ping"drawServers()end})
@@ -14286,8 +14286,10 @@ return maid
 end
 local widthCache,widthCount={},0
 local fontModule
+local textSpare=2
 function Util.textWidth(text,size,font)
 text=tostring(text)
+if text==""then return 0 end
 if typeof(font)~="EnumItem"or font==Enum.Font.Unknown then font=Enum.Font.Gotham end
 if fontModule==nil then
 local ok,module=pcall(require,"font")
@@ -14296,7 +14298,7 @@ end
 local code=font==Enum.Font.Code or font==Enum.Font.RobotoMono
 if fontModule and not code then
 local measured=fontModule.textWidth(text,size,font)
-if measured then return measured end
+if measured then return math.ceil(measured)+textSpare end
 end
 local key=text.."\0"..tostring(size).."\0"..tostring(font)
 local width=widthCache[key]
@@ -14307,7 +14309,7 @@ if widthCount>=1000 then widthCache,widthCount={},0 end
 widthCache[key],widthCount=width,widthCount+1
 end
 if fontModule and not code then width=width*fontModule.drawnScale(size)end
-return width
+return math.ceil(width)+textSpare
 end
 function Util.onTextMetrics(object,fn)
 local ok,font=pcall(require,"font")

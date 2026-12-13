@@ -375,8 +375,12 @@ local widthCache, widthCount = {}, 0
 local fontModule -- (the font module, found on first use: it requires util itself)
 -- (font: an Enum.Font. A label drawn in a font from Roblox's font library or a downloaded one reports
 -- Enum.Font.Unknown, which GetTextSize refuses: Gotham stands in, about as wide.)
+-- (A couple of pixels are added: Roblox lays the glyphs on whole pixels, so text draws a little wider than the
+-- measured sum, and a box fitted to the exact width cuts its last letters short, "Refresh" showing as "Refr…".)
+local textSpare = 2
 function Util.textWidth(text, size, font)
     text = tostring(text)
+    if text == "" then return 0 end
     if typeof(font) ~= "EnumItem" or font == Enum.Font.Unknown then font = Enum.Font.Gotham end
     if fontModule == nil then
         local ok, module = pcall(require, "font")
@@ -386,7 +390,7 @@ function Util.textWidth(text, size, font)
     -- the UI font's own measured character widths (code fonts keep their Enum.Font size)
     if fontModule and not code then
         local measured = fontModule.textWidth(text, size, font)
-        if measured then return measured end
+        if measured then return math.ceil(measured) + textSpare end
     end
     -- until then (or a code font): Roblox's width for the Enum font, at the size it is drawn
     local key = text .. "\0" .. tostring(size) .. "\0" .. tostring(font)
@@ -398,7 +402,7 @@ function Util.textWidth(text, size, font)
         widthCache[key], widthCount = width, widthCount + 1
     end
     if fontModule and not code then width = width * fontModule.drawnScale(size) end
-    return width
+    return math.ceil(width) + textSpare
 end
 -- Util.onTextMetrics(object, fn): fn runs whenever text widths change (another font, text size, a measured font)
 -- while `object` is alive, so something laid out by Util.textWidth can size itself again.

@@ -875,7 +875,7 @@ end
 srvCurrent = srvRow(1, cfg.Current(), true)
 
 -- Refresh in the title row; under the list the two sorts and Hop (the hub's OnHop picks where to)
-SrvCard:HeaderButton({ Title = "Refresh", Icon = "refresh-cw", Callback = refreshServers })
+SrvCard:HeaderButton({ Title = "Refresh", Callback = refreshServers })
 local srvBtns = SrvCard:Row()
 srvBtns:Button({ Title = "Emptiest", Icon = "users", Callback = function() srvSort = "Smallest" drawServers() end })
 srvBtns:Button({ Title = "Lowest ping", Icon = "wifi", Callback = function() srvSort = "Ping" drawServers() end })
