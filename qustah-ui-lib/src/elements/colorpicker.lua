@@ -5,8 +5,8 @@
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
 -- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
--- Action = { Title = "Apply", Callback = function(color, transparency) end }: a small button on the row, joined to the
--- left of the swatch (one piece), hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
+-- Action = { Title = "Apply", Callback = function(color, transparency) end }: accent text on the row, left of the
+-- swatch, with the row highlighted; hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
 -- Callback. element.ActionVisible says whether it shows.
 -- The open panel is only redrawn while it is visible; changes made while it is closed (Rainbow, :Set) are drawn when
 -- it opens again, so a closed picker with Rainbow on costs almost nothing.
@@ -26,30 +26,24 @@ return function(card, cfg)
     })
     corner(swatch, 5)
     Theme.bind(stroke(swatch, nil, 0.2), "Color", "buttonEdge")
-    -- the Action button joins the swatch into one piece (button | colour) while it shows; the swatch hides meanwhile
-    local actionGroup, actionButton, actionSwatch
+    -- while the Action shows, the row is highlighted (a tinted band behind it, the title in the accent colour) and the
+    -- action sits as accent text left of the swatch; hovering it darkens the band
+    local actionButton, actionBand
     if action then
-        actionGroup = create("CanvasGroup", {
-            Name = "ActionGroup", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(86, 18),
-            BorderSizePixel = 0, BackgroundTransparency = 1, Visible = false, Parent = row,
+        actionBand = create("Frame", {
+            Name = "ActionBand", Position = UDim2.new(0, -6, 0, 2), Size = UDim2.new(1, 12, 1, -4), BorderSizePixel = 0,
+            Visible = false, ZIndex = 0, Parent = row,
         })
-        corner(actionGroup, 5)
-        Theme.bind(stroke(actionGroup, nil, 0.3), "Color", "accent")
+        Theme.bind(actionBand, "BackgroundColor3", "accentDeep")
+        corner(actionBand, 6)
         actionButton = create("TextButton", {
-            Name = "Action", Text = tostring(action.Title or "Apply"), TextSize = 10, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
-            Size = UDim2.new(0, 52, 1, 0), BorderSizePixel = 0, Parent = actionGroup,
+            Name = "Action", Text = tostring(action.Title or "Apply"), TextSize = 11, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
+            BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(44, 20),
+            TextXAlignment = Enum.TextXAlignment.Right, Visible = false, Parent = row,
         })
-        Theme.bind(actionButton, "BackgroundColor3", "accentDeep")
         Theme.bind(actionButton, "TextColor3", "accent")
-        -- hover: the button gets darker (its theme colour, a step towards black)
-        actionButton.MouseEnter:Connect(function() Util.tween(actionButton, 0.1, { BackgroundColor3 = Theme.get("accentDeep"):Lerp(Color3.new(0, 0, 0), 0.45) }) end)
-        actionButton.MouseLeave:Connect(function() Theme.tweenTo(actionButton, "BackgroundColor3", "accentDeep", 0.1) end)
-        local divider = create("Frame", { Position = UDim2.fromOffset(52, 0), Size = UDim2.new(0, 1, 1, 0), BorderSizePixel = 0, ZIndex = 2, Parent = actionGroup })
-        Theme.bind(divider, "BackgroundColor3", "accent")
-        actionSwatch = create("TextButton", {
-            Name = "ActionSwatch", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(53, 0), Size = UDim2.new(1, -53, 1, 0),
-            BorderSizePixel = 0, Parent = actionGroup,
-        })
+        actionButton.MouseEnter:Connect(function() Util.tween(actionBand, 0.1, { BackgroundColor3 = Theme.get("accentDeep"):Lerp(Color3.new(0, 0, 0), 0.45) }) end)
+        actionButton.MouseLeave:Connect(function() Theme.tweenTo(actionBand, "BackgroundColor3", "accentDeep", 0.1) end)
     end
 
     -- panel (opens under the row): a hue wheel on the left with the colour in its middle, Sat / Bright (and Opacity
@@ -194,7 +188,6 @@ return function(card, cfg)
         local color = Color3.fromHSV(h, s, v)
         swatch.BackgroundColor3 = color
         if alphaMode then swatch.BackgroundTransparency = alpha * 0.85 end
-        if actionSwatch then actionSwatch.BackgroundColor3, actionSwatch.BackgroundTransparency = color, swatch.BackgroundTransparency end
         if not panel.Visible then dirty = true return end
         dirty = false
         buildRing()
@@ -238,10 +231,10 @@ return function(card, cfg)
     function element:Get() return self.Value, self.Transparency end
     element.ActionVisible = false
     function element:ShowAction(on)
-        self.ActionVisible = on == true and actionGroup ~= nil
-        if actionGroup then
-            actionGroup.Visible = self.ActionVisible
-            swatch.Visible = not self.ActionVisible
+        self.ActionVisible = on == true and actionButton ~= nil
+        if actionButton then
+            actionButton.Visible, actionBand.Visible = self.ActionVisible, self.ActionVisible
+            Theme.tweenTo(title, "TextColor3", self.ActionVisible and "accent" or (cfg.Risky and "danger" or "text"), 0.1)
         end
     end
     if actionButton then
@@ -359,7 +352,6 @@ return function(card, cfg)
     local function toggleOpen() if not element.Locked then element:SetOpen(not panel.Visible) end end
     row.Activated:Connect(toggleOpen)
     swatch.Activated:Connect(toggleOpen)
-    if actionSwatch then actionSwatch.Activated:Connect(toggleOpen) end
 
     local default = cfg.Default
     if type(default) == "string" then default = Util.fromHex(default) end

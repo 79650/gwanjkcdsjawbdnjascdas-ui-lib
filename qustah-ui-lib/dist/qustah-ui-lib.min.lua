@@ -3558,28 +3558,22 @@ Position=UDim2.new(1,0,0.5,0),Size=UDim2.fromOffset(34,18),Parent=row,
 })
 corner(swatch,5)
 Theme.bind(stroke(swatch,nil,0.2),"Color","buttonEdge")
-local actionGroup,actionButton,actionSwatch
+local actionButton,actionBand
 if action then
-actionGroup=create("CanvasGroup",{
-Name="ActionGroup",AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),Size=UDim2.fromOffset(86,18),
-BorderSizePixel=0,BackgroundTransparency=1,Visible=false,Parent=row,
+actionBand=create("Frame",{
+Name="ActionBand",Position=UDim2.new(0,-6,0,2),Size=UDim2.new(1,12,1,-4),BorderSizePixel=0,
+Visible=false,ZIndex=0,Parent=row,
 })
-corner(actionGroup,5)
-Theme.bind(stroke(actionGroup,nil,0.3),"Color","accent")
+Theme.bind(actionBand,"BackgroundColor3","accentDeep")
+corner(actionBand,6)
 actionButton=create("TextButton",{
-Name="Action",Text=tostring(action.Title or"Apply"),TextSize=10,Font=Enum.Font.GothamMedium,AutoButtonColor=false,
-Size=UDim2.new(0,52,1,0),BorderSizePixel=0,Parent=actionGroup,
+Name="Action",Text=tostring(action.Title or"Apply"),TextSize=11,Font=Enum.Font.GothamMedium,AutoButtonColor=false,
+BackgroundTransparency=1,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-42,0.5,0),Size=UDim2.fromOffset(44,20),
+TextXAlignment=Enum.TextXAlignment.Right,Visible=false,Parent=row,
 })
-Theme.bind(actionButton,"BackgroundColor3","accentDeep")
 Theme.bind(actionButton,"TextColor3","accent")
-actionButton.MouseEnter:Connect(function()Util.tween(actionButton,0.1,{BackgroundColor3=Theme.get("accentDeep"):Lerp(Color3.new(0,0,0),0.45)})end)
-actionButton.MouseLeave:Connect(function()Theme.tweenTo(actionButton,"BackgroundColor3","accentDeep",0.1)end)
-local divider=create("Frame",{Position=UDim2.fromOffset(52,0),Size=UDim2.new(0,1,1,0),BorderSizePixel=0,ZIndex=2,Parent=actionGroup})
-Theme.bind(divider,"BackgroundColor3","accent")
-actionSwatch=create("TextButton",{
-Name="ActionSwatch",Text="",AutoButtonColor=false,Position=UDim2.fromOffset(53,0),Size=UDim2.new(1,-53,1,0),
-BorderSizePixel=0,Parent=actionGroup,
-})
+actionButton.MouseEnter:Connect(function()Util.tween(actionBand,0.1,{BackgroundColor3=Theme.get("accentDeep"):Lerp(Color3.new(0,0,0),0.45)})end)
+actionButton.MouseLeave:Connect(function()Theme.tweenTo(actionBand,"BackgroundColor3","accentDeep",0.1)end)
 end
 local alphaMode=cfg.Alpha==true or tonumber(cfg.Transparency)~=nil
 local wheelSize,ringWidth,top=96,12,4
@@ -3707,7 +3701,6 @@ local function render()
 local color=Color3.fromHSV(h,s,v)
 swatch.BackgroundColor3=color
 if alphaMode then swatch.BackgroundTransparency=alpha*0.85 end
-if actionSwatch then actionSwatch.BackgroundColor3,actionSwatch.BackgroundTransparency=color,swatch.BackgroundTransparency end
 if not panel.Visible then dirty=true return end
 dirty=false
 buildRing()
@@ -3751,10 +3744,10 @@ end
 function element:Get()return self.Value,self.Transparency end
 element.ActionVisible=false
 function element:ShowAction(on)
-self.ActionVisible=on==true and actionGroup~=nil
-if actionGroup then
-actionGroup.Visible=self.ActionVisible
-swatch.Visible=not self.ActionVisible
+self.ActionVisible=on==true and actionButton~=nil
+if actionButton then
+actionButton.Visible,actionBand.Visible=self.ActionVisible,self.ActionVisible
+Theme.tweenTo(title,"TextColor3",self.ActionVisible and"accent"or(cfg.Risky and"danger"or"text"),0.1)
 end
 end
 if actionButton then
@@ -3868,7 +3861,6 @@ end)
 local function toggleOpen()if not element.Locked then element:SetOpen(not panel.Visible)end end
 row.Activated:Connect(toggleOpen)
 swatch.Activated:Connect(toggleOpen)
-if actionSwatch then actionSwatch.Activated:Connect(toggleOpen)end
 local default=cfg.Default
 if type(default)=="string"then default=Util.fromHex(default)end
 element:Set(typeof(default)=="Color3"and default or Color3.new(1,1,1),true)
