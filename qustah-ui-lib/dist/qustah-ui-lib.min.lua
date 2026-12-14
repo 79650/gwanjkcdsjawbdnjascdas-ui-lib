@@ -3550,13 +3550,26 @@ local Base=require("elements/base")
 local create,corner,stroke=Util.create,Util.corner,Util.stroke
 return function(card,cfg)
 local window=card.window
-local row,title,desc=Base.row(card,cfg,cfg.Desc and 40 or 30,{right=60,button=true})
+local action=type(cfg.Action)=="table"and cfg.Action or nil
+local row,title,desc=Base.row(card,cfg,cfg.Desc and 40 or 30,{right=action and 120 or 60,button=true})
 local swatch=create("TextButton",{
 Name="Swatch",Text="",AutoButtonColor=false,BorderSizePixel=0,AnchorPoint=Vector2.new(1,0.5),
 Position=UDim2.new(1,0,0.5,0),Size=UDim2.fromOffset(34,18),Parent=row,
 })
 corner(swatch,5)
 Theme.bind(stroke(swatch,nil,0.2),"Color","buttonEdge")
+local actionButton
+if action then
+actionButton=create("TextButton",{
+Name="Action",Text=tostring(action.Title or"Apply"),TextSize=10,Font=Enum.Font.GothamMedium,AutoButtonColor=false,
+AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-42,0.5,0),Size=UDim2.fromOffset(52,20),BorderSizePixel=0,
+Visible=false,Parent=row,
+})
+Theme.bind(actionButton,"BackgroundColor3","accentDeep")
+Theme.bind(actionButton,"TextColor3","accent")
+corner(actionButton,5)
+Theme.bind(stroke(actionButton,nil,0.45),"Color","accent")
+end
 local alphaMode=cfg.Alpha==true or tonumber(cfg.Transparency)~=nil
 local wheelSize,ringWidth,top=96,12,4
 local panel=create("Frame",{
@@ -3724,6 +3737,17 @@ h,s,v=color:ToHSV()
 commit(silent,true)
 end
 function element:Get()return self.Value,self.Transparency end
+element.ActionVisible=false
+function element:ShowAction(on)
+self.ActionVisible=on==true and actionButton~=nil
+if actionButton then actionButton.Visible=self.ActionVisible end
+end
+if actionButton then
+actionButton.Activated:Connect(function()
+if element.Locked or type(action.Callback)~="function"then return end
+element:_call(action.Callback,element.Value,element.Transparency)
+end)
+end
 function element:SetTransparency(value,silent)
 alpha=math.clamp(tonumber(value)or 0,0,1)
 commit(silent,true)

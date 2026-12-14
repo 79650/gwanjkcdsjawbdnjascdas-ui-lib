@@ -5,6 +5,9 @@
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
 -- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
+-- Action = { Title = "Apply", Callback = function(color, transparency) end }: a small button on the row, left of the
+-- swatch, hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
+-- Callback. element.ActionVisible says whether it shows.
 -- The open panel is only redrawn while it is visible; changes made while it is closed (Rainbow, :Set) are drawn when
 -- it opens again, so a closed picker with Rainbow on costs almost nothing.
 local Util = require("util")
@@ -15,13 +18,26 @@ local create, corner, stroke = Util.create, Util.corner, Util.stroke
 
 return function(card, cfg)
     local window = card.window
-    local row, title, desc = Base.row(card, cfg, cfg.Desc and 40 or 30, { right = 60, button = true })
+    local action = type(cfg.Action) == "table" and cfg.Action or nil
+    local row, title, desc = Base.row(card, cfg, cfg.Desc and 40 or 30, { right = action and 120 or 60, button = true })
     local swatch = create("TextButton", {
         Name = "Swatch", Text = "", AutoButtonColor = false, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5),
         Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(34, 18), Parent = row,
     })
     corner(swatch, 5)
     Theme.bind(stroke(swatch, nil, 0.2), "Color", "buttonEdge")
+    local actionButton
+    if action then
+        actionButton = create("TextButton", {
+            Name = "Action", Text = tostring(action.Title or "Apply"), TextSize = 10, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
+            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(52, 20), BorderSizePixel = 0,
+            Visible = false, Parent = row,
+        })
+        Theme.bind(actionButton, "BackgroundColor3", "accentDeep")
+        Theme.bind(actionButton, "TextColor3", "accent")
+        corner(actionButton, 5)
+        Theme.bind(stroke(actionButton, nil, 0.45), "Color", "accent")
+    end
 
     -- panel (opens under the row): a hue wheel on the left with the colour in its middle, Sat / Bright (and Opacity
     -- in Alpha mode) bars with value boxes on the right, then HEX · Rainbow · Done
@@ -206,6 +222,17 @@ return function(card, cfg)
         commit(silent, true)
     end
     function element:Get() return self.Value, self.Transparency end
+    element.ActionVisible = false
+    function element:ShowAction(on)
+        self.ActionVisible = on == true and actionButton ~= nil
+        if actionButton then actionButton.Visible = self.ActionVisible end
+    end
+    if actionButton then
+        actionButton.Activated:Connect(function()
+            if element.Locked or type(action.Callback) ~= "function" then return end
+            element:_call(action.Callback, element.Value, element.Transparency)
+        end)
+    end
     function element:SetTransparency(value, silent)
         alpha = math.clamp(tonumber(value) or 0, 0, 1)
         commit(silent, true)
