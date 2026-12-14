@@ -4066,24 +4066,34 @@ return function(card, cfg)
         Name = "Wheel", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0,
         Position = UDim2.fromOffset(0, top), Size = UDim2.fromOffset(wheelSize, wheelSize), Parent = panel,
     })
-    -- the ring is built from short segments the first time the panel opens (no image asset needed)
+    local function round(object) create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = object }) end
+    -- the ring is built from short segments the first time the panel opens (no image asset needed). The segments are
+    -- a little wider than the ring; a round CanvasGroup cuts their outer ends and a card-coloured disc covers their
+    -- inner ends, so both edges of the ring come out smooth instead of stepped.
     local ringBuilt = false
     local function buildRing()
         if ringBuilt then return end
         ringBuilt = true
-        local segments, radius = 72, wheelSize / 2 - ringWidth / 2
-        local arc = 2 * math.pi * radius / segments + 1.2
+        local clip = create("CanvasGroup", { Name = "Ring", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Active = false, Parent = wheel })
+        round(clip)
+        local segments, radius = 120, wheelSize / 2 - ringWidth / 2
+        local arc = 2 * math.pi * radius / segments + 1.5
         for i = 0, segments - 1 do
             local t = i / segments
             local angle = t * 2 * math.pi
             create("Frame", {
                 Name = "Segment", AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, BackgroundColor3 = Color3.fromHSV(t, 1, 1),
                 Position = UDim2.new(0.5, radius * math.sin(angle), 0.5, -radius * math.cos(angle)),
-                Size = UDim2.fromOffset(arc, ringWidth), Rotation = math.deg(angle), Active = false, Parent = wheel,
+                Size = UDim2.fromOffset(arc, ringWidth + 8), Rotation = math.deg(angle), Active = false, Parent = clip,
             })
         end
+        local hole = create("Frame", {
+            Name = "Hole", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BorderSizePixel = 0, ZIndex = 2,
+            Size = UDim2.fromOffset(wheelSize - ringWidth * 2, wheelSize - ringWidth * 2), Active = false, Parent = clip,
+        })
+        round(hole)
+        Theme.bind(hole, "BackgroundColor3", "card")
     end
-    local function round(object) create("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = object }) end
     -- the colour itself, in the middle of the ring (over a dark / light split so transparency shows)
     local previewBacking = create("Frame", {
         AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(wheelSize - ringWidth * 2 - 16, wheelSize - ringWidth * 2 - 16),
