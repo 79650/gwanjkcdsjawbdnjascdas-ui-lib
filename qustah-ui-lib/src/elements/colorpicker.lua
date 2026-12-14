@@ -1,9 +1,9 @@
 -- card:ColorPicker({ Title, Desc, Flag, Default = Color3, Callback = function(color) end, Locked })
--- Click the swatch to open the picker under the row: a hue wheel with the colour in its middle, Saturation /
--- Brightness (and Transparency) bars beside it, then HEX · Rainbow · Done.
+-- Click the swatch to open the picker under the row: a hue wheel with the colour in its middle, Sat / Bright (and
+-- Opacity) bars beside it, each with a 0-100 value box, then HEX · Rainbow · Done.
 -- Apply = true: edits only preview until Apply is pressed (closing without Apply reverts).
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
--- Alpha = true (or Transparency = 0.3): a Transparency bar; Callback(color, transparency),
+-- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
 -- The open panel is only redrawn while it is visible; changes made while it is closed (Rainbow, :Set) are drawn when
 -- it opens again, so a closed picker with Rainbow on costs almost nothing.
@@ -23,8 +23,8 @@ return function(card, cfg)
     corner(swatch, 5)
     Theme.bind(stroke(swatch, nil, 0.2), "Color", "buttonEdge")
 
-    -- panel (opens under the row): a hue wheel on the left with the colour in its middle, Saturation / Brightness
-    -- (and Transparency in Alpha mode) bars on the right, then HEX · Rainbow · Done
+    -- panel (opens under the row): a hue wheel on the left with the colour in its middle, Sat / Bright (and Opacity
+    -- in Alpha mode) bars with value boxes on the right, then HEX · Rainbow · Done
     local alphaMode = cfg.Alpha == true or tonumber(cfg.Transparency) ~= nil
     local wheelSize, ringWidth, top = 96, 12, 4
     local panel = create("Frame", {
@@ -81,42 +81,45 @@ return function(card, cfg)
     round(knobRing)
     Theme.bind(stroke(knobRing, nil, 0.05, 2), "Color", "text")
 
-    -- right column: labelled bars
+    -- right column: thin bars, each with its name above and a value box (0-100, type to set) on the right
     local column = wheelSize + 12
     local barCount = alphaMode and 3 or 2
-    local by = top + math.floor((wheelSize - barCount * 28 + 4) / 2)
-    local function barCursor(parent)
-        local c = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(4, 14), BorderSizePixel = 0, ZIndex = 3, Parent = parent })
-        corner(c, 3)
-        Theme.bind(c, "BackgroundColor3", "text")
-        stroke(c, Color3.new(0, 0, 0), 0.4, 1)
-        return c
-    end
+    local by = top + math.floor((wheelSize - barCount * 34) / 2) + 2
     local function bar(name, text)
-        local label = Util.label(panel, text, 9, { Position = UDim2.fromOffset(column, by), Size = UDim2.new(1, -column, 0, 11) })
+        local label = Util.label(panel, text, 9, { Position = UDim2.fromOffset(column, by), Size = UDim2.new(1, -column - 40, 0, 11) })
         Theme.bind(label, "TextColor3", "muted")
-        local value = Util.label(panel, "", 9, { Position = UDim2.fromOffset(column, by), Size = UDim2.new(1, -column, 0, 11), TextXAlignment = Enum.TextXAlignment.Right })
-        Theme.bind(value, "TextColor3", "muted")
-        local backing = create("Frame", { Name = name .. "Backing", BorderSizePixel = 0, Position = UDim2.fromOffset(column, by + 13), Size = UDim2.new(1, -column, 0, 10), Parent = panel })
-        Theme.bind(backing, "BackgroundColor3", "input")
-        corner(backing, 5)
-        Theme.bind(stroke(backing, nil, 0.3), "Color", "buttonEdge")
-        local button = create("TextButton", { Name = name, Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), Parent = backing })
-        corner(button, 5)
-        local gradient = create("UIGradient", { Parent = button })
-        by = by + 28
-        return button, gradient, barCursor(backing), value, backing
+        local track = create("Frame", { Name = name .. "Track", BorderSizePixel = 0, Position = UDim2.fromOffset(column + 2, by + 16), Size = UDim2.new(1, -column - 48, 0, 4), Parent = panel })
+        Theme.bind(track, "BackgroundColor3", "input")
+        round(track)
+        local fill = create("Frame", { BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = track })
+        round(fill)
+        local gradient = create("UIGradient", { Parent = fill })
+        local knob = create("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(10, 10), BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 3, Parent = track })
+        round(knob)
+        Theme.bind(stroke(knob, nil, 0, 2), "Color", "card")
+        -- a taller invisible hit area over the thin track, so it is easy to grab
+        local hit = create("TextButton", { Name = name, Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5),
+            Position = UDim2.new(0, -2, 0.5, 0), Size = UDim2.new(1, 4, 0, 16), ZIndex = 4, Parent = track })
+        local box = create("TextBox", {
+            Name = name .. "Value", BorderSizePixel = 0, Text = "", TextSize = 10, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false,
+            AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, by + 8), Size = UDim2.fromOffset(34, 20), Parent = panel,
+        })
+        Theme.bind(box, "BackgroundColor3", "input")
+        Theme.bind(box, "TextColor3", "text")
+        corner(box, 5)
+        Theme.bind(stroke(box), "Color", "buttonEdge")
+        by = by + 34
+        return hit, fill, gradient, knob, box, track
     end
-    local satBar, satGradient, satCursor, satValue = bar("Saturation", "Saturation")
-    local valBar, valGradient, valCursor, valValue = bar("Brightness", "Brightness")
-    local alphaBar, alphaCursor, alphaValue
+    local satBar, _, satGradient, satCursor, satValue = bar("Saturation", "Sat")
+    local valBar, _, valGradient, valCursor, valValue = bar("Brightness", "Bright")
+    local alphaBar, alphaFill, alphaCursor, alphaValue
     if alphaMode then
-        local gradient, backing
-        alphaBar, gradient, alphaCursor, alphaValue, backing = bar("Alpha", "Transparency")
-        gradient.Transparency = NumberSequence.new(0, 1)
-        local light = create("Frame", { BorderSizePixel = 0, Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromRGB(205, 205, 210), BackgroundTransparency = 0.55, Parent = backing })
-        corner(light, 5)
-        alphaBar.ZIndex = 2                                    -- the colour sits above the light half
+        local gradient, track
+        alphaBar, alphaFill, gradient, alphaCursor, alphaValue, track = bar("Alpha", "Opacity")
+        gradient.Transparency = NumberSequence.new(1, 0)       -- see-through on the left, solid on the right
+        local light = create("Frame", { BorderSizePixel = 0, Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromRGB(205, 205, 210), BackgroundTransparency = 0.55, Parent = track })
+        round(light)
     end
 
     -- footer: HEX · Rainbow · Done
@@ -129,7 +132,10 @@ return function(card, cfg)
     Theme.bind(hex, "TextColor3", "text")
     corner(hex, 6)
     Theme.bind(stroke(hex), "Color", "buttonEdge")
-    create("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = hex })
+    create("UIPadding", { PaddingLeft = UDim.new(0, 26), Parent = hex })
+    -- the colour dot inside the box's left padding (a sibling over it, so the padding can't move it)
+    local hexDot = create("Frame", { Position = UDim2.fromOffset(8, y + 5), Size = UDim2.fromOffset(12, 12), BorderSizePixel = 0, ZIndex = 2, Parent = panel })
+    corner(hexDot, 3)
     local function footerButton(name, text, x, primary)
         local b = create("TextButton", {
             Name = name, Position = UDim2.new(x, 3, 0, y), Size = UDim2.new(0.25, -4, 0, 22),
@@ -172,13 +178,15 @@ return function(card, cfg)
         valGradient.Color = ColorSequence.new(Color3.new(0, 0, 0), Color3.fromHSV(h, s, 1))
         satCursor.Position = UDim2.fromScale(s, 0.5)
         valCursor.Position = UDim2.fromScale(v, 0.5)
-        satValue.Text = tostring(math.floor(s * 100 + 0.5))
-        valValue.Text = tostring(math.floor(v * 100 + 0.5))
+        if not satValue:IsFocused() then satValue.Text = tostring(math.floor(s * 100 + 0.5)) end
+        if not valValue:IsFocused() then valValue.Text = tostring(math.floor(v * 100 + 0.5)) end
         if not hex:IsFocused() then hex.Text = "#" .. Util.toHex(color) end
+        hexDot.BackgroundColor3 = color
         if alphaMode then
-            alphaBar.BackgroundColor3 = color
-            alphaCursor.Position = UDim2.fromScale(alpha, 0.5)
-            alphaValue.Text = math.floor(alpha * 100 + 0.5) .. "%"
+            hexDot.BackgroundTransparency = alpha
+            alphaFill.BackgroundColor3 = color
+            alphaCursor.Position = UDim2.fromScale(1 - alpha, 0.5)
+            if not alphaValue:IsFocused() then alphaValue.Text = tostring(math.floor((1 - alpha) * 100 + 0.5)) end
         end
     end
     local applyMode = cfg.Apply == true
@@ -284,7 +292,17 @@ return function(card, cfg)
     end)
     drag(satBar, function(x) s = x end)
     drag(valBar, function(x) v = x end)
-    if alphaBar then drag(alphaBar, function(x) alpha = math.floor(x * 100 + 0.5) / 100 end) end
+    if alphaBar then drag(alphaBar, function(x) alpha = 1 - math.floor(x * 100 + 0.5) / 100 end) end
+    -- value boxes: 0-100 (Opacity is the opposite of the stored transparency)
+    local function valueBox(box, set)
+        box.FocusLost:Connect(function()
+            local n = tonumber(box.Text)
+            if n and not element.Locked then set(math.clamp(n, 0, 100) / 100) commit() else render() end
+        end)
+    end
+    valueBox(satValue, function(n) s = n end)
+    valueBox(valValue, function(n) v = n end)
+    if alphaValue then valueBox(alphaValue, function(n) alpha = 1 - n end) end
     hex.FocusLost:Connect(function()
         local color = Util.fromHex(hex.Text)
         if color and not element.Locked then h, s, v = color:ToHSV() commit() else render() end
