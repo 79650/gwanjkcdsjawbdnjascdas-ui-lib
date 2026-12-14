@@ -6602,6 +6602,19 @@ local holder=create("Frame",{Name="Slots",BackgroundTransparency=1,
 Size=UDim2.new(1,0,0,Parts.gridHeight(count,columns,gap,height)),LayoutOrder=card:_order(),Parent=card.body})
 local element=Base.element(card,"Slots",cfg,holder,nil,nil)
 local boxes={}
+local selectable=cfg.Selectable==true
+element.Selected=selectable and math.clamp(math.floor(tonumber(cfg.Default)or 1),1,count)or nil
+local function paintSelected()
+if not selectable then return end
+for index,box in ipairs(boxes)do
+local on=index==element.Selected
+Theme.bind(box.button,"BackgroundColor3",on and"buttonEdge"or"input")
+Theme.bind(box.edge,"Color",on and"accent"or"buttonEdge")
+box.edge.Thickness=on and 1.5 or 1
+Theme.bind(box.title,"TextColor3",on and"heading"or"muted")
+end
+end
+local function restingColor(index)return selectable and index==element.Selected and"buttonEdge"or"input"end
 local function show(index,text)
 local box=boxes[index]
 if not box then return false end
@@ -6633,19 +6646,26 @@ Theme.bind(title,"TextColor3","muted")
 local value=label(button,empty,10,{Name="Value",Position=UDim2.fromOffset(9,20),
 Size=UDim2.new(1,-18,0,16),Font=Enum.Font.GothamMedium})
 Theme.bind(value,"TextColor3","muted")
-boxes[index]={button=button,value=value,edge=edge}
+boxes[index]={button=button,value=value,edge=edge,title=title}
 button.MouseEnter:Connect(function()if not element.Locked then Theme.tweenTo(button,"BackgroundColor3","hover",0.1)end end)
-button.MouseLeave:Connect(function()Theme.tweenTo(button,"BackgroundColor3","input",0.1)end)
+button.MouseLeave:Connect(function()Theme.tweenTo(button,"BackgroundColor3",restingColor(index),0.1)end)
 button.Activated:Connect(function()
 if element.Locked then return end
 require("sounds").Play("click")
+if selectable then element.Selected=index paintSelected()end
 if cfg.Callback then card.window:_safe(word.." "..index,cfg.Callback,index)end
-if show(index,read(index))then
+if show(index,read(index))and not selectable then
 Theme.bind(edge,"Color","accent")
 task.delay(0.6,function()if button.Parent then Theme.tweenTo(edge,"Color","buttonEdge",0.3)end end)
 end
 end)
 show(index,read(index))
+end
+paintSelected()
+function element:Select(index)
+if not selectable or not boxes[index]then return end
+self.Selected=index
+paintSelected()
 end
 function element:Set(index,text)show(index,text)end
 function element:Get(index)local box=boxes[index]return box and box.value.Text~=empty and box.value.Text or nil end
