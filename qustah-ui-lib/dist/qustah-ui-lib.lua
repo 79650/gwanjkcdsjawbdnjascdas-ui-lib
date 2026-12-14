@@ -10118,19 +10118,18 @@ return function(card, cfg)
 
     ------------------------------------------------------------ inline slider
     -- Slider = { Flag, Min, Max, Step, Default, Suffix, Callback }: a small slider on the same line, between the title
-    -- and the switch ("Stop at spins ━━●━ 500 [x]"). It is its own element (element.Slider) with its own flag.
+    -- and the switch ("Stop at spins ━━●━ [x]"), centred on the switch. Its value shows above the knob only while the
+    -- pointer is on it or it is dragged. It is its own element (element.Slider) with its own flag.
     if type(cfg.Slider) == "table" then
         local sc = cfg.Slider
         local min, max = tonumber(sc.Min) or 0, tonumber(sc.Max) or 100
         local step = tonumber(sc.Step) or 1
         local suffix = tostring(sc.Suffix or "")
         local reserve = box and 30 or 50
-        local zone = create("Frame", { Name = "InlineSlider", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -reserve, 0, cfg.Desc and 12 or row.Size.Y.Offset / 2), Size = UDim2.new(0.5, -reserve, 0, 18), Parent = row })
+        local zone = create("Frame", { Name = "InlineSlider", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -reserve, 0.5, 0), Size = UDim2.new(0.5, -reserve, 0, 18), Parent = row })
         title.Size = UDim2.new(0.5, -6, 0, title.Size.Y.Offset)
-        if desc then desc.Size = UDim2.new(1, -reserve, 0, 14) end
-        local valueLabel = Util.label(zone, "", 9, { Name = "Value", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(40, 14), TextXAlignment = Enum.TextXAlignment.Right })
-        Theme.bind(valueLabel, "TextColor3", "muted")
-        local track = create("Frame", { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.new(1, -52, 0, 3), BorderSizePixel = 0, Parent = zone })
+        if desc then desc.Size = UDim2.new(0.5, -6, 0, 14) end      -- (the slider sits beside it now)
+        local track = create("Frame", { Name = "Track", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.new(1, -8, 0, 3), BorderSizePixel = 0, Parent = zone })
         Theme.bind(track, "BackgroundColor3", "buttonEdge")
         corner(track, 2)
         local fill = create("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BorderSizePixel = 0, Parent = track })
@@ -10139,7 +10138,11 @@ return function(card, cfg)
         local knob = create("Frame", { Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromOffset(9, 9), BorderSizePixel = 0, ZIndex = 2, Parent = track })
         Theme.bind(knob, "BackgroundColor3", "heading")
         corner(knob, 5)
-        local hit = create("TextButton", { Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(0, -3), Size = UDim2.new(1, -44, 1, 6), ZIndex = 3, Parent = zone })
+        -- the value: a small tag above the knob, shown while the pointer is on the slider or it is dragged
+        local valueLabel = Util.label(knob, "", 9, { Name = "Value", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -4),
+            Size = UDim2.fromOffset(40, 14), TextXAlignment = Enum.TextXAlignment.Center, Visible = false, ZIndex = 4 })
+        Theme.bind(valueLabel, "TextColor3", "heading")
+        local hit = create("TextButton", { Name = "Hit", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Position = UDim2.fromOffset(0, -3), Size = UDim2.new(1, 0, 1, 6), ZIndex = 3, Parent = zone })
         local sub = Base.element(card, "Slider", { Title = tostring(cfg.Title) .. " amount", Flag = sc.Flag, Callback = sc.Callback }, zone, nil, nil)
         local function format(v) return (step < 1 and string.format("%.2f", v):gsub("0+$", ""):gsub("%.$", "") or tostring(math.floor(v + 0.5))) .. suffix end
         local function paint()
@@ -10151,7 +10154,10 @@ return function(card, cfg)
             local dim = not element.Value                              -- greyed while the toggle is off
             track.BackgroundTransparency, fill.BackgroundTransparency, knob.BackgroundTransparency = dim and 0.5 or 0, dim and 0.6 or 0, dim and 0.4 or 0
         end
-        local dragging = false
+        local dragging, hovering = false, false
+        local function showValue() valueLabel.Visible = dragging or hovering end
+        hit.MouseEnter:Connect(function() hovering = true showValue() end)
+        hit.MouseLeave:Connect(function() hovering = false showValue() end)
         function sub:Set(value, silent)
             value = tonumber(value)
             if not value then paint() return end
@@ -10170,9 +10176,11 @@ return function(card, cfg)
         hit.InputBegan:Connect(function(input)
             if not Util.isPress(input) or sub.Locked or element.Locked then return end
             dragging = true
+            showValue()
             fromPoint(Util.pointer(input))
             window:_beginDrag(input, fromPoint, function()
                 dragging = false
+                showValue()
                 sub:_fire(sub.Value, false, false)                     -- released: the final value
             end)
         end)
