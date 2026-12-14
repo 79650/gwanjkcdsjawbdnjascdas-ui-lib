@@ -3572,6 +3572,8 @@ Size=UDim2.new(0,52,1,0),BorderSizePixel=0,Parent=actionGroup,
 })
 Theme.bind(actionButton,"BackgroundColor3","accentDeep")
 Theme.bind(actionButton,"TextColor3","accent")
+actionButton.MouseEnter:Connect(function()Util.tween(actionButton,0.1,{BackgroundColor3=Theme.get("accentDeep"):Lerp(Color3.new(0,0,0),0.45)})end)
+actionButton.MouseLeave:Connect(function()Theme.tweenTo(actionButton,"BackgroundColor3","accentDeep",0.1)end)
 local divider=create("Frame",{Position=UDim2.fromOffset(52,0),Size=UDim2.new(0,1,1,0),BorderSizePixel=0,ZIndex=2,Parent=actionGroup})
 Theme.bind(divider,"BackgroundColor3","accent")
 actionSwatch=create("TextButton",{
