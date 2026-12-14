@@ -8,6 +8,16 @@ local Stats = { fps = 0, ping = 0, history = { fps = {}, ping = {} }, running = 
 local listeners = {}
 local HISTORY = 60
 
+-- the ping Roblox itself shows (Shift+F3 / Performance Stats: Stats.Network.ServerStatsItem["Data Ping"], ms, kept
+-- up to date); when that cannot be read, GetNetworkPing doubled (which Roblox refreshes only every ~5 s)
+function Stats.readPing()
+    local ok, value = pcall(function() return Services.Stats.Network.ServerStatsItem["Data Ping"]:GetValue() end)
+    if ok and type(value) == "number" and value > 0 then return math.floor(value + 0.5) end
+    ok, value = pcall(function() return Services.Players.LocalPlayer:GetNetworkPing() * 2000 end)
+    if ok and type(value) == "number" then return math.floor(value + 0.5) end
+    return nil
+end
+
 function Stats.start(maid)
     if Stats.running then return end
     Stats.running = true
@@ -20,8 +30,7 @@ function Stats.start(maid)
             local now = os.clock()
             Stats.fps = math.floor(frames / math.max(now - last, 1e-3) + 0.5)
             frames, last = 0, now
-            local ok, ping = pcall(function() return Services.Players.LocalPlayer:GetNetworkPing() * 2000 end)
-            Stats.ping = ok and math.floor(ping + 0.5) or Stats.ping
+            Stats.ping = Stats.readPing() or Stats.ping
             for key, value in pairs({ fps = Stats.fps, ping = Stats.ping }) do
                 local list = Stats.history[key]
                 list[#list + 1] = value
