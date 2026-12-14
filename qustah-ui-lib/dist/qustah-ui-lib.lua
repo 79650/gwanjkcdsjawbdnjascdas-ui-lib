@@ -4036,8 +4036,8 @@ __modules["elements/colorpicker"] = function()
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
 -- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
--- Action = { Title = "Apply", Callback = function(color, transparency) end }: a small button on the row, left of the
--- swatch, hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
+-- Action = { Title = "Apply", Callback = function(color, transparency) end }: a small button on the row, joined to the
+-- left of the swatch (one piece), hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
 -- Callback. element.ActionVisible says whether it shows.
 -- The open panel is only redrawn while it is visible; changes made while it is closed (Rainbow, :Set) are drawn when
 -- it opens again, so a closed picker with Rainbow on costs almost nothing.
@@ -4057,17 +4057,27 @@ return function(card, cfg)
     })
     corner(swatch, 5)
     Theme.bind(stroke(swatch, nil, 0.2), "Color", "buttonEdge")
-    local actionButton
+    -- the Action button joins the swatch into one piece (button | colour) while it shows; the swatch hides meanwhile
+    local actionGroup, actionButton, actionSwatch
     if action then
+        actionGroup = create("CanvasGroup", {
+            Name = "ActionGroup", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(86, 18),
+            BorderSizePixel = 0, BackgroundTransparency = 1, Visible = false, Parent = row,
+        })
+        corner(actionGroup, 5)
+        Theme.bind(stroke(actionGroup, nil, 0.3), "Color", "accent")
         actionButton = create("TextButton", {
             Name = "Action", Text = tostring(action.Title or "Apply"), TextSize = 10, Font = Enum.Font.GothamMedium, AutoButtonColor = false,
-            AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0), Size = UDim2.fromOffset(52, 20), BorderSizePixel = 0,
-            Visible = false, Parent = row,
+            Size = UDim2.new(0, 52, 1, 0), BorderSizePixel = 0, Parent = actionGroup,
         })
         Theme.bind(actionButton, "BackgroundColor3", "accentDeep")
         Theme.bind(actionButton, "TextColor3", "accent")
-        corner(actionButton, 5)
-        Theme.bind(stroke(actionButton, nil, 0.45), "Color", "accent")
+        local divider = create("Frame", { Position = UDim2.fromOffset(52, 0), Size = UDim2.new(0, 1, 1, 0), BorderSizePixel = 0, ZIndex = 2, Parent = actionGroup })
+        Theme.bind(divider, "BackgroundColor3", "accent")
+        actionSwatch = create("TextButton", {
+            Name = "ActionSwatch", Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(53, 0), Size = UDim2.new(1, -53, 1, 0),
+            BorderSizePixel = 0, Parent = actionGroup,
+        })
     end
 
     -- panel (opens under the row): a hue wheel on the left with the colour in its middle, Sat / Bright (and Opacity
@@ -4212,6 +4222,7 @@ return function(card, cfg)
         local color = Color3.fromHSV(h, s, v)
         swatch.BackgroundColor3 = color
         if alphaMode then swatch.BackgroundTransparency = alpha * 0.85 end
+        if actionSwatch then actionSwatch.BackgroundColor3, actionSwatch.BackgroundTransparency = color, swatch.BackgroundTransparency end
         if not panel.Visible then dirty = true return end
         dirty = false
         buildRing()
@@ -4255,8 +4266,11 @@ return function(card, cfg)
     function element:Get() return self.Value, self.Transparency end
     element.ActionVisible = false
     function element:ShowAction(on)
-        self.ActionVisible = on == true and actionButton ~= nil
-        if actionButton then actionButton.Visible = self.ActionVisible end
+        self.ActionVisible = on == true and actionGroup ~= nil
+        if actionGroup then
+            actionGroup.Visible = self.ActionVisible
+            swatch.Visible = not self.ActionVisible
+        end
     end
     if actionButton then
         actionButton.Activated:Connect(function()
@@ -4373,6 +4387,7 @@ return function(card, cfg)
     local function toggleOpen() if not element.Locked then element:SetOpen(not panel.Visible) end end
     row.Activated:Connect(toggleOpen)
     swatch.Activated:Connect(toggleOpen)
+    if actionSwatch then actionSwatch.Activated:Connect(toggleOpen) end
 
     local default = cfg.Default
     if type(default) == "string" then default = Util.fromHex(default) end
