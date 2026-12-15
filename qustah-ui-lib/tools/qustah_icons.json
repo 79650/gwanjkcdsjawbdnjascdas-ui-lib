@@ -59,7 +59,7 @@
   "gamepad-2": "solar:gamepad",
   "gauge": "mdi:gauge-low",
   "ghost": "solar:ghost",
-  "gift": "solar:gift",
+  "gift": "mdi:gift",
   "graduation-cap": "solar:square-academic-cap",
   "hand": "solar:hand",
   "hand-fist": "mdi:boxing-glove",
@@ -196,8 +196,9 @@
   "switch-camera": "mdi:camera-switch",
   "calendar": "solar:calendar-mark",
   "pistol": "mdi:pistol",
-  "locate": "mdi:crosshairs",
   "wrench": "mdi:wrench",
   "smile": "mdi:emoticon",
-  "droplets": "mdi:invert-colors"
+  "droplets": "mdi:invert-colors",
+  "diameter": "mdi:diameter",
+  "alien": "mdi:alien"
 }
