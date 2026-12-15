@@ -5087,32 +5087,49 @@ end
 local iconName=item.Icon
 if iconName==nil then iconName=cfg.Icon end
 if iconName==nil then iconName="map-pin"end
-local textX=iconName and 32 or 2
-if iconName then
+local image=type(item.Image)=="string"and item.Image~=""and item.Image or nil
+local textX=(iconName or image)and 32 or 2
+if iconName or image then
 local iconBox=create("Frame",{Name="IconBox",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,0,0.5,0),Size=UDim2.fromOffset(24,24),BorderSizePixel=0,Parent=frame})
 Theme.bind(iconBox,"BackgroundColor3","input")
 corner(iconBox,7)
+if image then
+create("ImageLabel",{Name="Image",BackgroundTransparency=1,Image=image,ScaleType=Enum.ScaleType.Fit,Size=UDim2.fromScale(1,1),Parent=iconBox})
+else
 Icons.themed(iconBox,iconName,12,"muted",{Name="Icon",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5)})
 end
+end
 local hasDesc=item.Desc~=nil and item.Desc~=""
-local buttonWidth=Util.textWidth(tostring(item.Button or cfg.Button or"Go"),9,Enum.Font.GothamMedium)+18
+local buttonText=item.Button
+if buttonText==nil then buttonText=cfg.Button end
+if buttonText==nil then buttonText="Go"end
+local buttonWidth=buttonText and(Util.textWidth(tostring(buttonText),9,Enum.Font.GothamMedium)+18)or-8
 local title=label(frame,tostring(item.Title or""),10,{Name="Title",Position=UDim2.fromOffset(textX,hasDesc and 4 or 0),Size=UDim2.new(1,-(textX+8+buttonWidth),0,hasDesc and 16 or ROW)})
 Theme.bind(title,"TextColor3","text")
 local desc=label(frame,tostring(item.Desc or""),8,{Name="Desc",Position=UDim2.fromOffset(textX,19),Size=UDim2.new(1,-(textX+8+buttonWidth),0,12),Visible=hasDesc})
 Theme.bind(desc,"TextColor3","muted")
-local go=create("TextButton",{
+local go
+if buttonText then
+go=create("TextButton",{
 Name="Go",AutoButtonColor=false,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,0,0.5,0),Size=UDim2.fromOffset(buttonWidth,22),
-BorderSizePixel=0,Text=tostring(item.Button or cfg.Button or"Go"),TextSize=9,Font=Enum.Font.GothamMedium,Parent=frame,
+BorderSizePixel=0,Text=tostring(buttonText),TextSize=9,Font=Enum.Font.GothamMedium,Parent=frame,
 })
 Theme.bind(go,"BackgroundColor3","input")
 Theme.bind(go,"TextColor3","text")
 corner(go,6)
 Theme.bind(stroke(go,nil,0.2),"Color","buttonEdge")
+end
 local row={frame=frame,item=item,index=index,title=title,desc=desc}
-frame.MouseEnter:Connect(function()Theme.tweenTo(title,"TextColor3","heading",0.1)Theme.tweenTo(go,"TextColor3","heading",0.1)end)
-frame.MouseLeave:Connect(function()Theme.tweenTo(title,"TextColor3","text",0.1)Theme.tweenTo(go,"TextColor3","text",0.1)end)
+if go then go.Activated:Connect(function()press(row)end)end
+frame.MouseEnter:Connect(function()
+Theme.tweenTo(title,"TextColor3","heading",0.1)
+if go then Theme.tweenTo(go,"TextColor3","heading",0.1)end
+end)
+frame.MouseLeave:Connect(function()
+Theme.tweenTo(title,"TextColor3","text",0.1)
+if go then Theme.tweenTo(go,"TextColor3","text",0.1)end
+end)
 frame.Activated:Connect(function()press(row)end)
-go.Activated:Connect(function()press(row)end)
 rows[#rows+1]=row
 end
 applyFilter()

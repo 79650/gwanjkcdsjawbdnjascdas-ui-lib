@@ -2,8 +2,8 @@
 
     python3 tools/gen_filled_sheet.py --iconify PATH/icon-sets/json [--review DIR]
 
-Reads tools/qustah_icons.json (lucide name -> "solar:NAME" (Solar Bold), "mdi:NAME", or "fill:solar:NAME" for that
-icon filled in solid) and tools/qustah_picks.json
+Reads tools/qustah_icons.json (lucide name -> "solar:NAME" (Solar Bold), "mdi:NAME", "fill:solar:NAME" for that
+icon filled in solid, or "mirror:mdi:NAME" for it facing the other way) and tools/qustah_picks.json
 (choices by eye), draws every icon at every size in SIZES and writes:
     ../qustah/icons/qustah-vN-K.png   the pages (1024 px wide, white icons on transparent)
     src/icons_qustah.lua              where each icon is (Names, Sizes = { [size] = { page, y, columns } })
@@ -330,12 +330,21 @@ def main():
         if mapping[n] == "drawn" and n not in drawn:
             raise SystemExit(f"qustah_icons.json: {n} is \"drawn\" but has no drawing in qustah_drawn.json")
     # an icon mapped to "drawn" exists only as a drawing (every size is made from it), so it needs no vector;
-    # "fill:solar:NAME" is that icon with its inside filled in (its cut-outs and gaps closed: a plain solid shape)
-    vector = {n: mapping[n][5:] if mapping[n].startswith("fill:") else mapping[n] for n in names if mapping[n] != "drawn"}
-    big = render_all({n: svg_of(sets, ref) for n, ref in vector.items()})
-    for n in vector:
-        if mapping[n].startswith("fill:"):
+    # "fill:solar:NAME" is that icon with its inside filled in (its cut-outs and gaps closed: a plain solid shape);
+    # "mirror:mdi:NAME" is it turned to face the other way (left <-> right). The two can be combined: "mirror:fill:..."
+    def parts(ref):
+        mods = []
+        while ref.split(":", 1)[0] in ("fill", "mirror"):
+            mod, ref = ref.split(":", 1)
+            mods.append(mod)
+        return mods, ref
+    vector = {n: parts(mapping[n]) for n in names if mapping[n] != "drawn"}
+    big = render_all({n: svg_of(sets, ref) for n, (_, ref) in vector.items()})
+    for n, (mods, _) in vector.items():
+        if "fill" in mods:
             big[n] = filled(big[n])
+        if "mirror" in mods:
+            big[n] = big[n].transpose(Image.FLIP_LEFT_RIGHT)
 
     pixels, chosen, all_cands = {}, {}, {}
     for i, n in enumerate(names):
