@@ -3,6 +3,8 @@
 -- scroll while the pointer is over it). The clone has no scripts and no Animator (nothing plays on it).
 -- :SetObject(obj) swaps the model; :SetSpin(true) turns it slowly. element.Model is the clone on show,
 -- element.Camera / element.View its camera and ViewportFrame.
+-- :Focus(pick) eases the camera onto part of the model: pick(model) returns the parts / models to frame (a table or
+-- one instance); :Focus(nil) goes back to the whole model. The focus is kept when the object is swapped.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -33,6 +35,8 @@ return function(card, cfg)
     local element = Base.element(card, "Viewport", {}, holder, nil, nil)
     element.Camera, element.View = camera, view -- (to project points of the model onto the frame)
     local center, radius = Vector3.zero, 5
+    local modelCenter, modelRadius = center, radius
+    local focusPick, focusConnection
     local yaw, pitch, zoom = math.rad(25), math.rad(-12), 1
     local spin = cfg.Spin == true
     local function place()
@@ -67,9 +71,51 @@ return function(card, cfg)
             if copy:IsA("Model") then return copy:GetBoundingBox() end
             return copy.CFrame, copy.Size
         end)
-        if okBox then center, radius = cf.Position, math.max(size.Magnitude / 2, 0.5) end
-        place()
+        if okBox then modelCenter, modelRadius = cf.Position, math.max(size.Magnitude / 2, 0.5) end
+        center, radius = modelCenter, modelRadius
+        self:Focus(focusPick, true)
     end
+    -- the box around what pick(model) returns (BaseParts, or Models / folders holding them)
+    local function boxOf(targets)
+        local low, high
+        local function add(part)
+            if not part:IsA("BasePart") then return end
+            local half = part.Size / 2
+            local p = part.Position
+            low = low and low:Min(p - half) or p - half
+            high = high and high:Max(p + half) or p + half
+        end
+        for _, target in ipairs(targets) do
+            if typeof(target) == "Instance" then
+                add(target)
+                for _, d in ipairs(target:GetDescendants()) do add(d) end
+            end
+        end
+        if not low then return nil end
+        return (low + high) / 2, math.max((high - low).Magnitude / 2, 0.6)
+    end
+    function element:Focus(pick, instant)
+        focusPick = type(pick) == "function" and pick or nil
+        local toCenter, toRadius = modelCenter, modelRadius
+        if focusPick and self.Model then
+            local ok, targets = pcall(focusPick, self.Model)
+            if ok and targets then
+                local c, r = boxOf(typeof(targets) == "Instance" and { targets } or targets)
+                if c then toCenter, toRadius = c, r * 1.25 end
+            end
+        end
+        if focusConnection then focusConnection:Disconnect() focusConnection = nil end
+        if instant then center, radius = toCenter, toRadius place() return end
+        local fromCenter, fromRadius, started = center, radius, os.clock()
+        focusConnection = Util.Services.RunService.Heartbeat:Connect(function()
+            local t = math.min((os.clock() - started) / 0.3, 1)
+            local e = 1 - (1 - t) ^ 3
+            center, radius = fromCenter:Lerp(toCenter, e), fromRadius + (toRadius - fromRadius) * e
+            place()
+            if t >= 1 and focusConnection then focusConnection:Disconnect() focusConnection = nil end
+        end)
+    end
+    element.Maid:give(function() if focusConnection then focusConnection:Disconnect() end end)
     -- turning: a per-frame step only while Spin is on (and nothing done while the preview is out of sight)
     local spinConnection, inView = nil, false
     local function syncSpin()

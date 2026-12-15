@@ -4036,7 +4036,8 @@ __modules["elements/colorpicker"] = function()
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
 -- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
--- RainbowButton = false: no Rainbow button in the panel (HEX gets its room).
+-- RainbowButton = false: no Rainbow button in the panel (HEX gets its room). OnOpen = function(open) end: called when
+-- the panel opens or closes. The HEX box also takes "r, g, b" (0-1, or 0-255).
 -- Action = { Title = "Apply", Callback = function(color, transparency) end }: accent text on the row, left of the
 -- swatch, with the row highlighted (and the panel's Done becomes it); hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
 -- Callback. element.ActionVisible says whether it shows.
@@ -4311,6 +4312,7 @@ return function(card, cfg)
     end
     panel:GetPropertyChangedSignal("Visible"):Connect(function()      -- opened some other way (trackPanel etc.)
         if panel.Visible and dirty then render() end
+        if type(cfg.OnOpen) == "function" then element:_call(cfg.OnOpen, panel.Visible) end
     end)
 
     -- rainbow: hue walks around the wheel; callbacks are throttled to ~20 per second
@@ -4376,8 +4378,18 @@ return function(card, cfg)
     valueBox(satValue, function(n) s = n end)
     valueBox(valValue, function(n) v = n end)
     if alphaValue then valueBox(alphaValue, function(n) alpha = 1 - n end) end
+    -- the box takes a hex code or "r, g, b" (0-1 values, or 0-255 if any is over 1)
+    local function readColor(text)
+        local color = Util.fromHex(text)
+        if color then return color end
+        local r, g, b = tostring(text):match("^%s*%(?%s*([%d%.]+)%s*,%s*([%d%.]+)%s*,%s*([%d%.]+)%s*%)?%s*$")
+        r, g, b = tonumber(r), tonumber(g), tonumber(b)
+        if not (r and g and b) then return nil end
+        if r > 1 or g > 1 or b > 1 then return Color3.fromRGB(math.clamp(r, 0, 255), math.clamp(g, 0, 255), math.clamp(b, 0, 255)) end
+        return Color3.new(r, g, b)
+    end
     hex.FocusLost:Connect(function()
-        local color = Util.fromHex(hex.Text)
+        local color = readColor(hex.Text)
         if color and not element.Locked then h, s, v = color:ToHSV() commit() else render() end
     end)
     if rainbow then rainbow.Activated:Connect(function() if not element.Locked then element:SetRainbow(not element.Rainbow) end end) end
@@ -10303,6 +10315,8 @@ __modules["elements/viewport"] = function()
 -- scroll while the pointer is over it). The clone has no scripts and no Animator (nothing plays on it).
 -- :SetObject(obj) swaps the model; :SetSpin(true) turns it slowly. element.Model is the clone on show,
 -- element.Camera / element.View its camera and ViewportFrame.
+-- :Focus(pick) eases the camera onto part of the model: pick(model) returns the parts / models to frame (a table or
+-- one instance); :Focus(nil) goes back to the whole model. The focus is kept when the object is swapped.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -10333,6 +10347,8 @@ return function(card, cfg)
     local element = Base.element(card, "Viewport", {}, holder, nil, nil)
     element.Camera, element.View = camera, view -- (to project points of the model onto the frame)
     local center, radius = Vector3.zero, 5
+    local modelCenter, modelRadius = center, radius
+    local focusPick, focusConnection
     local yaw, pitch, zoom = math.rad(25), math.rad(-12), 1
     local spin = cfg.Spin == true
     local function place()
@@ -10367,9 +10383,51 @@ return function(card, cfg)
             if copy:IsA("Model") then return copy:GetBoundingBox() end
             return copy.CFrame, copy.Size
         end)
-        if okBox then center, radius = cf.Position, math.max(size.Magnitude / 2, 0.5) end
-        place()
+        if okBox then modelCenter, modelRadius = cf.Position, math.max(size.Magnitude / 2, 0.5) end
+        center, radius = modelCenter, modelRadius
+        self:Focus(focusPick, true)
     end
+    -- the box around what pick(model) returns (BaseParts, or Models / folders holding them)
+    local function boxOf(targets)
+        local low, high
+        local function add(part)
+            if not part:IsA("BasePart") then return end
+            local half = part.Size / 2
+            local p = part.Position
+            low = low and low:Min(p - half) or p - half
+            high = high and high:Max(p + half) or p + half
+        end
+        for _, target in ipairs(targets) do
+            if typeof(target) == "Instance" then
+                add(target)
+                for _, d in ipairs(target:GetDescendants()) do add(d) end
+            end
+        end
+        if not low then return nil end
+        return (low + high) / 2, math.max((high - low).Magnitude / 2, 0.6)
+    end
+    function element:Focus(pick, instant)
+        focusPick = type(pick) == "function" and pick or nil
+        local toCenter, toRadius = modelCenter, modelRadius
+        if focusPick and self.Model then
+            local ok, targets = pcall(focusPick, self.Model)
+            if ok and targets then
+                local c, r = boxOf(typeof(targets) == "Instance" and { targets } or targets)
+                if c then toCenter, toRadius = c, r * 1.25 end
+            end
+        end
+        if focusConnection then focusConnection:Disconnect() focusConnection = nil end
+        if instant then center, radius = toCenter, toRadius place() return end
+        local fromCenter, fromRadius, started = center, radius, os.clock()
+        focusConnection = Util.Services.RunService.Heartbeat:Connect(function()
+            local t = math.min((os.clock() - started) / 0.3, 1)
+            local e = 1 - (1 - t) ^ 3
+            center, radius = fromCenter:Lerp(toCenter, e), fromRadius + (toRadius - fromRadius) * e
+            place()
+            if t >= 1 and focusConnection then focusConnection:Disconnect() focusConnection = nil end
+        end)
+    end
+    element.Maid:give(function() if focusConnection then focusConnection:Disconnect() end end)
     -- turning: a per-frame step only while Spin is on (and nothing done while the preview is out of sight)
     local spinConnection, inView = nil, false
     local function syncSpin()

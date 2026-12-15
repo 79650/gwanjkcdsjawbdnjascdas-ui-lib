@@ -3791,6 +3791,7 @@ Base.trackPanel(window,self,open==true)
 end
 panel:GetPropertyChangedSignal("Visible"):Connect(function()
 if panel.Visible and dirty then render()end
+if type(cfg.OnOpen)=="function"then element:_call(cfg.OnOpen,panel.Visible)end
 end)
 element.Rainbow=false
 local rainbowConnection
@@ -3852,8 +3853,17 @@ end
 valueBox(satValue,function(n)s=n end)
 valueBox(valValue,function(n)v=n end)
 if alphaValue then valueBox(alphaValue,function(n)alpha=1-n end)end
+local function readColor(text)
+local color=Util.fromHex(text)
+if color then return color end
+local r,g,b=tostring(text):match("^%s*%(?%s*([%d%.]+)%s*,%s*([%d%.]+)%s*,%s*([%d%.]+)%s*%)?%s*$")
+r,g,b=tonumber(r),tonumber(g),tonumber(b)
+if not(r and g and b)then return nil end
+if r>1 or g>1 or b>1 then return Color3.fromRGB(math.clamp(r,0,255),math.clamp(g,0,255),math.clamp(b,0,255))end
+return Color3.new(r,g,b)
+end
 hex.FocusLost:Connect(function()
-local color=Util.fromHex(hex.Text)
+local color=readColor(hex.Text)
 if color and not element.Locked then h,s,v=color:ToHSV()commit()else render()end
 end)
 if rainbow then rainbow.Activated:Connect(function()if not element.Locked then element:SetRainbow(not element.Rainbow)end end)end
@@ -8189,6 +8199,8 @@ Theme.bind(empty,"TextColor3","muted")
 local element=Base.element(card,"Viewport",{},holder,nil,nil)
 element.Camera,element.View=camera,view
 local center,radius=Vector3.zero,5
+local modelCenter,modelRadius=center,radius
+local focusPick,focusConnection
 local yaw,pitch,zoom=math.rad(25),math.rad(-12),1
 local spin=cfg.Spin==true
 local function place()
@@ -8220,9 +8232,50 @@ local okBox,cf,size=pcall(function()
 if copy:IsA("Model")then return copy:GetBoundingBox()end
 return copy.CFrame,copy.Size
 end)
-if okBox then center,radius=cf.Position,math.max(size.Magnitude/2,0.5)end
-place()
+if okBox then modelCenter,modelRadius=cf.Position,math.max(size.Magnitude/2,0.5)end
+center,radius=modelCenter,modelRadius
+self:Focus(focusPick,true)
 end
+local function boxOf(targets)
+local low,high
+local function add(part)
+if not part:IsA("BasePart")then return end
+local half=part.Size/2
+local p=part.Position
+low=low and low:Min(p-half)or p-half
+high=high and high:Max(p+half)or p+half
+end
+for _,target in ipairs(targets)do
+if typeof(target)=="Instance"then
+add(target)
+for _,d in ipairs(target:GetDescendants())do add(d)end
+end
+end
+if not low then return nil end
+return(low+high)/2,math.max((high-low).Magnitude/2,0.6)
+end
+function element:Focus(pick,instant)
+focusPick=type(pick)=="function"and pick or nil
+local toCenter,toRadius=modelCenter,modelRadius
+if focusPick and self.Model then
+local ok,targets=pcall(focusPick,self.Model)
+if ok and targets then
+local c,r=boxOf(typeof(targets)=="Instance"and{targets}or targets)
+if c then toCenter,toRadius=c,r*1.25 end
+end
+end
+if focusConnection then focusConnection:Disconnect()focusConnection=nil end
+if instant then center,radius=toCenter,toRadius place()return end
+local fromCenter,fromRadius,started=center,radius,os.clock()
+focusConnection=Util.Services.RunService.Heartbeat:Connect(function()
+local t=math.min((os.clock()-started)/0.3,1)
+local e=1-(1-t)^3
+center,radius=fromCenter:Lerp(toCenter,e),fromRadius+(toRadius-fromRadius)*e
+place()
+if t>=1 and focusConnection then focusConnection:Disconnect()focusConnection=nil end
+end)
+end
+element.Maid:give(function()if focusConnection then focusConnection:Disconnect()end end)
 local spinConnection,inView=nil,false
 local function syncSpin()
 local active=spin and inView
