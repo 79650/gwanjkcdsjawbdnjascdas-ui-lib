@@ -4036,8 +4036,9 @@ __modules["elements/colorpicker"] = function()
 -- Rainbow = true / :SetRainbow(on): cycles the hue (RainbowSpeed = seconds per cycle, default 5); saved with the config.
 -- Alpha = true (or Transparency = 0.3): an Opacity bar (shows 1 - transparency); Callback(color, transparency),
 -- element.Transparency, :SetTransparency(0-1). Saved with the colour.
+-- RainbowButton = false: no Rainbow button in the panel (HEX gets its room).
 -- Action = { Title = "Apply", Callback = function(color, transparency) end }: accent text on the row, left of the
--- swatch, with the row highlighted; hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
+-- swatch, with the row highlighted (and the panel's Done becomes it); hidden until :ShowAction(true) (e.g. while the picked colour differs from the one in use); pressing it runs
 -- Callback. element.ActionVisible says whether it shows.
 -- The open panel is only redrawn while it is visible; changes made while it is closed (Rainbow, :Set) are drawn when
 -- it opens again, so a closed picker with Rainbow on costs almost nothing.
@@ -4176,11 +4177,13 @@ return function(card, cfg)
         round(light)
     end
 
-    -- footer: HEX · Rainbow · Done
+    -- footer: HEX · Rainbow · Done (RainbowButton = false leaves Rainbow out and widens HEX; with an Action, Done is the
+    -- Action: it runs it and closes)
+    local showRainbow = cfg.RainbowButton ~= false
     local y = top + wheelSize + 8
     local hex = create("TextBox", {
         Name = "Hex", BorderSizePixel = 0, Text = "", TextSize = 10, Font = Enum.Font.GothamMedium, ClearTextOnFocus = false,
-        Position = UDim2.fromOffset(0, y), Size = UDim2.new(0.5, -3, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, Parent = panel,
+        Position = UDim2.fromOffset(0, y), Size = UDim2.new(showRainbow and 0.5 or 0.75, -3, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, Parent = panel,
     })
     Theme.bind(hex, "BackgroundColor3", "input")
     Theme.bind(hex, "TextColor3", "text")
@@ -4203,8 +4206,9 @@ return function(card, cfg)
         Theme.bind(edge, "Color", primary and "accent" or "buttonEdge")
         return b, edge
     end
-    local rainbow, rainbowEdge = footerButton("Rainbow", "Rainbow", 0.5)
-    local done = footerButton("Done", cfg.Apply and "Apply" or "Done", 0.75, true)
+    local rainbow, rainbowEdge
+    if showRainbow then rainbow, rainbowEdge = footerButton("Rainbow", "Rainbow", 0.5) end
+    local done = footerButton("Done", action and tostring(action.Title or "Apply") or (cfg.Apply and "Apply" or "Done"), 0.75, true)
     y = y + 26
     panel.Size = UDim2.new(1, 0, 0, y)
 
@@ -4313,6 +4317,7 @@ return function(card, cfg)
     element.Rainbow = false
     local rainbowConnection
     local function renderRainbow()
+        if not rainbow then return end
         Theme.tweenTo(rainbow, "BackgroundColor3", element.Rainbow and "accentDeep" or "input", 0.1)
         Theme.tweenTo(rainbow, "TextColor3", element.Rainbow and "accent" or "text", 0.1)
         Theme.tweenTo(rainbowEdge, "Color", element.Rainbow and "accent" or "buttonEdge", 0.1)
@@ -4375,10 +4380,13 @@ return function(card, cfg)
         local color = Util.fromHex(hex.Text)
         if color and not element.Locked then h, s, v = color:ToHSV() commit() else render() end
     end)
-    rainbow.Activated:Connect(function() if not element.Locked then element:SetRainbow(not element.Rainbow) end end)
+    if rainbow then rainbow.Activated:Connect(function() if not element.Locked then element:SetRainbow(not element.Rainbow) end end) end
     done.Activated:Connect(function()
         if applyMode then commit(false, true) end
         panel.Visible = false
+        if action and not element.Locked and type(action.Callback) == "function" then
+            element:_call(action.Callback, element.Value, element.Transparency)
+        end
     end)
     local function toggleOpen() if not element.Locked then element:SetOpen(not panel.Visible) end end
     row.Activated:Connect(toggleOpen)

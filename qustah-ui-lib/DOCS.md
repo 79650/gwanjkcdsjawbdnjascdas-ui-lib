@@ -305,7 +305,7 @@ Card:Swatches({ Title = "Name color", Flag = "nameColor", Default = "Blue",
 Card:Swatches({ Title = "Accent", Style = "Dots", Custom = function(open) end })   -- one row of round dots, the last for "any colour"
 ```
 
-`Action = { Title = "Apply", Callback = function(color, transparency) end }` puts accent text on the row, left of the swatch, and highlights the row. It stays hidden until `picker:ShowAction(true)` (for example while the picked colour differs from the one in use).
+`Action = { Title = "Apply", Callback = function(color, transparency) end }` puts accent text on the row, left of the swatch, and highlights the row. The panel's Done button becomes that action too. `RainbowButton = false` leaves the Rainbow button out of the panel. It stays hidden until `picker:ShowAction(true)` (for example while the picked colour differs from the one in use).
 
 The picker has a hue wheel with the colour in its middle, Sat and Bright bars (and Opacity with `Alpha`) with 0-100 value boxes, a HEX box, Rainbow and Done. It also accepts `"RRGGBB"` strings.
 

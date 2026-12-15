@@ -3663,10 +3663,11 @@ gradient.Transparency=NumberSequence.new(1,0)
 local light=create("Frame",{BorderSizePixel=0,Size=UDim2.fromScale(1,0.5),BackgroundColor3=Color3.fromRGB(205,205,210),BackgroundTransparency=0.55,Parent=track})
 round(light)
 end
+local showRainbow=cfg.RainbowButton~=false
 local y=top+wheelSize+8
 local hex=create("TextBox",{
 Name="Hex",BorderSizePixel=0,Text="",TextSize=10,Font=Enum.Font.GothamMedium,ClearTextOnFocus=false,
-Position=UDim2.fromOffset(0,y),Size=UDim2.new(0.5,-3,0,22),TextXAlignment=Enum.TextXAlignment.Left,Parent=panel,
+Position=UDim2.fromOffset(0,y),Size=UDim2.new(showRainbow and 0.5 or 0.75,-3,0,22),TextXAlignment=Enum.TextXAlignment.Left,Parent=panel,
 })
 Theme.bind(hex,"BackgroundColor3","input")
 Theme.bind(hex,"TextColor3","text")
@@ -3688,8 +3689,9 @@ local edge=stroke(b,nil,primary and 0.45 or nil)
 Theme.bind(edge,"Color",primary and"accent"or"buttonEdge")
 return b,edge
 end
-local rainbow,rainbowEdge=footerButton("Rainbow","Rainbow",0.5)
-local done=footerButton("Done",cfg.Apply and"Apply"or"Done",0.75,true)
+local rainbow,rainbowEdge
+if showRainbow then rainbow,rainbowEdge=footerButton("Rainbow","Rainbow",0.5)end
+local done=footerButton("Done",action and tostring(action.Title or"Apply")or(cfg.Apply and"Apply"or"Done"),0.75,true)
 y=y+26
 panel.Size=UDim2.new(1,0,0,y)
 local element=Base.element(card,"ColorPicker",cfg,row,title,desc)
@@ -3793,6 +3795,7 @@ end)
 element.Rainbow=false
 local rainbowConnection
 local function renderRainbow()
+if not rainbow then return end
 Theme.tweenTo(rainbow,"BackgroundColor3",element.Rainbow and"accentDeep"or"input",0.1)
 Theme.tweenTo(rainbow,"TextColor3",element.Rainbow and"accent"or"text",0.1)
 Theme.tweenTo(rainbowEdge,"Color",element.Rainbow and"accent"or"buttonEdge",0.1)
@@ -3853,10 +3856,13 @@ hex.FocusLost:Connect(function()
 local color=Util.fromHex(hex.Text)
 if color and not element.Locked then h,s,v=color:ToHSV()commit()else render()end
 end)
-rainbow.Activated:Connect(function()if not element.Locked then element:SetRainbow(not element.Rainbow)end end)
+if rainbow then rainbow.Activated:Connect(function()if not element.Locked then element:SetRainbow(not element.Rainbow)end end)end
 done.Activated:Connect(function()
 if applyMode then commit(false,true)end
 panel.Visible=false
+if action and not element.Locked and type(action.Callback)=="function"then
+element:_call(action.Callback,element.Value,element.Transparency)
+end
 end)
 local function toggleOpen()if not element.Locked then element:SetOpen(not panel.Visible)end end
 row.Activated:Connect(toggleOpen)
