@@ -101,6 +101,7 @@ Overview:FitHeight(List, Scroller, { Min = 110 })              -- Scroller (dire
 - `Header = true` also shows the tab as a text tab in the header.
 - `Tab:Card()` adds a card to the first page without creating one.
 - `tab:SetHidden(true)` (or `Window:Tab({ Hidden = true })`) takes the icon out of the dock without leaving a gap; the tab still opens from code (`Select`, `Window:SelectTab`).
+- `page:SetHidden(true)` takes a page out of its tab (strip, header and sidebar); its cards keep working. `SetHidden(false)` puts it back in its old place. `tab.Pages` lists the shown pages.
 - `tab:SetBadge(3)` puts a number on the tab's dock icon (`"NEW"`, `true` for a dot, `0` / `nil` hides it; a second argument picks the colour, e.g. `"danger"`).
 - `tab:SetActive(true)` puts a small green dot at the bottom corner of the dock icon, or at the right end of the row in the sidebar (something in this tab is running); `false` hides it.
 - `Build = function(tab) ... end`: the tab's content is made later, so a big script starts faster. It builds itself 1.5 s after start (its key binds work without opening it); `BuildDelay = false` waits until the tab is opened. `Window:BuildAll()` builds every lazy tab now.

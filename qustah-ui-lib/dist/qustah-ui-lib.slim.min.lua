@@ -12427,6 +12427,27 @@ card.frame:GetPropertyChangedSignal("Visible"):Connect(function()task.defer(appl
 task.defer(apply)
 return apply
 end
+function Page:SetHidden(hidden)
+hidden=hidden==true
+if(self.Hidden==true)==hidden then return end
+local tab,window=self.tab,self.tab.window
+tab._allPages=tab._allPages or{table.unpack(tab.Pages)}
+self.Hidden=hidden
+local shown={}
+for _,page in ipairs(tab._allPages)do if not page.Hidden then shown[#shown+1]=page end end
+tab.Pages=shown
+self.button.Visible=not hidden
+if hidden then
+self.frame.Visible=false
+if self._side then self._side.button.Visible,self._side.arm.Visible=false,false end
+end
+if tab.current==self and hidden then
+tab.current=shown[1]
+if shown[1]and window.current==tab then shown[1]:Select()end
+end
+if window._layout then window:_layout()end
+if window._layoutBody then window:_layoutBody()end
+end
 function Page:Select()
 local tab=self.tab
 tab.current=self
@@ -12592,6 +12613,7 @@ end
 function Tab:Page(name,cfg)
 local page=Page.new(self,tostring(name or("Page "..(#self.Pages+1))),cfg)
 self.Pages[#self.Pages+1]=page
+if self._allPages then self._allPages[#self._allPages+1]=page end
 local count=#self.Pages
 for index,item in ipairs(self.Pages)do
 item.button.Position=UDim2.new((index-1)/count,0,0,0)
