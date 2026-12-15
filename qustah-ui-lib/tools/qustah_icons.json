@@ -189,5 +189,6 @@
   "target-in-sight": "drawn",
   "box-expand": "drawn",
   "radar": "mdi:radar",
-  "shield-half": "fill:solar:shield"
+  "shield-half": "fill:solar:shield",
+  "text-align-start": "mdi:text"
 }
