@@ -7509,6 +7509,17 @@ local object=cell(line,index,item.row[index],x[index],index==1,(index==1 and dot
 local role=index==1 and cfg.RowColor and cfg.RowColor(item.row,item.index)or nil
 Theme.bind(object,"TextColor3",role or(index==1 and"heading"or"text"))
 end
+local info=item.row.Info
+if info~=nil and info~=""then
+local badge=create("TextButton",{Name="Info",AutoButtonColor=false,Text="!",TextSize=9,Font=Enum.Font.GothamBold,BorderSizePixel=0,
+BackgroundTransparency=0.8,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-6,0.5,0),Size=UDim2.fromOffset(14,14),ZIndex=2,Parent=line})
+Theme.bind(badge,"BackgroundColor3","warning")
+Theme.bind(badge,"TextColor3","warning")
+corner(badge,4)
+local window=card.window
+badge.MouseEnter:Connect(function()if window and window._tip then window:_tip(tostring(info))end end)
+badge.MouseLeave:Connect(function()if window and window._hideTip then window:_hideTip()end end)
+end
 line.MouseEnter:Connect(function()Theme.tweenTo(line,"BackgroundColor3","hover",0.08)line.BackgroundTransparency=0 end)
 line.MouseLeave:Connect(function()Theme.tweenTo(line,"BackgroundColor3","card",0.08)line.BackgroundTransparency=stripe end)
 if cfg.OnRowClick then
