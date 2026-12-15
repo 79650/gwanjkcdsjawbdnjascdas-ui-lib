@@ -200,5 +200,6 @@
   "smile": "mdi:emoticon",
   "droplets": "mdi:invert-colors",
   "diameter": "mdi:diameter",
-  "alien": "mdi:alien"
+  "alien": "mdi:alien",
+  "arrow-left-right": "mdi:swap-horizontal-bold"
 }
