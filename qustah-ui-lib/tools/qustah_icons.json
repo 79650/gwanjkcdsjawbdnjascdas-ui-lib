@@ -164,7 +164,7 @@
   "terminal": "mdi:console",
   "timer": "solar:stopwatch",
   "toggle-right": "solar:toggle-right",
-  "toolbox": "solar:toolbox",
+  "toolbox": "mdi:toolbox",
   "trash-2": "solar:trash-bin-trash",
   "trending-down": "mdi:trending-down",
   "trending-up": "mdi:trending-up",
@@ -193,5 +193,11 @@
   "text-align-start": "mdi:text",
   "sun-moon": "mdi:brightness-6",
   "fan": "mdi:fan",
-  "switch-camera": "mdi:camera-switch"
+  "switch-camera": "mdi:camera-switch",
+  "calendar": "solar:calendar-mark",
+  "pistol": "mdi:pistol",
+  "locate": "mdi:crosshairs",
+  "wrench": "mdi:wrench",
+  "smile": "mdi:emoticon",
+  "droplets": "mdi:invert-colors"
 }
