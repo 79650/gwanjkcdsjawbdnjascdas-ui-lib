@@ -190,5 +190,8 @@
   "box-expand": "drawn",
   "radar": "mdi:radar",
   "shield-half": "fill:solar:shield",
-  "text-align-start": "mdi:text"
+  "text-align-start": "mdi:text",
+  "sun-moon": "mdi:brightness-6",
+  "fan": "mdi:fan",
+  "switch-camera": "mdi:camera-switch"
 }

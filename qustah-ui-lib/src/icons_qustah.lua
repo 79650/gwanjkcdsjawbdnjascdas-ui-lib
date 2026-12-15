@@ -4,13 +4,13 @@
 return {
     Id = "qustah", Version = 34,
     Files = { "qustah-v34-1.png" },
-    Names = "activity,app-window,arrow-down-to-line,arrow-right,axe,ban,bed,bell,bell-off,bell-ring,blend,book,bookmark,box,box-expand,boxes,brick-wall,bug,camera,chart-bar,chart-column,check,check-check,chevron-down,chevron-right,chevron-up,circle,circle-alert,circle-check,circle-dashed,circle-dot,circle-stop,circle-x,clipboard-copy,clock,clock-4,code,coins,copy,crosshair,crown,dices,dna,dock,dot,download,droplet,dumbbell,earth,ellipsis,eye,eye-off,fast-forward,flame,folder-open,footprints,frog,gamepad-2,gauge,ghost,gift,graduation-cap,hammer-wrench,hand,hand-fist,hash,hat-glasses,heading,heart,heart-pulse,history,hourglass,house,id-card,image,import,inbox,info,key,key-round,keyboard,layers,layout-dashboard,layout-grid,lightbulb,link,list,list-checks,loader,loader-circle,lock,log-in,log-out,map,map-pin,maximize-2,menu,message-circle,minimize-2,minus,monitor,mouse,mouse-pointer,move,navigation,newspaper,paint-bucket,paintbrush,palette,pen-line,pencil,percent,person-standing,pin,plus,power,rabbit,radar,rainbow,record,refresh-cw,repeat,rotate-ccw,ruler,save,scan,scan-eye,scan-search,scroll,scroll-text,search,send,server,server-off,settings,settings-2,share-2,shield,shield-alert,shield-check,shield-half,shirt,shuffle,skull,sliders-horizontal,sliders-vertical,soup,sparkle,sparkles,spline,square,square-check-fill,square-info-fill,square-terminal,star,star-off,sticky-note,store,sun,sword,swords,table,tag,target,target-in-sight,terminal,text-align-start,timer,toggle-right,toolbox,trash-2,trending-down,trending-up,triangle-alert,trophy,type,undo-2,upload,user,user-round,user-round-cog,users,venetian-mask,video,volume,volume-2,waypoints,wifi,wind,x,zap",
+    Names = "activity,app-window,arrow-down-to-line,arrow-right,axe,ban,bed,bell,bell-off,bell-ring,blend,book,bookmark,box,box-expand,boxes,brick-wall,bug,camera,chart-bar,chart-column,check,check-check,chevron-down,chevron-right,chevron-up,circle,circle-alert,circle-check,circle-dashed,circle-dot,circle-stop,circle-x,clipboard-copy,clock,clock-4,code,coins,copy,crosshair,crown,dices,dna,dock,dot,download,droplet,dumbbell,earth,ellipsis,eye,eye-off,fan,fast-forward,flame,folder-open,footprints,frog,gamepad-2,gauge,ghost,gift,graduation-cap,hammer-wrench,hand,hand-fist,hash,hat-glasses,heading,heart,heart-pulse,history,hourglass,house,id-card,image,import,inbox,info,key,key-round,keyboard,layers,layout-dashboard,layout-grid,lightbulb,link,list,list-checks,loader,loader-circle,lock,log-in,log-out,map,map-pin,maximize-2,menu,message-circle,minimize-2,minus,monitor,mouse,mouse-pointer,move,navigation,newspaper,paint-bucket,paintbrush,palette,pen-line,pencil,percent,person-standing,pin,plus,power,rabbit,radar,rainbow,record,refresh-cw,repeat,rotate-ccw,ruler,save,scan,scan-eye,scan-search,scroll,scroll-text,search,send,server,server-off,settings,settings-2,share-2,shield,shield-alert,shield-check,shield-half,shirt,shuffle,skull,sliders-horizontal,sliders-vertical,soup,sparkle,sparkles,spline,square,square-check-fill,square-info-fill,square-terminal,star,star-off,sticky-note,store,sun,sun-moon,switch-camera,sword,swords,table,tag,target,target-in-sight,terminal,text-align-start,timer,toggle-right,toolbox,trash-2,trending-down,trending-up,triangle-alert,trophy,type,undo-2,upload,user,user-round,user-round-cog,users,venetian-mask,video,volume,volume-2,waypoints,wifi,wind,x,zap",
     Sizes = {
         [14] = { 1, 0, 64 },
-        [16] = { 1, 48, 56 },
-        [20] = { 1, 120, 46 },
-        [24] = { 1, 230, 39 },
-        [28] = { 1, 360, 34 },
-        [30] = { 1, 540, 32 },
+        [16] = { 1, 64, 56 },
+        [20] = { 1, 136, 46 },
+        [24] = { 1, 246, 39 },
+        [28] = { 1, 376, 34 },
+        [30] = { 1, 556, 32 },
     },
 }
