@@ -143,7 +143,7 @@ BorderSizePixel=0,LayoutOrder=order or 0,Parent=column,
 Theme.bind(frame,"BackgroundColor3","card")
 corner(frame,self.compact and 6 or 8)
 Theme.bind(stroke(frame),"Color","line")
-if self.compact then Util.padding(frame,10,10,6,6)Util.list(frame,2)else Util.padding(frame,14,14,8,10)Util.list(frame,4)end
+if self.compact then Util.padding(frame,10,10,6,6)Util.list(frame,2)else Util.padding(frame,14,14,cfg.Title and 8 or 10,10)Util.list(frame,4)end
 if cfg.Title then
 local head=create("Frame",{Name="Heading",BackgroundTransparency=1,Size=UDim2.new(1,0,0,self.compact and 24 or 20),LayoutOrder=0,Parent=frame})
 self._head=head
@@ -8186,10 +8186,11 @@ local out,x={},0
 for index,column in ipairs(columns)do out[index]=x x=x+column.width end
 return out
 end
-local function cell(parent,index,text,x,bold)
+local function cell(parent,index,text,x,bold,indent)
 local column=columns[index]
+indent=indent or 0
 local object=label(parent,tostring(text==nil and""or text),10,{
-Name="Cell"..index,Position=UDim2.new(x,8,0,0),Size=UDim2.new(column.width,-16,1,0),
+Name="Cell"..index,Position=UDim2.new(x,8+indent,0,0),Size=UDim2.new(column.width,-16-indent,1,0),
 TextXAlignment=column.align,Font=bold and Enum.Font.GothamMedium or Enum.Font.Gotham,
 })
 return object
@@ -8258,8 +8259,14 @@ local line=create("TextButton",{Name="Row"..item.index,Text="",AutoButtonColor=f
 Theme.bind(line,"BackgroundColor3","card")
 local stripe=shown%2==0 and 0.4 or 1
 line.BackgroundTransparency=stripe
+local dotRole=item.row.Dot
+if dotRole then
+local dot=create("Frame",{Name="Dot",BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,9,0.5,0),Size=UDim2.fromOffset(6,6),Parent=line})
+corner(dot,6)
+Theme.bind(dot,"BackgroundColor3",dotRole)
+end
 for index=1,#columns do
-local object=cell(line,index,item.row[index],x[index],index==1)
+local object=cell(line,index,item.row[index],x[index],index==1,(index==1 and dotRole)and 12 or 0)
 local role=index==1 and cfg.RowColor and cfg.RowColor(item.row,item.index)or nil
 Theme.bind(object,"TextColor3",role or(index==1 and"heading"or"text"))
 end

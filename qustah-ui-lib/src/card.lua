@@ -143,7 +143,8 @@ function Card.new(page, column, cfg, order)
     Theme.bind(frame, "BackgroundColor3", "card")
     corner(frame, self.compact and 6 or 8)
     Theme.bind(stroke(frame), "Color", "line")
-    if self.compact then Util.padding(frame, 10, 10, 6, 6) Util.list(frame, 2) else Util.padding(frame, 14, 14, 8, 10) Util.list(frame, 4) end
+    -- (a card with no title has the same space above its content as under it)
+    if self.compact then Util.padding(frame, 10, 10, 6, 6) Util.list(frame, 2) else Util.padding(frame, 14, 14, cfg.Title and 8 or 10, 10) Util.list(frame, 4) end
     if cfg.Title then
         -- accent dot with a soft glow + medium heading (Qustah card title); Icon = "name" replaces the dot
         local head = create("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, self.compact and 24 or 20), LayoutOrder = 0, Parent = frame })

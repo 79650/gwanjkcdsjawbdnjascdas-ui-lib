@@ -158,7 +158,8 @@ function Card.new(page, column, cfg, order)
     Theme.bind(frame, "BackgroundColor3", "card")
     corner(frame, self.compact and 6 or 8)
     Theme.bind(stroke(frame), "Color", "line")
-    if self.compact then Util.padding(frame, 10, 10, 6, 6) Util.list(frame, 2) else Util.padding(frame, 14, 14, 8, 10) Util.list(frame, 4) end
+    -- (a card with no title has the same space above its content as under it)
+    if self.compact then Util.padding(frame, 10, 10, 6, 6) Util.list(frame, 2) else Util.padding(frame, 14, 14, cfg.Title and 8 or 10, 10) Util.list(frame, 4) end
     if cfg.Title then
         -- accent dot with a soft glow + medium heading (Qustah card title); Icon = "name" replaces the dot
         local head = create("Frame", { Name = "Heading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, self.compact and 24 or 20), LayoutOrder = 0, Parent = frame })
@@ -9253,6 +9254,7 @@ __modules["elements/table"] = function()
 -- A scrolling table. Click a column header to sort by it (again for the other direction); numbers sort as
 -- numbers. Search = true adds a filter box. :SetItems(rows), :AddRow(row), :RemoveRow(index), :UpdateRow(index, row),
 -- :Clear(), :Sort(column, descending), :GetItems(). No flag (it shows data).
+-- A row's Dot (a theme role: "success", "warning", "muted"...) puts a small status dot before its first cell.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -9330,10 +9332,11 @@ return function(card, cfg)
         for index, column in ipairs(columns) do out[index] = x x = x + column.width end
         return out
     end
-    local function cell(parent, index, text, x, bold)
+    local function cell(parent, index, text, x, bold, indent)
         local column = columns[index]
+        indent = indent or 0
         local object = label(parent, tostring(text == nil and "" or text), 10, {
-            Name = "Cell" .. index, Position = UDim2.new(x, 8, 0, 0), Size = UDim2.new(column.width, -16, 1, 0),
+            Name = "Cell" .. index, Position = UDim2.new(x, 8 + indent, 0, 0), Size = UDim2.new(column.width, -16 - indent, 1, 0),
             TextXAlignment = column.align, Font = bold and Enum.Font.GothamMedium or Enum.Font.Gotham,
         })
         return object
@@ -9406,8 +9409,14 @@ return function(card, cfg)
                 Theme.bind(line, "BackgroundColor3", "card")
                 local stripe = shown % 2 == 0 and 0.4 or 1 -- every other row slightly lighter
                 line.BackgroundTransparency = stripe
+                local dotRole = item.row.Dot
+                if dotRole then
+                    local dot = create("Frame", { Name = "Dot", BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 9, 0.5, 0), Size = UDim2.fromOffset(6, 6), Parent = line })
+                    corner(dot, 6)
+                    Theme.bind(dot, "BackgroundColor3", dotRole)
+                end
                 for index = 1, #columns do
-                    local object = cell(line, index, item.row[index], x[index], index == 1)
+                    local object = cell(line, index, item.row[index], x[index], index == 1, (index == 1 and dotRole) and 12 or 0)
                     -- RowColor(row, index) -> a theme role ("danger"...) for the row's first cell
                     local role = index == 1 and cfg.RowColor and cfg.RowColor(item.row, item.index) or nil
                     Theme.bind(object, "TextColor3", role or (index == 1 and "heading" or "text"))
