@@ -2,7 +2,8 @@
 
     python3 tools/gen_filled_sheet.py --iconify PATH/icon-sets/json [--review DIR]
 
-Reads tools/qustah_icons.json (lucide name -> "solar:NAME" (Solar Bold) or "mdi:NAME") and tools/qustah_picks.json
+Reads tools/qustah_icons.json (lucide name -> "solar:NAME" (Solar Bold), "mdi:NAME", or "fill:solar:NAME" for that
+icon filled in solid) and tools/qustah_picks.json
 (choices by eye), draws every icon at every size in SIZES and writes:
     ../qustah/icons/qustah-vN-K.png   the pages (1024 px wide, white icons on transparent)
     src/icons_qustah.lua              where each icon is (Names, Sizes = { [size] = { page, y, columns } })
@@ -87,6 +88,14 @@ def render_all(svgs):
 
 
 # ------------------------------------------------------------------ drawing
+def filled(src):
+    """the icon's silhouette: gaps up to ~60 px (of 768) closed, then every hole filled"""
+    a = np.asarray(src) > 127
+    yy, xx = np.ogrid[-30:31, -30:31]
+    closed = ndimage.binary_closing(np.pad(a, 40), structure=(xx * xx + yy * yy <= 900))[40:-40, 40:-40]
+    return Image.fromarray((ndimage.binary_fill_holes(closed) * 255).astype(np.uint8))
+
+
 def place(src, s, k, dx, dy):
     hi = s * Q
     f = SRC / (s * k * Q)
@@ -320,8 +329,13 @@ def main():
     for n in names:
         if mapping[n] == "drawn" and n not in drawn:
             raise SystemExit(f"qustah_icons.json: {n} is \"drawn\" but has no drawing in qustah_drawn.json")
-    # an icon mapped to "drawn" exists only as a drawing (every size is made from it), so it needs no vector
-    big = render_all({n: svg_of(sets, mapping[n]) for n in names if mapping[n] != "drawn"})
+    # an icon mapped to "drawn" exists only as a drawing (every size is made from it), so it needs no vector;
+    # "fill:solar:NAME" is that icon with its inside filled in (its cut-outs and gaps closed: a plain solid shape)
+    vector = {n: mapping[n][5:] if mapping[n].startswith("fill:") else mapping[n] for n in names if mapping[n] != "drawn"}
+    big = render_all({n: svg_of(sets, ref) for n, ref in vector.items()})
+    for n in vector:
+        if mapping[n].startswith("fill:"):
+            big[n] = filled(big[n])
 
     pixels, chosen, all_cands = {}, {}, {}
     for i, n in enumerate(names):

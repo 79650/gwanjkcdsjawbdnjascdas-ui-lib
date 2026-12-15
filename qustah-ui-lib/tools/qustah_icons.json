@@ -67,7 +67,7 @@
   "hash": "mdi:pound",
   "hat-glasses": "solar:incognito",
   "heading": "mdi:format-header-pound",
-  "heart": "solar:heart",
+  "heart": "fill:solar:heart-pulse",
   "heart-pulse": "solar:heart-pulse",
   "history": "mdi:history",
   "hourglass": "solar:hourglass",
@@ -187,5 +187,7 @@
   "x": "mdi:close-thick",
   "zap": "solar:bolt",
   "target-in-sight": "drawn",
-  "box-expand": "drawn"
+  "box-expand": "drawn",
+  "radar": "mdi:radar",
+  "shield-half": "fill:solar:shield"
 }
