@@ -9255,7 +9255,7 @@ __modules["elements/table"] = function()
 -- numbers. Search = true adds a filter box. :SetItems(rows), :AddRow(row), :RemoveRow(index), :UpdateRow(index, row),
 -- :Clear(), :Sort(column, descending), :GetItems(). No flag (it shows data).
 -- A row's Dot (a theme role: "success", "warning", "muted"...) puts a small status dot before its first cell; its Info
--- ("text") puts a small "!" box at the end of the row that shows the text on hover.
+-- ("text") puts a small round "!" in the accent colour right after the first cell's text, which shows the text on hover.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -9416,19 +9416,29 @@ return function(card, cfg)
                     corner(dot, 6)
                     Theme.bind(dot, "BackgroundColor3", dotRole)
                 end
+                local firstCell
                 for index = 1, #columns do
                     local object = cell(line, index, item.row[index], x[index], index == 1, (index == 1 and dotRole) and 12 or 0)
                     -- RowColor(row, index) -> a theme role ("danger"...) for the row's first cell
                     local role = index == 1 and cfg.RowColor and cfg.RowColor(item.row, item.index) or nil
                     Theme.bind(object, "TextColor3", role or (index == 1 and "heading" or "text"))
+                    if index == 1 then firstCell = object end
                 end
                 local info = item.row.Info
                 if info ~= nil and info ~= "" then
                     local badge = create("TextButton", { Name = "Info", AutoButtonColor = false, Text = "!", TextSize = 9, Font = Enum.Font.GothamBold, BorderSizePixel = 0,
-                        BackgroundTransparency = 0.8, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0), Size = UDim2.fromOffset(14, 14), ZIndex = 2, Parent = line })
-                    Theme.bind(badge, "BackgroundColor3", "warning")
-                    Theme.bind(badge, "TextColor3", "warning")
-                    corner(badge, 4)
+                        BackgroundTransparency = 0.75, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = 2, Parent = line })
+                    -- right after the first cell's text (its drawn width, kept up to date), and the text gives way to it
+                    local indent = dotRole and 12 or 0
+                    firstCell.Size = UDim2.new(columns[1].width, -16 - indent - 17, 1, 0)
+                    Util.hugText(firstCell, 10, Enum.Font.GothamMedium, function(width)
+                        local room = firstCell.AbsoluteSize.X
+                        if room > 0 then width = math.min(width, room) end
+                        badge.Position = UDim2.new(x[1], 8 + indent + width + 4, 0.5, 0)
+                    end)
+                    Theme.bind(badge, "BackgroundColor3", "accent")
+                    Theme.bind(badge, "TextColor3", "accent")
+                    corner(badge, 6)
                     local window = card.window
                     badge.MouseEnter:Connect(function() if window and window._tip then window:_tip(tostring(info)) end end)
                     badge.MouseLeave:Connect(function() if window and window._hideTip then window:_hideTip() end end)
