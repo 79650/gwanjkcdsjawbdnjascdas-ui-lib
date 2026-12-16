@@ -9140,7 +9140,7 @@ end
 __modules["icons"]=function()
 local Icons={
 Default="lucide",
-Source="https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah-ui-lib/icons/",
+Source="https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sets/",
 Remote={solar=true,sfsymbols=true,gravity=true,geist=true,craft=true},
 Sets={},
 _failed={},
@@ -9231,8 +9231,8 @@ end
 Icons.Sharp=true
 Icons.SheetFolder="QustahUI/icons"
 Icons.SheetSource={
-"https://cdn.jsdelivr.net/gh/79650/gwanjkcdsjawbdnjascdas-ui-lib@main/qustah/icons/",
-"https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah/icons/",
+"https://cdn.jsdelivr.net/gh/79650/qustah-loader@main/icons/sheet/",
+"https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sheet/",
 }
 local sharpImages=setmetatable({},{__mode="k"})
 local applied=setmetatable({},{__mode="k"})

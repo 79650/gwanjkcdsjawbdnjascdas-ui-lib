@@ -2,14 +2,14 @@
 --   Icon = "house"                  default set (lucide, built in - 1700+ icons)
 --   Icon = "solar:home-bold"        another set: lucide, solar, sfsymbols, gravity, geist, craft
 --   Icon = "rbxassetid://123" / 123 a plain image
--- Sets other than lucide download once on first use (from this repo's icons/ folder; Footagesus/Icons, MIT).
+-- Sets other than lucide download once on first use (from icons/sets in the public qustah-loader repo; Footagesus/Icons, MIT).
 --   Lib.Icons.Get(name)             -> { Image, RectSize, RectOffset, Parts } or nil
 --   Lib.Icons.Apply(imageLabel, name) -> true when the icon was found
 --   Lib.Icons.Image(name, { Size, Color }) -> ImageLabel
 --   Lib.Icons.SetDefault("solar"), Lib.Icons.Add("mine", { ["skull"] = "rbxassetid://..." }), Lib.Icons.List(set)
 local Icons = {
     Default = "lucide",
-    Source = "https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah-ui-lib/icons/",
+    Source = "https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sets/",
     Remote = { solar = true, sfsymbols = true, gravity = true, geist = true, craft = true },
     Sets = {},
     _failed = {},
@@ -121,8 +121,8 @@ Icons.SheetFolder = "QustahUI/icons"
 -- jsDelivr first: raw.githubusercontent.com resets some requests on some connections (each one then hangs ~19 s);
 -- raw is the fallback (a just-pushed sheet version can take a while to reach the CDN).
 Icons.SheetSource = {
-    "https://cdn.jsdelivr.net/gh/79650/gwanjkcdsjawbdnjascdas-ui-lib@main/qustah/icons/",
-    "https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah/icons/",
+    "https://cdn.jsdelivr.net/gh/79650/qustah-loader@main/icons/sheet/",
+    "https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sheet/",
 }
 local sharpImages = setmetatable({}, { __mode = "k" }) -- image -> sheet icon name, so it is re-drawn when the sheet is there
 -- (false: watched before, not a sheet icon now - its size watch stays, one per image)
