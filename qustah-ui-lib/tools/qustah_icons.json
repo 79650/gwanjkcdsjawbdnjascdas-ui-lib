@@ -120,6 +120,7 @@
   "record": "drawn",
   "refresh-cw": "mdi:autorenew",
   "repeat": "mdi:autorenew",
+  "robot": "mdi:robot",
   "rotate-ccw": "mdi:restore",
   "ruler": "solar:ruler",
   "save": "solar:diskette",
