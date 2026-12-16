@@ -9140,7 +9140,10 @@ end
 __modules["icons"]=function()
 local Icons={
 Default="lucide",
-Source="https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sets/",
+Sources={
+"https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sets/",
+"https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah-ui-lib/icons/",
+},
 Remote={solar=true,sfsymbols=true,gravity=true,geist=true,craft=true},
 Sets={},
 _failed={},
@@ -9158,8 +9161,13 @@ if Icons.Sets[set]then return true end
 if not Icons.Remote[set]then return false,"unknown icon set "..tostring(set)end
 if Icons._failed[set]then return false,Icons._failed[set]end
 local ok,data=pcall(function()
-local source=game:HttpGet(Icons.Source..set..".lua")
-return loadstring(source)()
+local problems={}
+for _,folder in ipairs(Icons.Sources)do
+local got,source=pcall(game.HttpGet,game,folder..set..".lua")
+if got and type(source)=="string"and#source>0 then return loadstring(source)()end
+problems[#problems+1]=tostring(source)
+end
+error(table.concat(problems,"; "))
 end)
 if not ok or type(data)~="table"then
 Icons._failed[set]=tostring(data)
@@ -9233,6 +9241,8 @@ Icons.SheetFolder="QustahUI/icons"
 Icons.SheetSource={
 "https://cdn.jsdelivr.net/gh/79650/qustah-loader@main/icons/sheet/",
 "https://raw.githubusercontent.com/79650/qustah-loader/refs/heads/main/icons/sheet/",
+"https://cdn.jsdelivr.net/gh/79650/gwanjkcdsjawbdnjascdas-ui-lib@main/qustah/icons/",
+"https://raw.githubusercontent.com/79650/gwanjkcdsjawbdnjascdas-ui-lib/refs/heads/main/qustah/icons/",
 }
 local sharpImages=setmetatable({},{__mode="k"})
 local applied=setmetatable({},{__mode="k"})
