@@ -9,7 +9,7 @@
 -- numbers. Search = true adds a filter box. :SetItems(rows), :AddRow(row), :RemoveRow(index), :UpdateRow(index, row),
 -- :Clear(), :Sort(column, descending), :GetItems(). No flag (it shows data).
 -- A row's Dot (a theme role: "success", "warning", "muted"...) puts a small status dot before its first cell; its Info
--- ("text") puts a small round "!" in the accent colour right after the first cell's text, which shows the text on hover.
+-- ("text") puts a small round "?" in the accent colour right after the first cell's text, which shows the text on hover.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -180,7 +180,7 @@ return function(card, cfg)
                 end
                 local info = item.row.Info
                 if info ~= nil and info ~= "" then
-                    local badge = create("TextButton", { Name = "Info", AutoButtonColor = false, Text = "!", TextSize = 9, Font = Enum.Font.GothamBold, BorderSizePixel = 0,
+                    local badge = create("TextButton", { Name = "Info", AutoButtonColor = false, Text = "?", TextSize = 9, Font = Enum.Font.GothamBold, BorderSizePixel = 0,
                         BackgroundTransparency = 0.75, AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = 2, Parent = line })
                     -- right after the first cell's text (its drawn width, kept up to date), and the text gives way to it
                     local indent = dotRole and 12 or 0

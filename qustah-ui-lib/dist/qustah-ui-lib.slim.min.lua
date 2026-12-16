@@ -7513,7 +7513,7 @@ if index==1 then firstCell=object end
 end
 local info=item.row.Info
 if info~=nil and info~=""then
-local badge=create("TextButton",{Name="Info",AutoButtonColor=false,Text="!",TextSize=9,Font=Enum.Font.GothamBold,BorderSizePixel=0,
+local badge=create("TextButton",{Name="Info",AutoButtonColor=false,Text="?",TextSize=9,Font=Enum.Font.GothamBold,BorderSizePixel=0,
 BackgroundTransparency=0.75,AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(12,12),ZIndex=2,Parent=line})
 local indent=dotRole and 12 or 0
 firstCell.Size=UDim2.new(columns[1].width,-16-indent-17,1,0)
