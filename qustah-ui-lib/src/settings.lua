@@ -6,7 +6,8 @@
 --   Info       modules, executor, errors (copy debug info / clear icons), what's new, this session
 -- Simple = true: for a small script - the same four pages, Interface with the everyday settings only: an
 --   Appearance card (Theme | Text tabs) and a compact Menu card with Behaviour (menu key, scale, free mouse, anonymous,
---   reset layout / unload) and Window (transparency, blur) tabs. No dock choice: the dock stays where the script put it.
+--   reset layout / unload) and Window (transparency, blur) tabs. No dock choice (the dock stays where the script put
+--   it) unless Dock = true: then the Window tab gets the Dock row too.
 local Util = require("util")
 local Theme = require("theme")
 local Glow = require("glow")
@@ -205,8 +206,8 @@ return function(window, cfg)
     look2:Slider({ Title = "Transparency", Flag = "__ui_transparency", Min = 0, Max = 25, Default = math.floor(Theme.glass * 100 + 0.5), Suffix = "%",
         Callback = function(value) window:SetBackgroundTransparency(value / 100) end })
     -- Right / Bottom: the dock outside the window; Sidebar: the tabs with their names inside it (DockSide "Side")
-    -- (Simple: no dock choice - the dock stays where the script put it)
-    if not simple then look2:Segment({ Title = "Dock", Items = { "Right", "Bottom", "Sidebar" }, Default = window.dockSide == "Side" and "Sidebar" or window.dockSide,
+    -- (Simple: no dock choice - the dock stays where the script put it - unless SettingsTab({ Dock = true }))
+    if not simple or cfg.Dock == true then look2:Segment({ Title = "Dock", Items = { "Right", "Bottom", "Sidebar" }, Default = window.dockSide == "Side" and "Sidebar" or window.dockSide,
         Flag = "__ui_dock", Callback = function(side) window:SetDockSide(side == "Sidebar" and "Side" or side) end }) end
     if not simple then look2:Segment({ Title = "Page tabs", Items = { "Header", "Row", "Sidebar" }, Default = window.pageTabs, Flag = "__ui_pagetabs",
         Callback = function(mode) window:SetPageTabs(mode) end }) end

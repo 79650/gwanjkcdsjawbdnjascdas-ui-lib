@@ -536,7 +536,10 @@ function Tab:_shape(side, width, height)
     button.Size = side and UDim2.fromOffset(width, height) or UDim2.fromOffset(DOCK_BUTTON, DOCK_BUTTON)
     if self.buttonCorner then Util.setCornerRadius(self.buttonCorner, side and 8 or 15) end
     self.nameLabel.Visible = side == true
-    if self.iconProperty == "ImageColor3" then
+    -- (SidebarIcons = false: an icon tab in the sidebar looks like one without an icon)
+    local iconless = side and self.window.sidebarIcons == false
+    if self.iconProperty == "ImageColor3" and not iconless then
+        icon.Visible = true
         icon.Position = side and UDim2.new(0, 17, 0.5, 0) or UDim2.fromScale(0.5, 0.5)
         self.nameLabel.Position, self.nameLabel.Size = UDim2.fromOffset(34, 0), UDim2.new(1, -40, 1, 0)
     else

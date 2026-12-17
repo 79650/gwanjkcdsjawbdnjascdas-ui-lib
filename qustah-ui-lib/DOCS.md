@@ -50,6 +50,7 @@ local Window = Lib:CreateWindow({ Title = "Qustāh", Version = "V1.00", Folder =
 | `DockSide` | `"Right"` | where the tabs sit: `"Right"` (icons beside the window), `"Bottom"` (in a row under it) or `"Side"` (a sidebar inside the window with the tab names; the window grows by its 132 px so the pages keep their width; the profile becomes a card at its bottom: avatar, name, session time and an eye for anonymous mode); Settings › Interface › Window › Look › Dock, `Window:SetDockSide` |
 | `Defaults` | - | the script's starting values, `{ flag = value }` in profile format (a saved profile's `flags`): a fresh start uses them and reset / "changes" compare against them; a saved profile or AutoLoad still wins |
 | `PageTabs` | `"Header"` | a tab's page names: `"Header"` (in the middle of the title row, moved aside when the title or the header buttons would be under them; a tab whose names don't fit there keeps the row), `"Row"` (over the cards) or `"Sidebar"` (with `DockSide = "Side"`: under the open tab in the sidebar, each on a short branch off a line, the open page boxed; they fold away when another tab opens; with the dock elsewhere it works as `"Header"`); Settings › Window › Page tabs, `Window:SetPageTabs`. With `DockSide = "Side"` Dashboard / Settings have no header buttons (the sidebar lists them), so their pages go up there too |
+| `SidebarIcons` | `true` | `false`: tab icons only in the dock (`DockSide = "Right"` / `"Bottom"`); in the sidebar (`"Side"`) the rows show just the names, like tabs made without an icon. Lets a script keep icons for the dock while its sidebar stays text-only |
 | `OnePickerOpen` | `true` | opening a colour panel closes the other open one (see [ColorPicker](#colorpicker-gradient-and-swatches)) |
 | `Debug` | `false` | a notification for every new error |
 | `ConsoleLog` | `true` | `false`: nothing in the Roblox console (the game's scripts can read it); errors still show in Settings › Info and `Window:GetErrors()` |
@@ -557,6 +558,7 @@ Page:Card({ Title = "FOV", Compact = false })                          -- a card
 Window:SettingsTab({ Compact = true })
 Window:SettingsTab({ Icon = false })   -- no icon in the sidebar (like tabs made without one)
 Window:SettingsTab({ Simple = true })   -- a small script: all four pages, Interface with the everyday settings only (Appearance with Theme | Text tabs, a compact Menu card with Behaviour | Window tabs, no dock choice) (theme, font, text size, menu key, scale, free mouse, animations, anonymous, reset layout / unload, transparency, corners, cards, texture, icon boxes, gradient border, dock, blur)
+Window:SettingsTab({ Simple = true, Dock = true })   -- the same, plus the Dock row (Right / Bottom / Sidebar) in the Window tab
 ```
 Compact cards have tighter padding, a line under the title, 6 px shorter rows, slimmer buttons and sliders, and a check box in place of each toggle's switch (same element, same flag).
 

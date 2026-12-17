@@ -12423,7 +12423,7 @@ local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"}
 local look2=windowTabs and windowTabs.Look or windowCard
 look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=25,Default=math.floor(Theme.glass*100+0.5),Suffix="%",
 Callback=function(value)window:SetBackgroundTransparency(value/100)end})
-if not simple then look2:Segment({Title="Dock",Items={"Right","Bottom","Sidebar"},Default=window.dockSide=="Side"and"Sidebar"or window.dockSide,
+if not simple or cfg.Dock==true then look2:Segment({Title="Dock",Items={"Right","Bottom","Sidebar"},Default=window.dockSide=="Side"and"Sidebar"or window.dockSide,
 Flag="__ui_dock",Callback=function(side)window:SetDockSide(side=="Sidebar"and"Side"or side)end})end
 if not simple then look2:Segment({Title="Page tabs",Items={"Header","Row","Sidebar"},Default=window.pageTabs,Flag="__ui_pagetabs",
 Callback=function(mode)window:SetPageTabs(mode)end})end
@@ -13477,7 +13477,9 @@ local button,icon=self.button,self.icon
 button.Size=side and UDim2.fromOffset(width,height)or UDim2.fromOffset(DOCK_BUTTON,DOCK_BUTTON)
 if self.buttonCorner then Util.setCornerRadius(self.buttonCorner,side and 8 or 15)end
 self.nameLabel.Visible=side==true
-if self.iconProperty=="ImageColor3"then
+local iconless=side and self.window.sidebarIcons==false
+if self.iconProperty=="ImageColor3"and not iconless then
+icon.Visible=true
 icon.Position=side and UDim2.new(0,17,0.5,0)or UDim2.fromScale(0.5,0.5)
 self.nameLabel.Position,self.nameLabel.Size=UDim2.fromOffset(34,0),UDim2.new(1,-40,1,0)
 else
@@ -15253,6 +15255,7 @@ minSize=cfg.MinSize or Vector2.new(400,300),maxSize=cfg.MaxSize or Vector2.new(9
 key=cfg.ToggleKey or Enum.KeyCode.RightShift,visible=true,folded=false,alive=true,
 dockSide=(cfg.DockSide=="Bottom"or cfg.DockSide=="Side")and cfg.DockSide or"Right",
 pageTabs=(cfg.PageTabs=="Row"or cfg.PageTabs=="Sidebar")and cfg.PageTabs or"Header",
+sidebarIcons=cfg.SidebarIcons~=false,
 },Window)
 require("loader").setTitle(self.Title)
 self._waitForDownloads=cfg.WaitForDownloads~=false

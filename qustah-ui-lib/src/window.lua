@@ -40,6 +40,8 @@ function Window.new(Lib, cfg)
         -- row, default) | "Row" (a row of page names over the cards) | "Sidebar" (with DockSide = "Side": the open
         -- tab's pages under it in the sidebar, on branches; with the dock elsewhere it works as "Header")
         pageTabs = (cfg.PageTabs == "Row" or cfg.PageTabs == "Sidebar") and cfg.PageTabs or "Header",
+        -- SidebarIcons = false: tab icons only in the dock; the sidebar rows show just the names
+        sidebarIcons = cfg.SidebarIcons ~= false,
     }, Window)
     require("loader").setTitle(self.Title) -- the download strip says whose files these are
     self._waitForDownloads = cfg.WaitForDownloads ~= false

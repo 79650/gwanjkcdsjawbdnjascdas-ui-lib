@@ -13995,7 +13995,8 @@ __modules["settings"] = function()
 --   Info       modules, executor, errors (copy debug info / clear icons), what's new, this session
 -- Simple = true: for a small script - the same four pages, Interface with the everyday settings only: an
 --   Appearance card (Theme | Text tabs) and a compact Menu card with Behaviour (menu key, scale, free mouse, anonymous,
---   reset layout / unload) and Window (transparency, blur) tabs. No dock choice: the dock stays where the script put it.
+--   reset layout / unload) and Window (transparency, blur) tabs. No dock choice (the dock stays where the script put
+--   it) unless Dock = true: then the Window tab gets the Dock row too.
 local Util = require("util")
 local Theme = require("theme")
 local Glow = require("glow")
@@ -14194,8 +14195,8 @@ return function(window, cfg)
     look2:Slider({ Title = "Transparency", Flag = "__ui_transparency", Min = 0, Max = 25, Default = math.floor(Theme.glass * 100 + 0.5), Suffix = "%",
         Callback = function(value) window:SetBackgroundTransparency(value / 100) end })
     -- Right / Bottom: the dock outside the window; Sidebar: the tabs with their names inside it (DockSide "Side")
-    -- (Simple: no dock choice - the dock stays where the script put it)
-    if not simple then look2:Segment({ Title = "Dock", Items = { "Right", "Bottom", "Sidebar" }, Default = window.dockSide == "Side" and "Sidebar" or window.dockSide,
+    -- (Simple: no dock choice - the dock stays where the script put it - unless SettingsTab({ Dock = true }))
+    if not simple or cfg.Dock == true then look2:Segment({ Title = "Dock", Items = { "Right", "Bottom", "Sidebar" }, Default = window.dockSide == "Side" and "Sidebar" or window.dockSide,
         Flag = "__ui_dock", Callback = function(side) window:SetDockSide(side == "Sidebar" and "Side" or side) end }) end
     if not simple then look2:Segment({ Title = "Page tabs", Items = { "Header", "Row", "Sidebar" }, Default = window.pageTabs, Flag = "__ui_pagetabs",
         Callback = function(mode) window:SetPageTabs(mode) end }) end
@@ -15419,7 +15420,10 @@ function Tab:_shape(side, width, height)
     button.Size = side and UDim2.fromOffset(width, height) or UDim2.fromOffset(DOCK_BUTTON, DOCK_BUTTON)
     if self.buttonCorner then Util.setCornerRadius(self.buttonCorner, side and 8 or 15) end
     self.nameLabel.Visible = side == true
-    if self.iconProperty == "ImageColor3" then
+    -- (SidebarIcons = false: an icon tab in the sidebar looks like one without an icon)
+    local iconless = side and self.window.sidebarIcons == false
+    if self.iconProperty == "ImageColor3" and not iconless then
+        icon.Visible = true
         icon.Position = side and UDim2.new(0, 17, 0.5, 0) or UDim2.fromScale(0.5, 0.5)
         self.nameLabel.Position, self.nameLabel.Size = UDim2.fromOffset(34, 0), UDim2.new(1, -40, 1, 0)
     else
@@ -17525,6 +17529,8 @@ function Window.new(Lib, cfg)
         -- row, default) | "Row" (a row of page names over the cards) | "Sidebar" (with DockSide = "Side": the open
         -- tab's pages under it in the sidebar, on branches; with the dock elsewhere it works as "Header")
         pageTabs = (cfg.PageTabs == "Row" or cfg.PageTabs == "Sidebar") and cfg.PageTabs or "Header",
+        -- SidebarIcons = false: tab icons only in the dock; the sidebar rows show just the names
+        sidebarIcons = cfg.SidebarIcons ~= false,
     }, Window)
     require("loader").setTitle(self.Title) -- the download strip says whose files these are
     self._waitForDownloads = cfg.WaitForDownloads ~= false
