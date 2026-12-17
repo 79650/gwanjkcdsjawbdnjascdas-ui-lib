@@ -77,7 +77,7 @@ return function(window, cfg)
     if window.Version ~= "" then session:Info({ Title = "GUI version", Value = window.Version }) end
     for _, entry in ipairs(cfg.Info or {}) do session:Info({ Title = entry[1], Value = entry[2], Copy = entry.Copy }) end
     -- the ids, each with a copy button, in a card of their own
-    local details = page:Card({ Title = "IDs", Side = "Left", Icon = "fingerprint" })
+    local details = page:Card({ Title = "IDs", Side = "Left", Icon = "hash" })
     local userId = details:Info({ Title = "User ID", Value = "#" .. player.UserId, Copy = function() return tostring(player.UserId) end })
     if window.OnAnonymousChanged then window:OnAnonymousChanged(function(on) userId:Set(on and "hidden" or ("#" .. player.UserId)) end) end
     details:Info({ Title = "Game ID", Value = "#" .. game.GameId, Copy = function() return tostring(game.GameId) end })

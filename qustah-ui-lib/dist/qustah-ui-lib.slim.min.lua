@@ -1525,7 +1525,7 @@ end)
 session:Info({Title="Executor",Value=executor})
 if window.Version~=""then session:Info({Title="GUI version",Value=window.Version})end
 for _,entry in ipairs(cfg.Info or{})do session:Info({Title=entry[1],Value=entry[2],Copy=entry.Copy})end
-local details=page:Card({Title="IDs",Side="Left",Icon="fingerprint"})
+local details=page:Card({Title="IDs",Side="Left",Icon="hash"})
 local userId=details:Info({Title="User ID",Value="#"..player.UserId,Copy=function()return tostring(player.UserId)end})
 if window.OnAnonymousChanged then window:OnAnonymousChanged(function(on)userId:Set(on and"hidden"or("#"..player.UserId))end)end
 details:Info({Title="Game ID",Value="#"..game.GameId,Copy=function()return tostring(game.GameId)end})
@@ -11909,7 +11909,7 @@ end
 window:OnStatusChanged(update)
 Theme.onChange(function()if infoPage.frame.Parent then update()end end)
 update()
-local countsCard=infoPage:Card({Title="Counters",Side="Right",Icon="hash"})
+local countsCard=infoPage:Card({Title="Counters",Side="Right",Icon="tag"})
 countsCard:SetVisible(false)
 local countRows={}
 local function memory()

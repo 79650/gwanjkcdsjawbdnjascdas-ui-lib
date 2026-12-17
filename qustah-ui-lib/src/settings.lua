@@ -577,7 +577,7 @@ return function(window, cfg)
     Theme.onChange(function() if infoPage.frame.Parent then update() end end)
     update()
     -- the script's own counters (Window:Count): a card of their own once there is one
-    local countsCard = infoPage:Card({ Title = "Counters", Side = "Right", Icon = "hash" })
+    local countsCard = infoPage:Card({ Title = "Counters", Side = "Right", Icon = "tag" })
     countsCard:SetVisible(false)
     local countRows = {}
     local function memory()
