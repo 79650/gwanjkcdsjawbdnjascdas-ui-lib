@@ -6,7 +6,9 @@ local Theme = require("theme")
 
 local Textures = {}
 Textures.Folder = "QustahUI/textures"
-Textures.order = { "None", "Dots", "Lines", "Grid", "Checker", "Zigzag", "Topo", "Dunes", "Marble", "Ripples" }
+Textures.order = { "None", "Dots", "Lines", "Grid", "Checker", "Zigzag", "Topo", "Dunes", "Marble", "Ripples",
+    "Hex", "Seigaiha", "Waves", "Triangles", "Crosshatch", "Plus", "Bricks", "Stars", "Grain", "Circles",
+    "Diamonds", "Chevron", "Cubes", "Rain", "Polka", "Weave", "Squares", "Circuit", "Bamboo", "Petals" }
 
 -- the layers of each texture: a tile repeated at `tile` px (`tile` x `height` when it is not square; without `tile`,
 -- one image stretched over the page area)
@@ -20,6 +22,26 @@ Textures.styles = {
     Dunes = { { file = "dunes", tile = 160, transparency = 0.92, role = "heading" } },
     Marble = { { file = "marble", tile = 160, transparency = 0.92, role = "heading" } },
     Ripples = { { file = "ripples", tile = 160, transparency = 0.92, role = "heading" } },
+    Hex = { { file = "hexes", tile = 23, height = 39, transparency = 0.93, role = "heading" } },
+    Seigaiha = { { file = "seigaiha", tile = 46, height = 23, transparency = 0.93, role = "heading" } },
+    Waves = { { file = "waves", tile = 45, height = 11, transparency = 0.93, role = "heading" } },
+    Triangles = { { file = "triangles", tile = 20, height = 35, transparency = 0.95, role = "heading" } },
+    Crosshatch = { { file = "crosshatch", tile = 14, transparency = 0.95, role = "heading" } },
+    Plus = { { file = "plus", tile = 18, transparency = 0.92, role = "heading" } },
+    Bricks = { { file = "bricks", tile = 28, height = 24, transparency = 0.95, role = "heading" } },
+    Stars = { { file = "stars", tile = 160, transparency = 0.9, role = "heading" } },
+    Grain = { { file = "grain", tile = 64, transparency = 0.88, role = "heading" } },
+    Circles = { { file = "circles", tile = 20, transparency = 0.93, role = "heading" } },
+    Diamonds = { { file = "diamonds", tile = 22, height = 26, transparency = 0.94, role = "heading" } },
+    Chevron = { { file = "chevron", tile = 40, height = 9, transparency = 0.94, role = "heading" } },
+    Cubes = { { file = "cubes", tile = 26, height = 45, transparency = 0.94, role = "heading" } },
+    Rain = { { file = "rain", tile = 9, height = 34, transparency = 0.92, role = "heading" } },
+    Polka = { { file = "polka", tile = 17, height = 34, transparency = 0.93, role = "heading" } },
+    Weave = { { file = "weave", tile = 32, transparency = 0.9, role = "heading" } },
+    Squares = { { file = "squares", tile = 24, transparency = 0.95, role = "heading" } },
+    Circuit = { { file = "circuit", tile = 112, transparency = 0.92, role = "heading" } },
+    Bamboo = { { file = "bamboo", tile = 130, height = 160, transparency = 0.93, role = "heading" } },
+    Petals = { { file = "petals", tile = 160, transparency = 0.92, role = "heading" } },
 }
 
 local ids = {}
