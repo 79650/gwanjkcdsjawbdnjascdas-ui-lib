@@ -16,6 +16,7 @@ local Tab = Tabs.Tab
 
 local HEADER, FOOTER = 44, 30
 local DOCK_WIDTH, DOCK_GAP, DOCK_STEP = 40, 12, 37
+local windowRadius = 12 -- the window's and the floating dock's corners (before Settings › Style › Corners)
 local SIDE_WIDTH, SIDE_STEP, SIDE_BUTTON = 132, 34, 30 -- DockSide = "Side": the tab list inside the window
 local DOCK_TOP = Tabs.DOCK_TOP
 
@@ -125,7 +126,7 @@ function Window:_build()
     })
     main:SetAttribute("ThemeGlass", true) -- (a see-through theme reaches inside: see Theme alpha)
     Theme.bind(main, "BackgroundColor3", "base")
-    corner(main, 12)
+    corner(main, windowRadius)
     self.mainStroke = stroke(main)
     Theme.bind(self.mainStroke, "Color", "edge")
     self.main = main
@@ -293,8 +294,9 @@ function Window:_build()
     local dock = create("Frame", { Name = "Dock", Size = UDim2.fromOffset(DOCK_WIDTH, DOCK_TOP), BorderSizePixel = 0, BackgroundTransparency = 0.03, ZIndex = 40, ClipsDescendants = true, Parent = gui })
     dock:SetAttribute("ThemeGlass", true)
     Theme.bind(dock, "BackgroundColor3", "dock")
-    corner(dock, 20)
-    Theme.bind(stroke(dock), "Color", "line")
+    -- the same corner and outline as the window, so Settings › Style › Corners (Sharp / Normal / Round) shapes both
+    corner(dock, windowRadius)
+    Theme.bind(stroke(dock), "Color", "edge")
     self.dock, self.dockParent = dock, gui
     self.dockCorner = dock:FindFirstChildOfClass("UICorner")
     self.dockStroke = dock:FindFirstChildOfClass("UIStroke")
@@ -705,7 +707,7 @@ end
 function Window:_dockShape(side)
     local parent = side and self.main or self.dockParent
     if self.dock.Parent ~= parent then self.dock.Parent = parent end
-    if self.dockCorner then Util.setCornerRadius(self.dockCorner, side and 0 or 20) end
+    if self.dockCorner then Util.setCornerRadius(self.dockCorner, side and 0 or windowRadius) end
     if self.dockStroke then self.dockStroke.Enabled = not side end
     self.sideLine.Visible = side
     self.sideList.Visible = side
