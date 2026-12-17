@@ -12304,10 +12304,12 @@ for _,property in ipairs({"CanvasPosition","AbsoluteCanvasSize","AbsoluteWindowS
 frame:GetPropertyChangedSignal(property):Connect(refreshFades)
 end
 local button=create("TextButton",{
-Name=name,BackgroundTransparency=1,Text=name,TextSize=10,Font=Enum.Font.GothamMedium,
+Name=name,BackgroundTransparency=1,BorderSizePixel=0,Text=name,TextSize=10,Font=Enum.Font.GothamMedium,
 AutoButtonColor=false,Parent=tab.strip,
 })
-Theme.bind(button,"TextColor3","text")
+corner(button,6)
+Theme.bind(button,"BackgroundColor3","selected")
+Theme.bind(button,"TextColor3","muted")
 local underline=create("Frame",{
 Name="Underline",AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,0),
 Size=UDim2.fromOffset(math.max(12,Util.textWidth(name,10,Enum.Font.GothamMedium)),1),
@@ -12317,7 +12319,7 @@ Theme.bind(underline,"BackgroundColor3","accent")
 self.button,self.underline=button,underline
 button.MouseEnter:Connect(function()if tab.current~=self then Theme.tweenTo(button,"TextColor3","heading",0.12)end end)
 button.MouseLeave:Connect(function()
-if tab.current~=self then Theme.tweenTo(button,"TextColor3",(window.pagesInHeader and window.current==tab)and"muted"or"text",0.12)end
+if tab.current~=self then Theme.tweenTo(button,"TextColor3","muted",0.12)end
 end)
 button.Activated:Connect(function(input)Util.ripple(button,input)self:Select()end)
 self:_columns(window.width)
@@ -12600,9 +12602,10 @@ tab.current=self
 for _,page in ipairs(tab.Pages)do
 local selected=page==self
 page.frame.Visible=selected and tab.window.current==tab
-page.underline.Visible=selected
 local header=tab.window.pagesInHeader and tab.window.current==tab
-Theme.tweenTo(page.button,"TextColor3",selected and(header and"heading"or"accent")or(header and"muted"or"text"),0.12)
+page.underline.Visible=selected and header
+page.button.BackgroundTransparency=(selected and not header)and 0 or 1
+Theme.tweenTo(page.button,"TextColor3",selected and"heading"or"muted",0.12)
 end
 if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab)end
 tab.window:_updateLocation()
@@ -12762,12 +12765,10 @@ function Tab:Page(name,cfg)
 local page=Page.new(self,tostring(name or("Page "..(#self.Pages+1))),cfg)
 self.Pages[#self.Pages+1]=page
 if self._allPages then self._allPages[#self._allPages+1]=page end
-local count=#self.Pages
-for index,item in ipairs(self.Pages)do
-item.button.Position=UDim2.new((index-1)/count,0,0,0)
-item.button.Size=UDim2.new(1/count,0,1,0)
+if self.window.current==self then
+self.window:_placePageTabs()
+self.window:_layoutBody()
 end
-if self.window.current==self then self.window:_layoutBody()end
 if not self.current then self.current=page end
 if self.window.current==self then self:Select()end
 return page
@@ -14940,22 +14941,42 @@ self.pagesInHeader=inHeader
 for _,other in ipairs(self.Tabs)do
 local header=inHeader and other==tab
 local widths=header and self:_pageTabWidths(other)or nil
-local x,count=0,#other.Pages
+local box=other.strip:FindFirstChild("Segment")
+if not box and not header then
+box=create("Frame",{
+Name="Segment",BorderSizePixel=0,
+Parent=other.strip,
+})
+corner(box,8)
+Theme.bind(box,"BackgroundColor3","input")
+Theme.bind(stroke(box),"Color","line")
+end
+if box then box.Visible=not header end
+local x=header and 0 or 3
 for index,page in ipairs(other.Pages)do
 local button,underline=page.button,page.underline
+local selected=other.current==page
 if header then
+button.Parent=other.strip
 button.Position,button.Size=UDim2.fromOffset(x,0),UDim2.fromOffset(widths[index],HEADER)
 button.TextSize=11
 underline.Size=UDim2.new(1,-14,0,2)
 Theme.bind(underline,"BackgroundColor3","heading")
 x=x+widths[index]
 else
-button.Position,button.Size=UDim2.new((index-1)/count,0,0,0),UDim2.new(1/count,0,1,0)
+local width=math.ceil(Util.textWidth(page.Name,10,Enum.Font.GothamMedium))+24
+button.Parent=box
+button.Position,button.Size=UDim2.fromOffset(x,3),UDim2.fromOffset(width,20)
 button.TextSize=10
-underline.Size=UDim2.fromOffset(math.max(12,Util.textWidth(page.Name,10,Enum.Font.GothamMedium)),1)
-Theme.bind(underline,"BackgroundColor3","accent")
+x=x+width+2
 end
-Theme.bind(button,"TextColor3",(other.current==page)and(header and"heading"or"accent")or(header and"muted"or"text"))
+underline.Visible=selected and header
+button.BackgroundTransparency=(selected and not header)and 0 or 1
+Theme.bind(button,"TextColor3",selected and"heading"or"muted")
+end
+if box and not header then
+box.Size=UDim2.fromOffset(x+1,26)
+box.Position=UDim2.new(0.5,-math.floor((x+1)/2),0,0)
 end
 end
 if inHeader then

@@ -102,10 +102,12 @@ function Page.new(tab, name, cfg)
 
     -- strip button (shown when the tab has more than one page)
     local button = create("TextButton", {
-        Name = name, BackgroundTransparency = 1, Text = name, TextSize = 10, Font = Enum.Font.GothamMedium,
+        Name = name, BackgroundTransparency = 1, BorderSizePixel = 0, Text = name, TextSize = 10, Font = Enum.Font.GothamMedium,
         AutoButtonColor = false, Parent = tab.strip,
     })
-    Theme.bind(button, "TextColor3", "text")
+    corner(button, 6) -- (the open page's fill in the row's segment box)
+    Theme.bind(button, "BackgroundColor3", "selected")
+    Theme.bind(button, "TextColor3", "muted")
     local underline = create("Frame", {
         Name = "Underline", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0),
         Size = UDim2.fromOffset(math.max(12, Util.textWidth(name, 10, Enum.Font.GothamMedium)), 1),
@@ -115,7 +117,7 @@ function Page.new(tab, name, cfg)
     self.button, self.underline = button, underline
     button.MouseEnter:Connect(function() if tab.current ~= self then Theme.tweenTo(button, "TextColor3", "heading", 0.12) end end)
     button.MouseLeave:Connect(function()
-        if tab.current ~= self then Theme.tweenTo(button, "TextColor3", (window.pagesInHeader and window.current == tab) and "muted" or "text", 0.12) end
+        if tab.current ~= self then Theme.tweenTo(button, "TextColor3", "muted", 0.12) end
     end)
     button.Activated:Connect(function(input) Util.ripple(button, input) self:Select() end)
     self:_columns(window.width)
@@ -438,10 +440,11 @@ function Page:Select()
     for _, page in ipairs(tab.Pages) do
         local selected = page == self
         page.frame.Visible = selected and tab.window.current == tab
-        page.underline.Visible = selected
-        -- (in the title row: like the header tabs, heading / muted)
+        -- (in the title row: underlined like the header tabs; in the row over the cards: filled in the segment box)
         local header = tab.window.pagesInHeader and tab.window.current == tab
-        Theme.tweenTo(page.button, "TextColor3", selected and (header and "heading" or "accent") or (header and "muted" or "text"), 0.12)
+        page.underline.Visible = selected and header
+        page.button.BackgroundTransparency = (selected and not header) and 0 or 1
+        Theme.tweenTo(page.button, "TextColor3", selected and "heading" or "muted", 0.12)
     end
     if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab) end
     tab.window:_updateLocation()
@@ -631,12 +634,10 @@ function Tab:Page(name, cfg)
     local page = Page.new(self, tostring(name or ("Page " .. (#self.Pages + 1))), cfg)
     self.Pages[#self.Pages + 1] = page
     if self._allPages then self._allPages[#self._allPages + 1] = page end
-    local count = #self.Pages
-    for index, item in ipairs(self.Pages) do
-        item.button.Position = UDim2.new((index - 1) / count, 0, 0, 0)
-        item.button.Size = UDim2.new(1 / count, 0, 1, 0)
+    if self.window.current == self then
+        self.window:_placePageTabs()
+        self.window:_layoutBody()
     end
-    if self.window.current == self then self.window:_layoutBody() end
     if not self.current then self.current = page end
     if self.window.current == self then self:Select() end
     return page

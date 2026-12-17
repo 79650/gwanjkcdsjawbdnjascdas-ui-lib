@@ -580,22 +580,44 @@ function Window:_placePageTabs()
     for _, other in ipairs(self.Tabs) do
         local header = inHeader and other == tab
         local widths = header and self:_pageTabWidths(other) or nil
-        local x, count = 0, #other.Pages
+        -- the row over the cards: a segment box in the middle, like a card's Theme / Text / Style tabs
+        local box = other.strip:FindFirstChild("Segment")
+        if not box and not header then
+            box = create("Frame", {
+                Name = "Segment", BorderSizePixel = 0,
+                Parent = other.strip,
+            })
+            corner(box, 8)
+            Theme.bind(box, "BackgroundColor3", "input")
+            Theme.bind(stroke(box), "Color", "line")
+        end
+        if box then box.Visible = not header end
+        local x = header and 0 or 3
         for index, page in ipairs(other.Pages) do
             local button, underline = page.button, page.underline
+            local selected = other.current == page
             if header then
+                button.Parent = other.strip
                 button.Position, button.Size = UDim2.fromOffset(x, 0), UDim2.fromOffset(widths[index], HEADER)
                 button.TextSize = 11
                 underline.Size = UDim2.new(1, -14, 0, 2)
                 Theme.bind(underline, "BackgroundColor3", "heading")
                 x = x + widths[index]
             else
-                button.Position, button.Size = UDim2.new((index - 1) / count, 0, 0, 0), UDim2.new(1 / count, 0, 1, 0)
+                local width = math.ceil(Util.textWidth(page.Name, 10, Enum.Font.GothamMedium)) + 24
+                button.Parent = box
+                button.Position, button.Size = UDim2.fromOffset(x, 3), UDim2.fromOffset(width, 20)
                 button.TextSize = 10
-                underline.Size = UDim2.fromOffset(math.max(12, Util.textWidth(page.Name, 10, Enum.Font.GothamMedium)), 1)
-                Theme.bind(underline, "BackgroundColor3", "accent")
+                x = x + width + 2
             end
-            Theme.bind(button, "TextColor3", (other.current == page) and (header and "heading" or "accent") or (header and "muted" or "text"))
+            underline.Visible = selected and header
+            button.BackgroundTransparency = (selected and not header) and 0 or 1
+            Theme.bind(button, "TextColor3", selected and "heading" or "muted")
+        end
+        if box and not header then
+            -- (centred by its left edge at half its width, rounded down: an odd width stays on whole pixels)
+            box.Size = UDim2.fromOffset(x + 1, 26)
+            box.Position = UDim2.new(0.5, -math.floor((x + 1) / 2), 0, 0)
         end
     end
     if inHeader then
