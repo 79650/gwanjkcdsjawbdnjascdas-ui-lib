@@ -58,6 +58,24 @@ function Page.new(tab, name, cfg)
     Util.list(wideBottom, 10)
     self.frame, self.wide, self.left, self.right = frame, wide, column("Left", 1), column("Right", 2)
     self.wideBottom = wideBottom
+    -- (an empty one is hidden: it would still take a gap of the list, so the first cards sat 10 px lower on a page
+    -- without full-width cards than on one with them)
+    local function filled(object)
+        for _, child in ipairs(object:GetChildren()) do
+            if child:IsA("GuiObject") then return true end
+        end
+        return false
+    end
+    local function refresh()
+        wide.Visible = filled(wide)
+        wideBottom.Visible = filled(wideBottom)
+        holder.Visible = filled(self.left) or filled(self.right)
+    end
+    for _, object in ipairs({ wide, wideBottom, self.left, self.right }) do
+        object.ChildAdded:Connect(refresh)
+        object.ChildRemoved:Connect(refresh)
+    end
+    refresh()
     self.content = content
     self._cardOf, self._fitted = {}, {}
     -- the two columns end on the same line whenever a Wide = "Bottom" card sits under them (see _balance)
