@@ -11278,8 +11278,14 @@ end
 local bottom=create("Frame",{Name="Bottom",BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=card:_order(),Parent=card.body})
 Util.list(bottom,8,Enum.FillDirection.Horizontal)
 Util.padding(bottom,0,0,6,0)
+local switch=create("Frame",{Name="Mode",Size=UDim2.fromOffset(0,34),BorderSizePixel=0,LayoutOrder=0,Parent=bottom})
+corner(switch,8)
+Theme.bind(switch,"BackgroundColor3","input")
+Theme.bind(stroke(switch),"Color","line")
+Util.list(switch,2,Enum.FillDirection.Horizontal)
+Util.padding(switch,3,3,3,3)
 local create_=card:ActionInput({
-Name="CreateProfile",Icon="bookmark",Label="New",Placeholder="type a name...",Button="Create",
+Name="CreateProfile",Icon="bookmark",Placeholder="type a name...",Button="Create",
 ButtonIcon="plus",ButtonBox=true,
 Validate=function(name)
 local bad=badName(name)
@@ -11292,7 +11298,7 @@ if saveProfile(name)then say("Created \""..name.."\"")end
 end,
 })
 local import=card:ActionInput({
-Name="ImportProfile",Icon="inbox",Label="Import",Placeholder="paste a share code...",Button="Import",
+Name="ImportProfile",Icon="inbox",Placeholder="paste a share code...",Button="Import",
 ButtonIcon="import",ButtonBox=true,
 Validate=function(code)
 local name,flags=store:Decode(code)
@@ -11311,11 +11317,30 @@ say("Imported as \""..name.."\" - press Load on its row")
 refresh()
 end,
 })
-for order,element in ipairs({create_,import})do
-element.Row.Parent=bottom
-element.Row.LayoutOrder=order
-element.Row.Size=UDim2.new(0.5,-4,0,0)
+local modes,modeButtons,switchWidth={{"New",create_},{"Import",import}},{},6
+local function chooseMode(chosen)
+for _,mode in ipairs(modes)do
+local on=mode[1]==chosen
+mode[2].Row.Visible=on
+modeButtons[mode[1]].BackgroundTransparency=on and 0 or 1
+Theme.bind(modeButtons[mode[1]],"TextColor3",on and"heading"or"muted")
 end
+end
+for order,mode in ipairs(modes)do
+local width=math.ceil(Util.textWidth(mode[1],10,Enum.Font.GothamMedium))+20
+local button=create("TextButton",{Name=mode[1],Text=mode[1],TextSize=10,Font=Enum.Font.GothamMedium,AutoButtonColor=false,
+BorderSizePixel=0,Size=UDim2.fromOffset(width,28),LayoutOrder=order,Parent=switch})
+corner(button,6)
+Theme.bind(button,"BackgroundColor3","selected")
+button.Activated:Connect(function()chooseMode(mode[1])end)
+modeButtons[mode[1]]=button
+switchWidth=switchWidth+width+(order>1 and 2 or 0)
+mode[2].Row.Parent=bottom
+mode[2].Row.LayoutOrder=order
+end
+switch.Size=UDim2.fromOffset(switchWidth,34)
+for _,mode in ipairs(modes)do mode[2].Row.Size=UDim2.new(1,-(switchWidth+8),0,0)end
+chooseMode("New")
 local shareCard=page:Card({})
 local shareCode=shareCard:Code({Title="Share code",Icon=false,Code="",CopyText=false,Highlight=false,Truncate=true})
 local function updateShare()
