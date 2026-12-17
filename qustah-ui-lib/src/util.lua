@@ -45,7 +45,8 @@ local corners = {}
 local function shaped(radius)
     if Util.Roundness == "Sharp" then return math.min(radius, 3) end
     -- (small corners - check boxes, tags - stay: rounder they would turn into circles)
-    if Util.Roundness == "Round" and radius >= 6 then return math.max(radius, math.min(radius * 1.8, 16)) end
+    -- (whole pixels: the smooth outlines in shape.lua have an image per radius)
+    if Util.Roundness == "Round" and radius >= 6 then return math.floor(math.max(radius, math.min(radius * 1.8, 16)) + 0.5) end
     return radius
 end
 -- corners rounded on some sides only (Util.corner's `only`): UICorner name -> { TopLeft = true, ... }

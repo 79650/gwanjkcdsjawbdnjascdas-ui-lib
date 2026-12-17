@@ -15,8 +15,10 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCALE = 2  # pixels per UI pixel (shown with SliceScale 1 / SCALE, sharp up to UI scale 2)
 SAMPLES = 8  # sub-samples per pixel side for the coverage
-# the radii Util.corner gives the window and the dock: Sharp 3, Normal 12, Round 16
-RADII = (3, 12, 16)
+# the radii the outlined frames get from Util.corner under Sharp / Normal / Round (a radius without an image keeps its
+# plain UIStroke): window, dock, key panel 12 -> 3 / 12 / 16; toast, HUD 8 -> 3 / 8 / 14; tooltip 6 -> 3 / 6 / 11;
+# notification pill 15 -> 3 / 15; loader 17 -> 3 / 17; mobile button 20 -> 3 / 20
+RADII = (3, 6, 8, 11, 12, 14, 15, 16, 17, 20)
 THICKNESS = (10, 15)
 
 

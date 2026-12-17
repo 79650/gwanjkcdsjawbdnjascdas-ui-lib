@@ -4,6 +4,7 @@
 --   Window:SetMobileButton(on)
 local Util = require("util")
 local Theme = require("theme")
+local Shape = require("shape")
 local Icons = require("icons")
 
 local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
@@ -41,6 +42,7 @@ return function(Window)
         corner(pill, 20)
         local edge = stroke(pill, nil, 0.3)
         Theme.bind(edge, "Color", "accentEdge")
+        Shape.smooth(pill, edge) -- (a smooth outline over the game: see shape.lua)
         local row = create("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), Parent = pill })
         Util.list(row, 8, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)
         Util.padding(row, 12, 16, 0, 0)

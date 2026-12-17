@@ -327,8 +327,10 @@ function Window:_build()
     local tip = create("Frame", { Name = "Tooltip", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 22), BorderSizePixel = 0, Visible = false, ZIndex = 300, Parent = gui })
     Theme.bind(tip, "BackgroundColor3", "card")
     corner(tip, 6)
-    Theme.bind(stroke(tip), "Color", "line")
+    local tipEdge = stroke(tip)
+    Theme.bind(tipEdge, "Color", "line")
     local tipPad = Util.padding(tip, 8, 8, 0, 0)
+    Shape.smooth(tip, tipEdge) -- (a smooth outline over the game: see shape.lua)
     local tipText = label(tip, "", 10, { AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), ZIndex = 301, TextTruncate = Enum.TextTruncate.None })
     Theme.bind(tipText, "TextColor3", "heading")
     self.tip, self.tipText, self._tipPad = tip, tipText, tipPad
@@ -465,6 +467,9 @@ function Window:_layout()
     local total, tall = self:_extent()
     -- the chosen UI scale (Settings / Window:SetUIScale), made smaller when the screen can't fit it
     local s = math.clamp(math.min(self.uiScale or 1, (viewport.X - 24) / total, (viewport.Y - 24) / tall), 0.4, 1.5)
+    -- in 5 % steps (down, so it still fits): an odd scale such as 0.8734 puts everything on fractions of a pixel,
+    -- which blurs text and fades or drops the 1 px lines
+    s = math.max(0.4, math.floor(s * 20 + 1e-6) / 20)
     local side = self.dockSide == "Side"
     -- (the sidebar sits in the window, which already scales it)
     self.scale.Scale, self.dockScale.Scale = s, side and 1 or s
@@ -1200,7 +1205,8 @@ function Window:Toggle() self:SetVisible(not self.visible) end
 
 -- Window:SetUIScale(1.1): the whole menu bigger / smaller (0.6 - 1.5); remembered on this PC.
 function Window:SetUIScale(value)
-    value = math.clamp(tonumber(value) or 1, 0.6, 1.5)
+    -- (in 5 % steps, like the fitted scale: see _layout)
+    value = math.clamp(math.floor((tonumber(value) or 1) * 20 + 0.5) / 20, 0.6, 1.5)
     if self.cfg and self.cfg.UIScale == false then value = 1 end
     self.uiScale = value
     self:_closePopup()

@@ -10,6 +10,7 @@
 -- Lib:ForgetKey(folder) deletes the saved key.
 local Util = require("util")
 local Theme = require("theme")
+local Shape = require("shape")
 local Icons = require("icons")
 local UIFont = require("font")
 
@@ -62,7 +63,9 @@ function Gate.run(Lib, cfg)
     })
     Theme.bind(panel, "BackgroundColor3", "base")
     corner(panel, 12)
-    Theme.bind(stroke(panel), "Color", "edge")
+    local panelEdge = stroke(panel)
+    Theme.bind(panelEdge, "Color", "edge")
+    Shape.smooth(panel, panelEdge) -- (a smooth outline over the game: see shape.lua)
     local scale = create("UIScale", { Scale = 0.96, Parent = panel })
 
     -- header: icon tile, title, subtitle, close
