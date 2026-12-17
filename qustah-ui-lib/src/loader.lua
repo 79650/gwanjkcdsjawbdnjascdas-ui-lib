@@ -4,7 +4,6 @@
 -- Util.cacheFiles(files, done, fail, "icons") drives it; Loader.title is set by the first window (or setTitle).
 local Util = require("util")
 local Theme = require("theme")
-local Shape = require("shape")
 
 local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
 local Loader = { jobs = {}, title = nil, enabled = true }
@@ -33,9 +32,7 @@ local function build()
     pill:SetAttribute("QFadedOut", true)
     Theme.bind(pill, "BackgroundColor3", "base")
     corner(pill, 17)
-    local edge = stroke(pill)
-    Theme.bind(edge, "Color", "line")
-    Shape.smooth(pill, edge) -- (a smooth outline over the game: see shape.lua)
+    Theme.bind(stroke(pill), "Color", "line")
     local row = create("Frame", { Name = "Row", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromScale(0, 1), Parent = pill })
     Util.list(row, 10, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)
     Util.padding(row, 12, 16, 0, 0)

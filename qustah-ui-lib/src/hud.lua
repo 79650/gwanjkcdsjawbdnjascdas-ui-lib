@@ -5,7 +5,6 @@
 -- Positions of the draggable panels are remembered with the window (see Window memory).
 local Util = require("util")
 local Theme = require("theme")
-local Shape = require("shape")
 local Stats = require("stats")
 local Glow = require("glow")
 local Icons = require("icons")
@@ -22,9 +21,7 @@ return function(Window)
         })
         Theme.bind(panel, "BackgroundColor3", "base")
         corner(panel, 8)
-        local edge = stroke(panel, nil, 0.4)
-        Theme.bind(edge, "Color", "line")
-        Shape.smooth(panel, edge) -- (a smooth outline over the game: see shape.lua)
+        Theme.bind(stroke(panel, nil, 0.4), "Color", "line")
         local handle = create("TextButton", { Name = "Handle", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), ZIndex = 71, Parent = panel })
         local saved = self.memory and self.memory.hud and self.memory.hud[name]
         local fraction = saved and Vector2.new(tonumber(saved[1]) or default.X, tonumber(saved[2]) or default.Y) or default
