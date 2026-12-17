@@ -6678,7 +6678,8 @@ __modules["elements/listitem"] = function()
 -- A settings-list row: the icon in a small rounded box, the title, then on the right a muted value with a chevron
 -- (the row is a button: Callback) or, with Toggle = true, a switch (a normal saved toggle). Badge = "RISKY": a small
 -- tag after the title; Risky = true: the title (and tag) red. Rows put one after the
--- other read as a grouped list (a thin line between them). :SetValue(text); toggles also :Set / :Get.
+-- other read as a grouped list (a thin line between them; none under the card's last row). :SetValue(text); toggles
+-- also :Set / :Get.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -6691,6 +6692,21 @@ return function(card, cfg)
     local row = create("TextButton", { Name = tostring(cfg.Title or "ListItem"), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, cfg.Desc and 42 or 36), LayoutOrder = card:_order(), Parent = card.body })
     local line = create("Frame", { Name = "Line", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, cfg.Icon and 32 or 0, 1, 0), Size = UDim2.new(1, cfg.Icon and -32 or 0, 0, 1), BorderSizePixel = 0, Parent = row })
     Theme.bind(line, "BackgroundColor3", "line")
+    -- (the line only goes between rows: none under the card's last shown element)
+    local function refreshLine()
+        local last = true
+        for _, other in ipairs(card.body:GetChildren()) do
+            if other ~= row and other:IsA("GuiObject") and other.Visible and other.LayoutOrder > row.LayoutOrder then
+                last = false
+                break
+            end
+        end
+        line.Visible = not last
+    end
+    local bodyLayout = card.body:FindFirstChildWhichIsA("UIListLayout")
+    if bodyLayout then bodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(refreshLine) end
+    card.body.ChildAdded:Connect(function() task.defer(refreshLine) end)
+    task.defer(refreshLine)
     local x = 0
     if cfg.Icon then
         local box = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(22, 22), BorderSizePixel = 0, Parent = row })
@@ -13574,9 +13590,9 @@ return function(window, page, defaults)
     end
 
     ------------------------------------------------------------ small buttons (Save, Revert, Load): text only
-    -- style: nil (plain), "Primary" (accent), or a status role ("success" / "warning" / "danger"): a soft tint of that
-    -- colour with its text and outline, so it follows the theme like the status dots
-    local function smallButton(parent, text, order, style)
+    -- style: nil (plain), "Primary" (accent), or a theme role ("live": the footer dot's colour): a soft tint of that
+    -- colour with its text and outline, so it follows the theme; quiet = true: the outline and text only, no tint
+    local function smallButton(parent, text, order, style, quiet)
         local button = create("TextButton", {
             Name = text, Text = text, TextSize = 9, Font = Enum.Font.GothamMedium, AutoButtonColor = false, BorderSizePixel = 0,
             Size = UDim2.fromOffset(Util.textWidth(text, 9, Enum.Font.GothamMedium) + 20, 22), LayoutOrder = order, Parent = parent,
@@ -13592,10 +13608,11 @@ return function(window, page, defaults)
             Theme.bind(button, "BackgroundColor3", style)
             Theme.bind(button, "TextColor3", style)
             Theme.bind(outline, "Color", style)
-            button.BackgroundTransparency = 0.86
-            outline.Transparency = 0.55
-            button.MouseEnter:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = 0.76 }) end)
-            button.MouseLeave:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = 0.86 }) end)
+            local rest = quiet and 1 or 0.86
+            button.BackgroundTransparency = rest
+            outline.Transparency = quiet and 0.7 or 0.55
+            button.MouseEnter:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = quiet and 0.9 or 0.76 }) end)
+            button.MouseLeave:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = rest }) end)
         else
             Theme.bind(button, "BackgroundColor3", "input")
             Theme.bind(button, "TextColor3", "text")
@@ -13616,7 +13633,7 @@ return function(window, page, defaults)
     local changesText = label(changesButton, "", 10, { Name = "Text", Size = UDim2.fromScale(1, 1) })
     local topButtons = create("Frame", { Name = "Buttons", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 200, 0, 22), Parent = top })
     Util.list(topButtons, 6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right)
-    smallButton(topButtons, "Revert", 1, "warning").Activated:Connect(function()
+    smallButton(topButtons, "Revert", 1, "live", true).Activated:Connect(function()
         local changes = store:Changes()
         if changes == 0 then return say("Nothing to revert") end
         window:Confirm("Revert " .. changes .. " change" .. (changes == 1 and "" or "s") .. "?", "Settings go back to \"" .. (store.Active or "Default") .. "\".", function()
@@ -13625,7 +13642,7 @@ return function(window, page, defaults)
             refresh()
         end, "Revert")
     end)
-    smallButton(topButtons, "Save", 2, "success").Activated:Connect(function()
+    smallButton(topButtons, "Save", 2, "live").Activated:Connect(function()
         if store.Active then saveProfile(store.Active)
         else say("Default is locked - type a name under the table and press Create", "warn") end
     end)

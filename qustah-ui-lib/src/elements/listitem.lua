@@ -3,7 +3,8 @@
 -- A settings-list row: the icon in a small rounded box, the title, then on the right a muted value with a chevron
 -- (the row is a button: Callback) or, with Toggle = true, a switch (a normal saved toggle). Badge = "RISKY": a small
 -- tag after the title; Risky = true: the title (and tag) red. Rows put one after the
--- other read as a grouped list (a thin line between them). :SetValue(text); toggles also :Set / :Get.
+-- other read as a grouped list (a thin line between them; none under the card's last row). :SetValue(text); toggles
+-- also :Set / :Get.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -16,6 +17,21 @@ return function(card, cfg)
     local row = create("TextButton", { Name = tostring(cfg.Title or "ListItem"), Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, cfg.Desc and 42 or 36), LayoutOrder = card:_order(), Parent = card.body })
     local line = create("Frame", { Name = "Line", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, cfg.Icon and 32 or 0, 1, 0), Size = UDim2.new(1, cfg.Icon and -32 or 0, 0, 1), BorderSizePixel = 0, Parent = row })
     Theme.bind(line, "BackgroundColor3", "line")
+    -- (the line only goes between rows: none under the card's last shown element)
+    local function refreshLine()
+        local last = true
+        for _, other in ipairs(card.body:GetChildren()) do
+            if other ~= row and other:IsA("GuiObject") and other.Visible and other.LayoutOrder > row.LayoutOrder then
+                last = false
+                break
+            end
+        end
+        line.Visible = not last
+    end
+    local bodyLayout = card.body:FindFirstChildWhichIsA("UIListLayout")
+    if bodyLayout then bodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(refreshLine) end
+    card.body.ChildAdded:Connect(function() task.defer(refreshLine) end)
+    task.defer(refreshLine)
     local x = 0
     if cfg.Icon then
         local box = create("Frame", { Name = "IconBox", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(22, 22), BorderSizePixel = 0, Parent = row })
