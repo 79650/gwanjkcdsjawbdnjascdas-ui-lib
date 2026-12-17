@@ -16624,9 +16624,31 @@ local function shaped(radius)
     if Util.Roundness == "Round" and radius >= 6 then return math.max(radius, math.min(radius * 1.8, 16)) end
     return radius
 end
-function Util.corner(object, radius)
+-- corners rounded on some sides only (Util.corner's `only`): UICorner name -> { TopLeft = true, ... }
+local partial = setmetatable({}, { __mode = "k" })
+local cornerNames = { "TopLeft", "TopRight", "BottomLeft", "BottomRight" }
+local function applyRadius(round, radius)
+    local value = UDim.new(0, shaped(radius))
+    local only = partial[round]
+    if not only then
+        round.CornerRadius = value
+        return
+    end
+    -- (CornerRadius would set all four again, so a partial corner only ever sets the four of its own)
+    for _, name in ipairs(cornerNames) do
+        round[name .. "Radius"] = only[name] and value or UDim.new()
+    end
+end
+-- Rounds `object`'s corners by `radius` (Settings › Style › Corners still applies). `only` limits it to some corners:
+-- a list such as { "BottomLeft", "BottomRight" }; the others stay square.
+function Util.corner(object, radius, only)
     radius = radius or 6
-    local round = create("UICorner", { CornerRadius = UDim.new(0, shaped(radius)), Parent = object })
+    local round = create("UICorner", { Parent = object })
+    if only then
+        partial[round] = {}
+        for _, name in ipairs(only) do partial[round][name] = true end
+    end
+    applyRadius(round, radius)
     corners[round] = radius
     pcall(function() round.Destroying:Connect(function() corners[round] = nil end) end)
     return round
@@ -16635,12 +16657,12 @@ end
 function Util.setCornerRadius(round, radius)
     if not round then return end
     corners[round] = radius
-    round.CornerRadius = UDim.new(0, shaped(radius))
+    applyRadius(round, radius)
 end
 function Util.setRoundness(mode)
     Util.Roundness = (mode == "Sharp" or mode == "Round") and mode or "Normal"
     for round, radius in pairs(corners) do
-        if round.Parent then round.CornerRadius = UDim.new(0, shaped(radius)) else corners[round] = nil end
+        if round.Parent then applyRadius(round, radius) else corners[round] = nil end
     end
 end
 function Util.stroke(object, color, transparency, thickness)
@@ -17834,11 +17856,7 @@ function Window:_build()
     footer:SetAttribute("GlassLayer", true) -- (it lies on the window's own back: see Theme.glass)
     Theme.bind(footer, "BackgroundColor3", "footer")
     -- rounded bottom corners like the window (its clipping is square now), square top edge
-    corner(footer, windowRadius)
-    -- (taller than the roundest corner: Round makes it 16 px)
-    local footerFill = create("Frame", { Name = "TopFill", Size = UDim2.new(1, 0, 0, 17), BorderSizePixel = 0, ZIndex = 0, Parent = footer })
-    footerFill:SetAttribute("GlassLayer", true)
-    Theme.bind(footerFill, "BackgroundColor3", "footer")
+    corner(footer, windowRadius, { "BottomLeft", "BottomRight" })
     local footerLine = create("Frame", { Name = "Line", Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundTransparency = 0.35, Parent = footer })
     Theme.bind(footerLine, "BackgroundColor3", "line")
     -- status mark: solar "record-bold" (a filled dot) in the status colour; asset id inlined so the solar set is not downloaded

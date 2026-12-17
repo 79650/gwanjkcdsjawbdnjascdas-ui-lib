@@ -230,11 +230,7 @@ function Window:_build()
     footer:SetAttribute("GlassLayer", true) -- (it lies on the window's own back: see Theme.glass)
     Theme.bind(footer, "BackgroundColor3", "footer")
     -- rounded bottom corners like the window (its clipping is square now), square top edge
-    corner(footer, windowRadius)
-    -- (taller than the roundest corner: Round makes it 16 px)
-    local footerFill = create("Frame", { Name = "TopFill", Size = UDim2.new(1, 0, 0, 17), BorderSizePixel = 0, ZIndex = 0, Parent = footer })
-    footerFill:SetAttribute("GlassLayer", true)
-    Theme.bind(footerFill, "BackgroundColor3", "footer")
+    corner(footer, windowRadius, { "BottomLeft", "BottomRight" })
     local footerLine = create("Frame", { Name = "Line", Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundTransparency = 0.35, Parent = footer })
     Theme.bind(footerLine, "BackgroundColor3", "line")
     -- status mark: solar "record-bold" (a filled dot) in the status colour; asset id inlined so the solar set is not downloaded
