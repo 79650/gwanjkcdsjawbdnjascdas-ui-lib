@@ -204,5 +204,11 @@
   "alien": "mdi:alien",
   "arrow-left-right": "mdi:swap-horizontal-bold",
   "yin-yang": "mdi:yin-yang",
-  "scope": "solar:target"
+  "scope": "solar:target",
+  "backpack": "mdi:bag-personal",
+  "cart": "solar:cart-large-2",
+  "sliders-tune": "mdi:tune-variant",
+  "tv-classic": "mdi:television-classic",
+  "user-multiple": "mdi:account-multiple",
+  "user-rounded": "solar:user-rounded"
 }
