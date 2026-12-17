@@ -290,7 +290,7 @@ function Card:Tabs(names, cfg)
     local bodyOrder = self:_order()
     local layout = Util.list(holder, 4, Enum.FillDirection.Horizontal)
     -- in the title row: one box around the names, the chosen one filled (like the Settings page row's look)
-    local box = create("Frame", { Name = "Segment", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -1), BorderSizePixel = 0, Visible = false, Parent = holder })
+    local box = create("Frame", { Name = "Segment", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, Visible = false, Parent = holder })
     corner(box, 7)
     Theme.bind(box, "BackgroundColor3", "input")
     Theme.bind(stroke(box), "Color", "line")
@@ -318,13 +318,14 @@ function Card:Tabs(names, cfg)
         local width = 4 -- (the box's padding)
         for name, button in pairs(buttons) do
             button.Parent = inHeader and box or holder
-            button.Size = inHeader and UDim2.fromOffset(math.ceil(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium)) + 14, 16) or share
+            button.Size = inHeader and UDim2.fromOffset(math.ceil(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium)) + 14, 12) or share
             Util.setCornerRadius(corners[name], inHeader and 5 or 9)
             width = width + button.Size.X.Offset + 2
         end
         width = width - 2
         box.Visible = inHeader
-        box.Size = UDim2.fromOffset(width, 20)
+        -- (16 px, level with the title: a clear gap under it before the card's content)
+        box.Size = UDim2.fromOffset(width, 16)
         self._headTabs = inHeader and place or nil
         self._headTabsWidth = inHeader and width or nil
         if self._placeHeadText then self._placeHeadText() end
