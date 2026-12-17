@@ -210,6 +210,8 @@ return function(window, page, defaults)
     end
 
     ------------------------------------------------------------ small buttons (Save, Revert, Load): text only
+    -- style: nil (plain), "Primary" (accent), or a status role ("success" / "warning" / "danger"): a soft tint of that
+    -- colour with its text and outline, so it follows the theme like the status dots
     local function smallButton(parent, text, order, style)
         local button = create("TextButton", {
             Name = text, Text = text, TextSize = 9, Font = Enum.Font.GothamMedium, AutoButtonColor = false, BorderSizePixel = 0,
@@ -222,6 +224,14 @@ return function(window, page, defaults)
             Theme.bind(button, "TextColor3", "accent")
             Theme.bind(outline, "Color", "accent")
             outline.Transparency = 0.5
+        elseif style then
+            Theme.bind(button, "BackgroundColor3", style)
+            Theme.bind(button, "TextColor3", style)
+            Theme.bind(outline, "Color", style)
+            button.BackgroundTransparency = 0.86
+            outline.Transparency = 0.55
+            button.MouseEnter:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = 0.76 }) end)
+            button.MouseLeave:Connect(function() Util.tween(button, 0.1, { BackgroundTransparency = 0.86 }) end)
         else
             Theme.bind(button, "BackgroundColor3", "input")
             Theme.bind(button, "TextColor3", "text")
@@ -242,7 +252,7 @@ return function(window, page, defaults)
     local changesText = label(changesButton, "", 10, { Name = "Text", Size = UDim2.fromScale(1, 1) })
     local topButtons = create("Frame", { Name = "Buttons", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 200, 0, 22), Parent = top })
     Util.list(topButtons, 6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right)
-    smallButton(topButtons, "Revert", 1).Activated:Connect(function()
+    smallButton(topButtons, "Revert", 1, "warning").Activated:Connect(function()
         local changes = store:Changes()
         if changes == 0 then return say("Nothing to revert") end
         window:Confirm("Revert " .. changes .. " change" .. (changes == 1 and "" or "s") .. "?", "Settings go back to \"" .. (store.Active or "Default") .. "\".", function()
@@ -251,7 +261,7 @@ return function(window, page, defaults)
             refresh()
         end, "Revert")
     end)
-    smallButton(topButtons, "Save", 2, "Primary").Activated:Connect(function()
+    smallButton(topButtons, "Save", 2, "success").Activated:Connect(function()
         if store.Active then saveProfile(store.Active)
         else say("Default is locked - type a name under the table and press Create", "warn") end
     end)
