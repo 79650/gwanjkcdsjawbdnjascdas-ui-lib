@@ -19103,6 +19103,9 @@ __modules["windowfx"] = function()
 --                                 (on by default; EdgeGradient = false / Settings turns it off)
 --   Welcome toast: "Signed in as <name>" the first time an account opens this UI (Welcome = false turns it off).
 --   Window:SetBlur(on, size)      blurs the game behind while the menu is open (Blur = true / Settings)
+--   Window:SetBackdrop(on, text)  a full-screen cover behind the menu: the theme's base colour with the window's texture
+--                                 (Topo while it has none) and an optional line of text in the middle; for when the
+--                                 game draws nothing (RunService:Set3dRenderingEnabled(false) leaves a blank white screen)
 --   Changelog = { Version = "1.2", Title = "What's new", Items = { "Added ...", "Fixed ..." } }: shown once per
 --     version, in a dialog; Window:ShowChangelog() opens it again (Settings › Info has a button).
 local Util = require("util")
@@ -19242,6 +19245,30 @@ return function(Window)
         local shown = Textures.apply(self.body, name)
         self.texture = shown and name or "None"
         return shown
+    end
+
+    ------------------------------------------------------------------ backdrop
+    function Window:SetBackdrop(on, text)
+        if self._backdrop then
+            self._backdrop:Destroy()
+            self._backdrop = nil
+        end
+        if not on or not self.gui then return end
+        -- (its own ScreenGui one DisplayOrder under the menu's: over the game's own GUI, under the menu)
+        local gui = Util.screenGui("QustahUI_Backdrop", self.gui.DisplayOrder - 1)
+        self._backdrop = gui
+        self.maid:give(gui)
+        local fill = create("Frame", { Name = "Backdrop", Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, Parent = gui })
+        Theme.bind(fill, "BackgroundColor3", "base")
+        local Textures = require("textures")
+        Textures.apply(fill, (self.texture and self.texture ~= "None") and self.texture or "Topo")
+        if text and text ~= "" then
+            local caption = label(fill, text, 14, {
+                Name = "Caption", Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -40),
+                TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2,
+            })
+            Theme.bind(caption, "TextColor3", "muted")
+        end
     end
 
     ------------------------------------------------------------------ gradient edge

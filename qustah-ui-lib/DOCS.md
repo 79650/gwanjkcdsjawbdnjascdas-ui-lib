@@ -948,6 +948,8 @@ Window:SetEdgeGradient(false)                   -- the plain edge instead of the
 
 Window:SetBlur(true, 20)                        -- blurs the game behind the open menu (size 2-40, BlurSize; 12 by default)
                                                 -- and darkens the screen behind the window: BlurEffect never reaches the game's GUI
+Window:SetBackdrop(true, "3D render is off")    -- a full-screen cover under the menu: base colour, the window's texture (Topo without one), text
+                                                -- (for RunService:Set3dRenderingEnabled(false), which leaves a white screen); SetBackdrop(false) removes it
 Window:SetAnonymous(true)                       -- hides your name and avatar everywhere (the avatar button in the dock)
 Window:OnAnonymousChanged(function(on) end)     -- redraw your own name labels when it changes
 Window.AnonymousName = "xxx"                    -- the name shown while anonymous

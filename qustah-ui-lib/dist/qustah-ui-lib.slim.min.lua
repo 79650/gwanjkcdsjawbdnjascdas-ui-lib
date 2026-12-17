@@ -15834,6 +15834,27 @@ local shown=Textures.apply(self.body,name)
 self.texture=shown and name or"None"
 return shown
 end
+function Window:SetBackdrop(on,text)
+if self._backdrop then
+self._backdrop:Destroy()
+self._backdrop=nil
+end
+if not on or not self.gui then return end
+local gui=Util.screenGui("QustahUI_Backdrop",self.gui.DisplayOrder-1)
+self._backdrop=gui
+self.maid:give(gui)
+local fill=create("Frame",{Name="Backdrop",Size=UDim2.fromScale(1,1),BorderSizePixel=0,Parent=gui})
+Theme.bind(fill,"BackgroundColor3","base")
+local Textures=require("textures")
+Textures.apply(fill,(self.texture and self.texture~="None")and self.texture or"Topo")
+if text and text~=""then
+local caption=label(fill,text,14,{
+Name="Caption",Size=UDim2.new(1,0,0,20),Position=UDim2.new(0,0,1,-40),
+TextXAlignment=Enum.TextXAlignment.Center,ZIndex=2,
+})
+Theme.bind(caption,"TextColor3","muted")
+end
+end
 function Window:SetEdgeGradient(on)
 self.edgeGradient=on==true
 local edge=self.mainStroke
