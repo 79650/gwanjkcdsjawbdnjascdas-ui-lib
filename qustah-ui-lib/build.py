@@ -52,6 +52,10 @@ target.write_text("\n".join(out) + "\n")
 print(f"built {target.relative_to(ROOT)}: {len(modules)} modules, {target.stat().st_size // 1024} KB, v{VERSION}")
 
 
+LONG_COMMENT = re.compile(r"--\[(=*)\[")
+LONG_STRING = re.compile(r"\[(=*)\[")
+
+
 def minify(source):
     """Removes comments, indentation and blank lines. Strings (quoted and [[long]]) are copied untouched;
     line breaks stay, so statement boundaries never change. No renaming - the code means exactly the same."""
@@ -64,7 +68,7 @@ def minify(source):
             continue
         line_start = False
         if source.startswith("--", i):
-            m = re.match(r"--\[(=*)\[", source[i:])
+            m = LONG_COMMENT.match(source, i)
             if m:
                 end = source.find("]" + m.group(1) + "]", i)
                 i = n if end < 0 else end + len(m.group(1)) + 2
@@ -72,7 +76,7 @@ def minify(source):
                 end = source.find("\n", i)
                 i = n if end < 0 else end
             continue
-        m = re.match(r"\[(=*)\[", source[i:])
+        m = LONG_STRING.match(source, i)
         if m:
             end = source.find("]" + m.group(1) + "]", i)
             end = n if end < 0 else end + len(m.group(1)) + 2
