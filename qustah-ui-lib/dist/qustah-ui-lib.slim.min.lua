@@ -268,7 +268,13 @@ cfg=cfg or{}
 local holder=create("Frame",{Name="Tabs",BackgroundTransparency=1})
 local bodyOrder=self:_order()
 local layout=Util.list(holder,4,Enum.FillDirection.Horizontal)
-local buttons,render={},nil
+local box=create("Frame",{Name="Segment",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,0,0,-1),BorderSizePixel=0,Visible=false,Parent=holder})
+corner(box,7)
+Theme.bind(box,"BackgroundColor3","input")
+Theme.bind(stroke(box),"Color","line")
+Util.list(box,2,Enum.FillDirection.Horizontal)
+Util.padding(box,2,2,2,2)
+local buttons,corners,render={},{},nil
 local headerLook=true
 local function place(inHeader)
 if inHeader then
@@ -286,13 +292,18 @@ holder.Parent=self.body
 layout.HorizontalAlignment=Enum.HorizontalAlignment.Left
 end
 local share=UDim2.new(1/#names,-4*(#names-1)/#names,0,18)
-local width=0
-for _,button in pairs(buttons)do
-button.Size=inHeader and UDim2.fromOffset(Util.drawnTextWidth(button,9,Enum.Font.GothamMedium)+16,18)or share
-width=width+button.Size.X.Offset+4
+local width=4
+for name,button in pairs(buttons)do
+button.Parent=inHeader and box or holder
+button.Size=inHeader and UDim2.fromOffset(math.ceil(Util.drawnTextWidth(button,9,Enum.Font.GothamMedium))+14,16)or share
+Util.setCornerRadius(corners[name],inHeader and 5 or 9)
+width=width+button.Size.X.Offset+2
 end
+width=width-2
+box.Visible=inHeader
+box.Size=UDim2.fromOffset(width,20)
 self._headTabs=inHeader and place or nil
-self._headTabsWidth=inHeader and width-4 or nil
+self._headTabsWidth=inHeader and width or nil
 if self._placeHeadText then self._placeHeadText()end
 headerLook=inHeader
 if render then render()end
@@ -303,6 +314,7 @@ local selector={}
 function render()
 for name,button in pairs(buttons)do
 local on=name==current
+button.BackgroundTransparency=(headerLook and not on)and 1 or 0
 Theme.tweenTo(button,"BackgroundColor3",on and(headerLook and"selected"or"accent")or"input",0.1)
 Theme.tweenTo(button,"TextColor3",on and(headerLook and"heading"or"base")or"muted",0.1)
 sections[name].body.Visible=on
@@ -321,7 +333,7 @@ local button=create("TextButton",{
 Name=name,AutoButtonColor=false,BorderSizePixel=0,Text=name,TextSize=9,Font=Enum.Font.GothamMedium,
 LayoutOrder=index,Parent=holder,
 })
-corner(button,9)
+corners[name]=corner(button,9)
 buttons[name]=button
 local body=create("Frame",{Name="Section_"..name,BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=self:_order(),Visible=false,Parent=self.body})
 Util.list(body,4)

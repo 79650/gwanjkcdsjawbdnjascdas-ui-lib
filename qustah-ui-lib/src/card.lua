@@ -280,7 +280,7 @@ function Card:_order()
 end
 
 -- card:Tabs({ "Main", "Extra" }) -> { Main = section, Extra = section }, selector
--- Sub-sections inside one card, switched with a capsule selector in the card header (or a row when the card
+-- Sub-sections inside one card, switched with a segment box in the card header (or a row of capsules when the card
 -- has no title). Each section works like a card: section:Toggle({...}).
 -- Header = false (or a card without a title): the capsules sit at the top of the card instead, sharing its width. A
 -- HeaderText status shares the title row with them, on their left.
@@ -289,7 +289,14 @@ function Card:Tabs(names, cfg)
     local holder = create("Frame", { Name = "Tabs", BackgroundTransparency = 1 })
     local bodyOrder = self:_order()
     local layout = Util.list(holder, 4, Enum.FillDirection.Horizontal)
-    local buttons, render = {}, nil
+    -- in the title row: one box around the names, the chosen one filled (like the Settings page row's look)
+    local box = create("Frame", { Name = "Segment", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -1), BorderSizePixel = 0, Visible = false, Parent = holder })
+    corner(box, 7)
+    Theme.bind(box, "BackgroundColor3", "input")
+    Theme.bind(stroke(box), "Color", "line")
+    Util.list(box, 2, Enum.FillDirection.Horizontal)
+    Util.padding(box, 2, 2, 2, 2)
+    local buttons, corners, render = {}, {}, nil
     local headerLook = true
     local function place(inHeader)
         if inHeader then
@@ -308,13 +315,18 @@ function Card:Tabs(names, cfg)
             layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
         end
         local share = UDim2.new(1 / #names, -4 * (#names - 1) / #names, 0, 18)
-        local width = 0
-        for _, button in pairs(buttons) do
-            button.Size = inHeader and UDim2.fromOffset(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium) + 16, 18) or share
-            width = width + button.Size.X.Offset + 4
+        local width = 4 -- (the box's padding)
+        for name, button in pairs(buttons) do
+            button.Parent = inHeader and box or holder
+            button.Size = inHeader and UDim2.fromOffset(math.ceil(Util.drawnTextWidth(button, 9, Enum.Font.GothamMedium)) + 14, 16) or share
+            Util.setCornerRadius(corners[name], inHeader and 5 or 9)
+            width = width + button.Size.X.Offset + 2
         end
+        width = width - 2
+        box.Visible = inHeader
+        box.Size = UDim2.fromOffset(width, 20)
         self._headTabs = inHeader and place or nil
-        self._headTabsWidth = inHeader and width - 4 or nil
+        self._headTabsWidth = inHeader and width or nil
         if self._placeHeadText then self._placeHeadText() end
         headerLook = inHeader
         if render then render() end
@@ -322,10 +334,12 @@ function Card:Tabs(names, cfg)
     local self_card = self
     local sections, current = {}, nil
     local selector = {}
-    -- (in the title row a soft highlight; under the title the chosen one filled with the accent, as Segment "Pills")
+    -- (in the title row the chosen one filled in the box, the others bare; under the title the chosen one filled with
+    -- the accent, as Segment "Pills")
     function render()
         for name, button in pairs(buttons) do
             local on = name == current
+            button.BackgroundTransparency = (headerLook and not on) and 1 or 0
             Theme.tweenTo(button, "BackgroundColor3", on and (headerLook and "selected" or "accent") or "input", 0.1)
             Theme.tweenTo(button, "TextColor3", on and (headerLook and "heading" or "base") or "muted", 0.1)
             sections[name].body.Visible = on
@@ -344,7 +358,7 @@ function Card:Tabs(names, cfg)
             Name = name, AutoButtonColor = false, BorderSizePixel = 0, Text = name, TextSize = 9, Font = Enum.Font.GothamMedium,
             LayoutOrder = index, Parent = holder,
         })
-        corner(button, 9)
+        corners[name] = corner(button, 9)
         buttons[name] = button
         local body = create("Frame", { Name = "Section_" .. name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = self:_order(), Visible = false, Parent = self.body })
         Util.list(body, 4)
