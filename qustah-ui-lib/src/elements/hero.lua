@@ -46,6 +46,10 @@ return function(card, cfg)
             chipFrames[#chipFrames + 1] = chip
             chipSetters[index] = resize
         end
+        -- (without chips the name and the line under it sit level with the avatar's middle)
+        local top = #chipFrames > 0 and 2 or math.floor(4 + size / 2 - 16)
+        title.Position = UDim2.fromOffset(x, top)
+        desc.Position = UDim2.fromOffset(x, top + 19)
     end
     -- one chip's text (live numbers), without rebuilding the row
     function element:SetChipText(index, text) if chipSetters[index] then chipSetters[index](text) end end

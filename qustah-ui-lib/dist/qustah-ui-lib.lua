@@ -1659,10 +1659,10 @@ end
 
 __modules["dashboard"] = function()
 -- Window:DashboardTab({ Title, Icon, Info = { { "Code revision", "571" }, ... }, Server = true, Modules = true })
--- Qustah's overview: profile card (Hero: avatar, names, session timer, live FPS / ping / players chips - text only), live tiles
--- (StatTiles: FPS, ping, players, Lua memory with their history; Stats = false hides them), Session (with the
--- ids, each with a copy button), Server and Modules (a grid of tiles: Window:SetModule(name, state, detail,
--- { Icon = "eye", Tab = "ESP" }) - a click on a tile opens its tab).
+-- Qustah's overview: profile card (Hero: avatar, names, session timer; with Stats = false also live FPS / ping /
+-- players chips), live tiles (StatTiles: FPS, ping, players, Lua memory with their history), Session, IDs (each with
+-- a copy button), Server (uptime, rejoin / hop, job id) and Modules (a grid of tiles: Window:SetModule(name, state,
+-- detail, { Icon = "eye", Tab = "ESP" }) - a click on a tile opens its tab). Each number shows in one place only.
 -- Call it before the other tabs; a divider goes between it and the next tab in the dock.
 local Util = require("util")
 local Theme = require("theme")
@@ -1691,8 +1691,10 @@ return function(window, cfg)
         return on and window.AnonymousName or player.DisplayName, on and "hidden" or ("@" .. player.Name .. " · #" .. player.UserId)
     end
     local displayName, userLine = names(window.anonymous)
+    -- (the chips only when there are no tiles: the tiles show the same numbers)
+    local chips = cfg.Stats == false
     local hero = profile:Hero({ Name = "Profile", Title = displayName, Desc = userLine, Label = "SESSION", Value = "00:00:00", AvatarSize = 56,
-        Chips = { "-- FPS", "-- ms", "-- players" } })
+        Chips = chips and { "-- FPS", "-- ms", "-- players" } or nil })
     Theme.bind(hero.Value, "TextColor3", "accent")
     Glow.add(hero.Value, { Base = "accent", Phase = 0.45 })
     Stats.start(window.Lib.maid)
@@ -1733,14 +1735,9 @@ return function(window, cfg)
     end)
     session:Info({ Title = "Executor", Value = executor })
     if window.Version ~= "" then session:Info({ Title = "GUI version", Value = window.Version }) end
-    -- the menu's own size (width x height, before the UI scale), kept up to date while it is resized
-    local sizeInfo = session:Info({ Title = "Menu size", Value = "-" })
-    local function showSize() sizeInfo:Set(("%dx%d"):format(window:_mainWidth(), window.height)) end
-    window.maid:connect(window.main:GetPropertyChangedSignal("Size"), showSize)
-    showSize()
     for _, entry in ipairs(cfg.Info or {}) do session:Info({ Title = entry[1], Value = entry[2], Copy = entry.Copy }) end
-    -- the ids, each with a copy button
-    local details = session
+    -- the ids, each with a copy button, in a card of their own
+    local details = page:Card({ Title = "IDs", Side = "Left", Icon = "fingerprint" })
     local userId = details:Info({ Title = "User ID", Value = "#" .. player.UserId, Copy = function() return tostring(player.UserId) end })
     if window.OnAnonymousChanged then window:OnAnonymousChanged(function(on) userId:Set(on and "hidden" or ("#" .. player.UserId)) end) end
     details:Info({ Title = "Game ID", Value = "#" .. game.GameId, Copy = function() return tostring(game.GameId) end })
@@ -1777,9 +1774,10 @@ return function(window, cfg)
                 if not ok then busy = false window:Notify({ Title = "Teleport failed", Content = tostring(err), Color = "danger" }) end
             end)
         end
-        -- server health: players, your ping and how long this server has been up (updated twice a second, only on screen)
-        local playersInfo = server:Info({ Title = "Players", Value = "-" })
-        local pingInfo = server:Info({ Title = "Ping", Value = "-" })
+        -- how long this server has been up (updated twice a second, only on screen); players and ping are in the tiles,
+        -- here too only without them
+        local playersInfo = cfg.Stats == false and server:Info({ Title = "Players", Value = "-" }) or nil
+        local pingInfo = cfg.Stats == false and server:Info({ Title = "Ping", Value = "-" }) or nil
         local uptimeInfo = server:Info({ Title = "Uptime", Value = "-" })
         local function uptimeText(seconds)
             seconds = math.max(0, math.floor(seconds))
@@ -1789,8 +1787,8 @@ return function(window, cfg)
         end
         local function refreshHealth()
             if not Util.shown(server.frame) then return end
-            playersInfo:Set(#Players:GetPlayers() .. " / " .. tostring(Players.MaxPlayers))
-            pingInfo:Set(tostring(Stats.ping or 0) .. " ms")
+            if playersInfo then playersInfo:Set(#Players:GetPlayers() .. " / " .. tostring(Players.MaxPlayers)) end
+            if pingInfo then pingInfo:Set(tostring(Stats.ping or 0) .. " ms") end
             uptimeInfo:Set(uptimeText(workspace.DistributedGameTime))
         end
         local stopListening = Stats.listen(refreshHealth)
@@ -1975,10 +1973,12 @@ return function(window, cfg)
             if window.visible and window.current == tab then
                 local seconds = math.floor(os.clock() - started)
                 hero:SetValue(string.format("%02d:%02d:%02d", seconds // 3600, (seconds // 60) % 60, seconds % 60))
-                hero:SetChipText(1, (Stats.fps or 0) .. " FPS")
-                local ping = Stats.readPing()
-                hero:SetChipText(2, ping and (ping .. " ms") or "--")
-                hero:SetChipText(3, #Players:GetPlayers() .. " / " .. Players.MaxPlayers .. " players")
+                if chips then
+                    hero:SetChipText(1, (Stats.fps or 0) .. " FPS")
+                    local ping = Stats.readPing()
+                    hero:SetChipText(2, ping and (ping .. " ms") or "--")
+                    hero:SetChipText(3, #Players:GetPlayers() .. " / " .. Players.MaxPlayers .. " players")
+                end
             end
             task.wait(1)
         end
@@ -5836,6 +5836,10 @@ return function(card, cfg)
             chipFrames[#chipFrames + 1] = chip
             chipSetters[index] = resize
         end
+        -- (without chips the name and the line under it sit level with the avatar's middle)
+        local top = #chipFrames > 0 and 2 or math.floor(4 + size / 2 - 16)
+        title.Position = UDim2.fromOffset(x, top)
+        desc.Position = UDim2.fromOffset(x, top + 19)
     end
     -- one chip's text (live numbers), without rebuilding the row
     function element:SetChipText(index, text) if chipSetters[index] then chipSetters[index](text) end end

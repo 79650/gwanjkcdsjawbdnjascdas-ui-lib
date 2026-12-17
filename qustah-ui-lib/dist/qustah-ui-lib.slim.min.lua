@@ -1486,8 +1486,9 @@ local function names(on)
 return on and window.AnonymousName or player.DisplayName,on and"hidden"or("@"..player.Name.." · #"..player.UserId)
 end
 local displayName,userLine=names(window.anonymous)
+local chips=cfg.Stats==false
 local hero=profile:Hero({Name="Profile",Title=displayName,Desc=userLine,Label="SESSION",Value="00:00:00",AvatarSize=56,
-Chips={"-- FPS","-- ms","-- players"}})
+Chips=chips and{"-- FPS","-- ms","-- players"}or nil})
 Theme.bind(hero.Value,"TextColor3","accent")
 Glow.add(hero.Value,{Base="accent",Phase=0.45})
 Stats.start(window.Lib.maid)
@@ -1523,12 +1524,8 @@ elseif type(getexecutorname)=="function"then executor=tostring(getexecutorname()
 end)
 session:Info({Title="Executor",Value=executor})
 if window.Version~=""then session:Info({Title="GUI version",Value=window.Version})end
-local sizeInfo=session:Info({Title="Menu size",Value="-"})
-local function showSize()sizeInfo:Set(("%dx%d"):format(window:_mainWidth(),window.height))end
-window.maid:connect(window.main:GetPropertyChangedSignal("Size"),showSize)
-showSize()
 for _,entry in ipairs(cfg.Info or{})do session:Info({Title=entry[1],Value=entry[2],Copy=entry.Copy})end
-local details=session
+local details=page:Card({Title="IDs",Side="Left",Icon="fingerprint"})
 local userId=details:Info({Title="User ID",Value="#"..player.UserId,Copy=function()return tostring(player.UserId)end})
 if window.OnAnonymousChanged then window:OnAnonymousChanged(function(on)userId:Set(on and"hidden"or("#"..player.UserId))end)end
 details:Info({Title="Game ID",Value="#"..game.GameId,Copy=function()return tostring(game.GameId)end})
@@ -1564,8 +1561,8 @@ end)
 if not ok then busy=false window:Notify({Title="Teleport failed",Content=tostring(err),Color="danger"})end
 end)
 end
-local playersInfo=server:Info({Title="Players",Value="-"})
-local pingInfo=server:Info({Title="Ping",Value="-"})
+local playersInfo=cfg.Stats==false and server:Info({Title="Players",Value="-"})or nil
+local pingInfo=cfg.Stats==false and server:Info({Title="Ping",Value="-"})or nil
 local uptimeInfo=server:Info({Title="Uptime",Value="-"})
 local function uptimeText(seconds)
 seconds=math.max(0,math.floor(seconds))
@@ -1575,8 +1572,8 @@ return string.format("%d m %d s",m,seconds%60)
 end
 local function refreshHealth()
 if not Util.shown(server.frame)then return end
-playersInfo:Set(#Players:GetPlayers().." / "..tostring(Players.MaxPlayers))
-pingInfo:Set(tostring(Stats.ping or 0).." ms")
+if playersInfo then playersInfo:Set(#Players:GetPlayers().." / "..tostring(Players.MaxPlayers))end
+if pingInfo then pingInfo:Set(tostring(Stats.ping or 0).." ms")end
 uptimeInfo:Set(uptimeText(workspace.DistributedGameTime))
 end
 local stopListening=Stats.listen(refreshHealth)
@@ -1742,10 +1739,12 @@ while window.alive do
 if window.visible and window.current==tab then
 local seconds=math.floor(os.clock()-started)
 hero:SetValue(string.format("%02d:%02d:%02d",seconds//3600,(seconds//60)%60,seconds%60))
+if chips then
 hero:SetChipText(1,(Stats.fps or 0).." FPS")
 local ping=Stats.readPing()
 hero:SetChipText(2,ping and(ping.." ms")or"--")
 hero:SetChipText(3,#Players:GetPlayers().." / "..Players.MaxPlayers.." players")
+end
 end
 task.wait(1)
 end
@@ -4727,6 +4726,9 @@ local chip,_,resize=Parts.chip(chipRow,tostring(item[1]or item.Text),item.Role o
 chipFrames[#chipFrames+1]=chip
 chipSetters[index]=resize
 end
+local top=#chipFrames>0 and 2 or math.floor(4+size/2-16)
+title.Position=UDim2.fromOffset(x,top)
+desc.Position=UDim2.fromOffset(x,top+19)
 end
 function element:SetChipText(index,text)if chipSetters[index]then chipSetters[index](text)end end
 function element:SetValue(text)value.Text=tostring(text)end
