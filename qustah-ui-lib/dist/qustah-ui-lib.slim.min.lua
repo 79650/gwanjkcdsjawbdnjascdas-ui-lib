@@ -14882,7 +14882,7 @@ end
 self.dock.Visible=self.main.Visible and not self.folded and#self.Tabs>0
 self.grip.Visible=not self.folded
 for _,tab in ipairs(self.Tabs)do for _,page in ipairs(tab.Pages)do page:_columns(self.width)end end
-self:_placePageTabs()
+self:_layoutBody()
 self:_updateLocation()
 end
 function Window:_mainWidth()

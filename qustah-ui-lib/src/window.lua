@@ -507,7 +507,8 @@ function Window:_layout()
     self.dock.Visible = self.main.Visible and not self.folded and #self.Tabs > 0
     self.grip.Visible = not self.folded
     for _, tab in ipairs(self.Tabs) do for _, page in ipairs(tab.Pages) do page:_columns(self.width) end end
-    self:_placePageTabs()
+    -- (the page names, and the room the cards leave for their row: a dock moved off the sidebar brings the row back)
+    self:_layoutBody()
     self:_updateLocation()
 end
 
