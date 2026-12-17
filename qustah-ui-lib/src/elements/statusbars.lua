@@ -4,7 +4,8 @@
 -- } })
 -- A status-page row per item: its name, its state on the right ("Running" / "Limited" / "Off" / "Error", coloured),
 -- and a strip of Slots small bars, one per sample (oldest left): green on, amber limited, red error, grey off.
--- :Push(title, state) adds a sample (and sets the state), :SetState(title, state, text), :AddItem(item). No flag.
+-- :Push(title, state) adds a sample (and sets the state), :SetState(title, state, text), :AddItem(item),
+-- :SetItemVisible(title, shown) hides or shows one row (the rest close up). No flag.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -45,6 +46,10 @@ return function(card, cfg)
         self:SetState(titleText, stateName)
         paint(row)
     end
+    function element:SetItemVisible(titleText, shown)
+        local row = rows[tostring(titleText)]
+        if row then row.frame.Visible = shown ~= false end
+    end
     -- :AddItem({ Title, State, History }) adds a row (a module that reports later); nothing when it exists
     function element:AddItem(item)
         if rows[tostring(item.Title)] then return end
@@ -60,7 +65,7 @@ return function(card, cfg)
             corner(bar, 2)
             bars[i] = bar
         end
-        local row = { title = title, state = state, bars = bars, history = table.clone(item.History or {}) }
+        local row = { frame = frame, title = title, state = state, bars = bars, history = table.clone(item.History or {}) }
         rows[tostring(item.Title)] = row
         rows[index] = row
         element:SetState(item.Title, item.State)

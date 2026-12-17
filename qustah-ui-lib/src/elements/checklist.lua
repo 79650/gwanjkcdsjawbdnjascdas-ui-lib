@@ -1,6 +1,7 @@
 -- card:Checklist({ Items = { { Title = "File access", Ok = true, Note = "profiles, icons" }, { Title = "getconnections", Ok = false, Note = "Anti-AFK" } } })
 -- A list of checks: a green tick or a red cross, the name, a muted note on the right. Ok = nil shows a grey dash
--- (unknown / not checked). :Set(title, ok, note), :Count() -> passed, total. No flag.
+-- (unknown / not checked). Columns = 2: the checks side by side, names only (the notes need the full width).
+-- :Set(title, ok, note), :Count() -> passed, total. No flag.
 local Util = require("util")
 local Theme = require("theme")
 local Base = require("elements/base")
@@ -10,7 +11,13 @@ local create, label = Util.create, Util.label
 
 return function(card, cfg)
     local holder = create("Frame", { Name = tostring(cfg.Title or "Checklist"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = card:_order(), Parent = card.body })
-    Util.list(holder, 0)
+    local columns = math.max(1, math.floor(tonumber(cfg.Columns) or 1))
+    if columns > 1 then
+        create("UIGridLayout", { CellSize = UDim2.new(1 / columns, -8 * (columns - 1) / columns, 0, 22), CellPadding = UDim2.fromOffset(8, 0),
+            SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
+    else
+        Util.list(holder, 0)
+    end
     local element = Base.element(card, "Checklist", { Title = cfg.Title }, holder, nil, nil)
     local rows, order = {}, {}
     local function paint(row)
@@ -24,7 +31,8 @@ return function(card, cfg)
         local frame = create("Frame", { Name = tostring(item.Title or index), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = index, Parent = holder })
         local title = label(frame, tostring(item.Title or ""), 10, { Name = "Title", Position = UDim2.fromOffset(20, 0), Size = UDim2.new(0.6, -20, 1, 0) })
         Theme.bind(title, "TextColor3", "text")
-        local note = label(frame, "", 9, { Name = "Note", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.4, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right })
+        local note = label(frame, "", 9, { Name = "Note", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.4, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, Visible = columns == 1 })
+        if columns > 1 then title.Size = UDim2.new(1, -20, 1, 0) end
         Theme.bind(note, "TextColor3", "muted")
         local row = { frame = frame, note = note, ok = item.Ok, noteText = item.Note }
         rows[tostring(item.Title)] = row

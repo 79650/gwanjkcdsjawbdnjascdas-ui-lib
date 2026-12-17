@@ -3256,7 +3256,13 @@ local Icons=require("icons")
 local create,label=Util.create,Util.label
 return function(card,cfg)
 local holder=create("Frame",{Name=tostring(cfg.Title or"Checklist"),BackgroundTransparency=1,Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,LayoutOrder=card:_order(),Parent=card.body})
+local columns=math.max(1,math.floor(tonumber(cfg.Columns)or 1))
+if columns>1 then
+create("UIGridLayout",{CellSize=UDim2.new(1/columns,-8*(columns-1)/columns,0,22),CellPadding=UDim2.fromOffset(8,0),
+SortOrder=Enum.SortOrder.LayoutOrder,Parent=holder})
+else
 Util.list(holder,0)
+end
 local element=Base.element(card,"Checklist",{Title=cfg.Title},holder,nil,nil)
 local rows,order={},{}
 local function paint(row)
@@ -3270,7 +3276,8 @@ for index,item in ipairs(cfg.Items or{})do
 local frame=create("Frame",{Name=tostring(item.Title or index),BackgroundTransparency=1,Size=UDim2.new(1,0,0,22),LayoutOrder=index,Parent=holder})
 local title=label(frame,tostring(item.Title or""),10,{Name="Title",Position=UDim2.fromOffset(20,0),Size=UDim2.new(0.6,-20,1,0)})
 Theme.bind(title,"TextColor3","text")
-local note=label(frame,"",9,{Name="Note",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,0,0,0),Size=UDim2.new(0.4,0,1,0),TextXAlignment=Enum.TextXAlignment.Right})
+local note=label(frame,"",9,{Name="Note",AnchorPoint=Vector2.new(1,0),Position=UDim2.new(1,0,0,0),Size=UDim2.new(0.4,0,1,0),TextXAlignment=Enum.TextXAlignment.Right,Visible=columns==1})
+if columns>1 then title.Size=UDim2.new(1,-20,1,0)end
 Theme.bind(note,"TextColor3","muted")
 local row={frame=frame,note=note,ok=item.Ok,noteText=item.Note}
 rows[tostring(item.Title)]=row
@@ -7040,6 +7047,10 @@ while#row.history>slots do table.remove(row.history,1)end
 self:SetState(titleText,stateName)
 paint(row)
 end
+function element:SetItemVisible(titleText,shown)
+local row=rows[tostring(titleText)]
+if row then row.frame.Visible=shown~=false end
+end
 function element:AddItem(item)
 if rows[tostring(item.Title)]then return end
 local index=#rows+1
@@ -7054,7 +7065,7 @@ local bar=create("Frame",{Name="Bar",BorderSizePixel=0,Position=UDim2.new((i-1)/
 corner(bar,2)
 bars[i]=bar
 end
-local row={title=title,state=state,bars=bars,history=table.clone(item.History or{})}
+local row={frame=frame,title=title,state=state,bars=bars,history=table.clone(item.History or{})}
 rows[tostring(item.Title)]=row
 rows[index]=row
 element:SetState(item.Title,item.State)
@@ -11797,9 +11808,14 @@ end})
 end
 end
 end
+window._startedAt=window._startedAt or os.clock()
+local glance=infoPage:Card({Wide=true}):Metrics({Columns=4,Items={"Running for","Lua memory","Modules on","Errors"}})
+local Parts=require("elements/parts")
 local modulesCard=infoPage:Card({Title="Modules",Side="Left",Icon="boxes",Desc="Last 15 minutes"})
 local noModules=modulesCard:Label("No modules reported")
 local moduleBars=modulesCard:StatusBars({Slots=30,Items={}})
+local offLine=modulesCard:Label("")
+local wasOn={}
 task.spawn(function()
 while window.alive do
 task.wait(30)
@@ -11808,15 +11824,6 @@ local order,modules=window:GetModules()
 for _,name in ipairs(order)do moduleBars:Push(name,modules[name].state)end
 end
 end)
-infoPage:Card({Title="Executor",Side="Left",Icon="square-terminal",Desc=executorName}):Checklist({Items={
-{Title="File access",Ok=files,Note="profiles, themes"},
-{Title="getcustomasset",Ok=has("getcustomasset"),Note="icon sheet"},
-{Title="gethui",Ok=has("gethui"),Note="hidden interface"},
-{Title="Drawing",Ok=(function()local d=getfenv(0).Drawing return type(d)=="table"and type(d.new)=="function"end)(),Note="screen drawings"},
-{Title="getconnections",Ok=has("getconnections"),Note="connection control"},
-{Title="hookmetamethod",Ok=has("hookmetamethod"),Note="game hooks"},
-{Title="setclipboard",Ok=has("setclipboard")or has("toclipboard"),Note="copy buttons"},
-}})
 local errorsCard=infoPage:Card({Title="Errors",Side="Right",Icon="bug"})
 errorsCard:HeaderSwitch({Title="Debug",Flag="__ui_debug",Default=window.cfg.Debug==true,Tooltip="A notification for every new error",
 Callback=function(on)window.debug=on end})
@@ -11826,6 +11833,15 @@ Title="Last errors",Code="",MaxHeight=180,CopyText=false,
 CopyValue=function()return window:GetDebugInfo()end,CopyTooltip="Copy debug info",
 Actions={{Icon="trash-2",Tooltip="Clear",Danger=true,Callback=function()window:ClearErrors()end}},
 })
+infoPage:Card({Title="Executor",Side="Right",Icon="square-terminal",Desc=executorName}):Checklist({Columns=2,Items={
+{Title="File access",Ok=files},
+{Title="Custom assets",Ok=has("getcustomasset")},
+{Title="Hidden UI",Ok=has("gethui")},
+{Title="Drawing",Ok=(function()local d=getfenv(0).Drawing return type(d)=="table"and type(d.new)=="function"end)()},
+{Title="Connections",Ok=has("getconnections")},
+{Title="Hooks",Ok=has("hookmetamethod")},
+{Title="Clipboard",Ok=has("setclipboard")or has("toclipboard")},
+}})
 if type(window.cfg.Changelog)=="table"then
 local log=window.cfg.Changelog
 local entries={{Version=tostring(log.Version or window.Version),Time="this version",Items=log.Items or{}}}
@@ -11835,12 +11851,22 @@ end
 local function update()
 local order,modules=window:GetModules()
 noModules:SetVisible(#order==0)
+local on,off=0,{}
 for _,name in ipairs(order)do
 local module=modules[name]
+local active=Parts.stateRole(module.state)~="muted"
+if active then on=on+1 end
+wasOn[name]=wasOn[name]or active
 moduleBars:AddItem({Title=name,State=module.state,History={module.state}})
 moduleBars:SetState(name,module.state,module.state..(module.detail and module.state~="Error"and(" · "..tostring(module.detail))or""))
+moduleBars:SetItemVisible(name,wasOn[name])
+if not wasOn[name]then off[#off+1]=name end
 end
+offLine:Set(#off>0 and("Off: "..table.concat(off," · "))or"")
+offLine:SetVisible(#off>0)
+glance:Set("Modules on",#order>0 and(on.." / "..#order)or"—")
 local errors=window:GetErrors()
+glance:Set("Errors",#errors,#errors>0 and"danger"or"success")
 local lines={}
 for index,entry in ipairs(errors)do
 if index>#errors-8 then
@@ -11856,12 +11882,9 @@ end
 window:OnStatusChanged(update)
 Theme.onChange(function()if infoPage.frame.Parent then update()end end)
 update()
-window._startedAt=window._startedAt or os.clock()
-local sessionCard=infoPage:Card({Title="This session",Side="Right",Icon="book"})
-local uptimeRow=sessionCard:Info({Title="Running for",Value="0s"})
+local countsCard=infoPage:Card({Title="Counters",Side="Right",Icon="hash"})
+countsCard:SetVisible(false)
 local countRows={}
-local memoryRow=sessionCard:Info({Title="Lua memory",Value="--"})
-memoryRow.Row.LayoutOrder=10000
 local function memory()
 local ok,kb=pcall(collectgarbage,"count")
 if not ok or type(kb)~="number"then ok,kb=pcall(function()return gcinfo()end)end
@@ -11869,15 +11892,16 @@ return ok and type(kb)=="number"and kb or nil
 end
 local function refreshSession()
 local seconds=math.floor(os.clock()-window._startedAt)
-uptimeRow:Set(seconds>=3600 and string.format("%dh %02dm",seconds//3600,(seconds//60)%60)
+glance:Set("Running for",seconds>=3600 and string.format("%dh %02dm",seconds//3600,(seconds//60)%60)
 or(seconds>=60 and string.format("%dm %02ds",seconds//60,seconds%60)or(seconds.."s")))
 local order,counts=window:GetCounts()
 for _,name in ipairs(order)do
-countRows[name]=countRows[name]or sessionCard:Info({Title=name})
+countRows[name]=countRows[name]or countsCard:Info({Title=name})
 countRows[name]:Set(tostring(counts[name]))
 end
+countsCard:SetVisible(#order>0)
 local kb=memory()
-memoryRow:Set(kb and string.format("%.1f MB",kb/1024)or"unavailable")
+glance:Set("Lua memory",kb and string.format("%.1f MB",kb/1024)or"—")
 end
 window:OnCount(function()if infoPage.frame.Visible then refreshSession()end end)
 task.spawn(function()

@@ -3,7 +3,8 @@
 --              keybind list, session bar, performance monitor), window reset / unload
 --   Profiles   see profiles.lua (active profile + unsaved changes, share codes, notes, search...)
 --   Keys       every bound key, the ones used twice in red; a click opens the setting
---   Info       modules, executor, errors (copy debug info / clear icons), what's new, this session
+--   Info       at a glance (running for, memory, modules on, errors), modules, executor, errors (copy debug info /
+--              clear icons), what's new, the script's counters
 -- Simple = true: for a small script - the same four pages, Interface with the everyday settings only: an
 --   Appearance card (Theme | Text tabs) and a compact Menu card with Behaviour (menu key, scale, free mouse, anonymous,
 --   reset layout / unload) and Window (transparency, blur) tabs. No dock choice (the dock stays where the script put
@@ -338,7 +339,6 @@ return function(window, cfg)
             end
         end })
 
-
     end
 
     ------------------------------------------------------------ profiles
@@ -489,10 +489,18 @@ return function(window, cfg)
         end
     end
 
-    -- each module's state over the last 15 minutes (a sample every 30 s)
+    -- the numbers at a glance, over both columns: how long, Lua memory, modules on, errors
+    window._startedAt = window._startedAt or os.clock()
+    local glance = infoPage:Card({ Wide = true }):Metrics({ Columns = 4, Items = { "Running for", "Lua memory", "Modules on", "Errors" } })
+
+    -- each module's state over the last 15 minutes (a sample every 30 s): a strip only for the modules that were on
+    -- at some point; the ones that never were share one line under them
+    local Parts = require("elements/parts")
     local modulesCard = infoPage:Card({ Title = "Modules", Side = "Left", Icon = "boxes", Desc = "Last 15 minutes" })
     local noModules = modulesCard:Label("No modules reported")
     local moduleBars = modulesCard:StatusBars({ Slots = 30, Items = {} })
+    local offLine = modulesCard:Label("")
+    local wasOn = {}
     task.spawn(function()
         while window.alive do
             task.wait(30)
@@ -501,16 +509,6 @@ return function(window, cfg)
             for _, name in ipairs(order) do moduleBars:Push(name, modules[name].state) end
         end
     end)
-
-    infoPage:Card({ Title = "Executor", Side = "Left", Icon = "square-terminal", Desc = executorName }):Checklist({ Items = {
-        { Title = "File access", Ok = files, Note = "profiles, themes" },
-        { Title = "getcustomasset", Ok = has("getcustomasset"), Note = "icon sheet" },
-        { Title = "gethui", Ok = has("gethui"), Note = "hidden interface" },
-        { Title = "Drawing", Ok = (function() local d = getfenv(0).Drawing return type(d) == "table" and type(d.new) == "function" end)(), Note = "screen drawings" },
-        { Title = "getconnections", Ok = has("getconnections"), Note = "connection control" },
-        { Title = "hookmetamethod", Ok = has("hookmetamethod"), Note = "game hooks" },
-        { Title = "setclipboard", Ok = has("setclipboard") or has("toclipboard"), Note = "copy buttons" },
-    } })
 
     local errorsCard = infoPage:Card({ Title = "Errors", Side = "Right", Icon = "bug" })
     -- debug mode: a small switch in the card's title row (a notification for every new error)
@@ -525,6 +523,16 @@ return function(window, cfg)
         Actions = { { Icon = "trash-2", Tooltip = "Clear", Danger = true, Callback = function() window:ClearErrors() end } },
     })
 
+    infoPage:Card({ Title = "Executor", Side = "Right", Icon = "square-terminal", Desc = executorName }):Checklist({ Columns = 2, Items = {
+        { Title = "File access", Ok = files },
+        { Title = "Custom assets", Ok = has("getcustomasset") },
+        { Title = "Hidden UI", Ok = has("gethui") },
+        { Title = "Drawing", Ok = (function() local d = getfenv(0).Drawing return type(d) == "table" and type(d.new) == "function" end)() },
+        { Title = "Connections", Ok = has("getconnections") },
+        { Title = "Hooks", Ok = has("hookmetamethod") },
+        { Title = "Clipboard", Ok = has("setclipboard") or has("toclipboard") },
+    } })
+
     -- release notes (CreateWindow({ Changelog = { Version, Items, History } }))
     if type(window.cfg.Changelog) == "table" then
         local log = window.cfg.Changelog
@@ -536,12 +544,22 @@ return function(window, cfg)
     local function update()
         local order, modules = window:GetModules()
         noModules:SetVisible(#order == 0)
+        local on, off = 0, {}
         for _, name in ipairs(order) do
             local module = modules[name]
+            local active = Parts.stateRole(module.state) ~= "muted"
+            if active then on = on + 1 end
+            wasOn[name] = wasOn[name] or active
             moduleBars:AddItem({ Title = name, State = module.state, History = { module.state } })
             moduleBars:SetState(name, module.state, module.state .. (module.detail and module.state ~= "Error" and (" · " .. tostring(module.detail)) or ""))
+            moduleBars:SetItemVisible(name, wasOn[name])
+            if not wasOn[name] then off[#off + 1] = name end
         end
+        offLine:Set(#off > 0 and ("Off: " .. table.concat(off, " · ")) or "")
+        offLine:SetVisible(#off > 0)
+        glance:Set("Modules on", #order > 0 and (on .. " / " .. #order) or "—")
         local errors = window:GetErrors()
+        glance:Set("Errors", #errors, #errors > 0 and "danger" or "success")
         local lines = {}
         for index, entry in ipairs(errors) do
             if index > #errors - 8 then
@@ -558,13 +576,10 @@ return function(window, cfg)
     window:OnStatusChanged(update)
     Theme.onChange(function() if infoPage.frame.Parent then update() end end)
     update()
-    -- this session: how long, the script's own counters (Window:Count), Lua memory
-    window._startedAt = window._startedAt or os.clock()
-    local sessionCard = infoPage:Card({ Title = "This session", Side = "Right", Icon = "book" })
-    local uptimeRow = sessionCard:Info({ Title = "Running for", Value = "0s" })
+    -- the script's own counters (Window:Count): a card of their own once there is one
+    local countsCard = infoPage:Card({ Title = "Counters", Side = "Right", Icon = "hash" })
+    countsCard:SetVisible(false)
     local countRows = {}
-    local memoryRow = sessionCard:Info({ Title = "Lua memory", Value = "--" })
-    memoryRow.Row.LayoutOrder = 10000 -- (stays last when counters are added)
     local function memory()
         local ok, kb = pcall(collectgarbage, "count")
         if not ok or type(kb) ~= "number" then ok, kb = pcall(function() return gcinfo() end) end
@@ -572,15 +587,16 @@ return function(window, cfg)
     end
     local function refreshSession()
         local seconds = math.floor(os.clock() - window._startedAt)
-        uptimeRow:Set(seconds >= 3600 and string.format("%dh %02dm", seconds // 3600, (seconds // 60) % 60)
+        glance:Set("Running for", seconds >= 3600 and string.format("%dh %02dm", seconds // 3600, (seconds // 60) % 60)
             or (seconds >= 60 and string.format("%dm %02ds", seconds // 60, seconds % 60) or (seconds .. "s")))
         local order, counts = window:GetCounts()
         for _, name in ipairs(order) do
-            countRows[name] = countRows[name] or sessionCard:Info({ Title = name })
+            countRows[name] = countRows[name] or countsCard:Info({ Title = name })
             countRows[name]:Set(tostring(counts[name]))
         end
+        countsCard:SetVisible(#order > 0)
         local kb = memory()
-        memoryRow:Set(kb and string.format("%.1f MB", kb / 1024) or "unavailable")
+        glance:Set("Lua memory", kb and string.format("%.1f MB", kb / 1024) or "—")
     end
     window:OnCount(function() if infoPage.frame.Visible then refreshSession() end end)
     task.spawn(function()
