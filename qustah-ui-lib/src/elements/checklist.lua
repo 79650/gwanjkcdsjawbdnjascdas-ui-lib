@@ -22,7 +22,7 @@ return function(card, cfg)
     local rows, order = {}, {}
     local function paint(row)
         local icon = row.ok == true and "check" or row.ok == false and "x" or "minus"
-        local role = row.ok == true and "success" or row.ok == false and "danger" or "muted"
+        local role = row.ok == true and "live" or row.ok == false and "danger" or "muted"
         if row.icon then row.icon:Destroy() end
         row.icon = Icons.themed(row.frame, icon, 12, role, { Name = "Mark", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0) })
         row.note.Text = tostring(row.noteText or "")

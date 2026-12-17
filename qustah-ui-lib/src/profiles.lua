@@ -12,7 +12,7 @@ local Theme = require("theme")
 local Icons = require("icons")
 
 local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Util.label
-local RED, GREEN, YELLOW = "danger", "success", "warning" -- theme roles
+local RED, GREEN, YELLOW = "danger", "live", "warning" -- theme roles (GREEN: the live colour, the footer dot's)
 
 local ROW, HEAD = 30, 24
 local AUTO_W, LOAD_W, ACTIONS_W = 40, 52, 70

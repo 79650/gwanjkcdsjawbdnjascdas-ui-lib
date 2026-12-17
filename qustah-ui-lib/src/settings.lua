@@ -559,7 +559,7 @@ return function(window, cfg)
         offLine:SetVisible(#off > 0)
         glance:Set("Modules on", #order > 0 and (on .. " / " .. #order) or "—")
         local errors = window:GetErrors()
-        glance:Set("Errors", #errors, #errors > 0 and "danger" or "success")
+        glance:Set("Errors", #errors, #errors > 0 and "danger" or "live")
         local lines = {}
         for index, entry in ipairs(errors) do
             if index > #errors - 8 then

@@ -820,7 +820,7 @@ local lvl=pingLevel(ms)
 local pingBars={}
 for k=1,4 do
 local b=util.create("Frame",{AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0.52,(k-1)*4,0.5,6),Size=UDim2.fromOffset(2.5,2+k*2),BorderSizePixel=0,Parent=row})
-theme.bind(b,"BackgroundColor3",k<=lvl and(lvl>=3 and"success"or"warning")or"buttonEdge")
+theme.bind(b,"BackgroundColor3",k<=lvl and(lvl>=3 and"live"or"warning")or"buttonEdge")
 util.corner(b,1)
 pingBars[k]=b
 end
@@ -885,7 +885,7 @@ local level=pingLevel(p)
 if srvCurrent.pingLevel~=level then
 srvCurrent.pingLevel=level
 for k,bar in ipairs(srvCurrent.pingBars)do
-theme.bind(bar,"BackgroundColor3",k<=level and(level>=3 and"success"or"warning")or"buttonEdge")
+theme.bind(bar,"BackgroundColor3",k<=level and(level>=3 and"live"or"warning")or"buttonEdge")
 end
 end
 end
@@ -1601,7 +1601,7 @@ gridRows[number]=holder
 end
 return holder
 end
-local COLORS={On="success",Limited="warning",Error="danger"}
+local COLORS={On="live",Limited="warning",Error="danger"}
 local function tabNamed(name)
 for _,t in ipairs(window.Tabs)do if t.Title==name then return t end end
 end
@@ -3266,7 +3266,7 @@ local element=Base.element(card,"Checklist",{Title=cfg.Title},holder,nil,nil)
 local rows,order={},{}
 local function paint(row)
 local icon=row.ok==true and"check"or row.ok==false and"x"or"minus"
-local role=row.ok==true and"success"or row.ok==false and"danger"or"muted"
+local role=row.ok==true and"live"or row.ok==false and"danger"or"muted"
 if row.icon then row.icon:Destroy()end
 row.icon=Icons.themed(row.frame,icon,12,role,{Name="Mark",AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,0,0.5,0)})
 row.note.Text=tostring(row.noteText or"")
@@ -5110,7 +5110,7 @@ corner(avatar,size)
 Theme.bind(Util.stroke(avatar,nil,0.1,2),"Color","buttonEdge")
 local online=create("Frame",{Name="Online",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,0,1,0),Size=UDim2.fromOffset(math.floor(size*0.24),math.floor(size*0.24)),BorderSizePixel=0,ZIndex=2,Parent=avatar})
 corner(online,size)
-Theme.bind(online,"BackgroundColor3","success")
+Theme.bind(online,"BackgroundColor3","live")
 Theme.bind(Util.stroke(online,nil,0,2),"Color","card")
 local x=size+12
 local title=label(holder,tostring(cfg.Title or""),15,{Name="Title",Position=UDim2.fromOffset(x,2),Size=UDim2.new(1,-x-110,0,20),Font=Enum.Font.GothamBold})
@@ -6188,12 +6188,12 @@ local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
 local Parts={}
 Parts.STATE={
-on="success",ok="success",running="success",success="success",good="success",
+on="live",ok="live",running="live",success="live",good="live",
 limited="warning",warn="warning",warning="warning",pending="warning",
 error="danger",danger="danger",failed="danger",off="muted",idle="muted",none="muted",
 }
 function Parts.stateRole(state)
-if state==true then return"success"elseif state==false or state==nil then return"muted"end
+if state==true then return"live"elseif state==false or state==nil then return"muted"end
 return Parts.STATE[string.lower(tostring(state))]or"muted"
 end
 function Parts.color(value,fallback)
@@ -8124,7 +8124,7 @@ Theme.bind(knob,"BackgroundColor3","knob")
 local item=Base.element(card,"Toggle",{Title=spec.Title,Flag=spec.Flag,Callback=spec.Callback,Reset=false},box,title,nil)
 item.Value=spec.Default==true
 local function render(animate)
-Theme.tweenTo(switch,"BackgroundColor3",item.Value and(spec.OnRole or"success")or"buttonEdge",animate and 0.15 or nil)
+Theme.tweenTo(switch,"BackgroundColor3",item.Value and(spec.OnRole or"live")or"buttonEdge",animate and 0.15 or nil)
 Util.tween(knob,animate and 0.15 or 0,{Position=UDim2.fromOffset(item.Value and 16 or 2,2)})
 end
 function item:Set(on,silent)
@@ -11715,7 +11715,7 @@ local Util=require("util")
 local Theme=require("theme")
 local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
-local RED,GREEN,YELLOW="danger","success","warning"
+local RED,GREEN,YELLOW="danger","live","warning"
 local ROW,HEAD=30,24
 local AUTO_W,LOAD_W,ACTIONS_W=40,52,70
 local FIXED=AUTO_W+LOAD_W+ACTIONS_W
@@ -12800,7 +12800,7 @@ offLine:Set(#off>0 and("Off: "..table.concat(off," · "))or"")
 offLine:SetVisible(#off>0)
 glance:Set("Modules on",#order>0 and(on.." / "..#order)or"—")
 local errors=window:GetErrors()
-glance:Set("Errors",#errors,#errors>0 and"danger"or"success")
+glance:Set("Errors",#errors,#errors>0 and"danger"or"live")
 local lines={}
 for index,entry in ipairs(errors)do
 if index>#errors-8 then
@@ -17002,6 +17002,7 @@ Theme.bind(picture,"BackgroundColor3","hover")
 corner(picture,13)
 Theme.bind(stroke(picture,nil,0.5,1.5),"Color","buttonEdge")
 local mask=Icons.themed(picture,"hat-glasses",13,"muted",{Name="Anon",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),ZIndex=44,Visible=false})
+if self.cfg.ProfileDot~=false then
 local dot=create("Frame",{
 Name="Online",AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,1,1,1),Size=UDim2.fromOffset(8,8),
 BorderSizePixel=0,ZIndex=45,Parent=picture,
@@ -17016,6 +17017,7 @@ BackgroundTransparency=1,BorderSizePixel=0,ZIndex=44,Parent=dot,
 corner(pulse,8)
 Theme.bind(pulse,"BackgroundColor3","live")
 self._profileDot,self._profilePulse=dot,pulse
+end
 local name=Util.label(card,player.DisplayName,11,{
 Name="Name",Position=UDim2.fromOffset(40,6),Size=UDim2.new(1,-66,0,15),Font=Enum.Font.GothamBold,ZIndex=43,
 })

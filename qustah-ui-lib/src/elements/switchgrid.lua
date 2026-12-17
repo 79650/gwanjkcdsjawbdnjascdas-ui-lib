@@ -60,7 +60,7 @@ return function(card, cfg)
             local item = Base.element(card, "Toggle", { Title = spec.Title, Flag = spec.Flag, Callback = spec.Callback, Reset = false }, box, title, nil)
             item.Value = spec.Default == true
             local function render(animate)
-                Theme.tweenTo(switch, "BackgroundColor3", item.Value and (spec.OnRole or "success") or "buttonEdge", animate and 0.15 or nil)
+                Theme.tweenTo(switch, "BackgroundColor3", item.Value and (spec.OnRole or "live") or "buttonEdge", animate and 0.15 or nil)
                 Util.tween(knob, animate and 0.15 or 0, { Position = UDim2.fromOffset(item.Value and 16 or 2, 2) })
             end
             function item:Set(on, silent)

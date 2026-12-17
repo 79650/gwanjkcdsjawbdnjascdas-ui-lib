@@ -138,21 +138,24 @@ return function(Window)
         corner(picture, 13)
         Theme.bind(stroke(picture, nil, 0.5, 1.5), "Color", "buttonEdge")
         local mask = Icons.themed(picture, "hat-glasses", 13, "muted", { Name = "Anon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 44, Visible = false })
-        local dot = create("Frame", {
-            Name = "Online", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 1, 1, 1), Size = UDim2.fromOffset(8, 8),
-            BorderSizePixel = 0, ZIndex = 45, Parent = picture,
-        })
-        corner(dot, 4)
-        Theme.bind(dot, "BackgroundColor3", "live")
-        Theme.bind(stroke(dot, nil, 0, 1.5), "Color", "input")
-        -- the pulse behind the dot while something runs (Window:SetProfileStatus("live"))
-        local pulse = create("Frame", {
-            Name = "Pulse", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8),
-            BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 44, Parent = dot,
-        })
-        corner(pulse, 8)
-        Theme.bind(pulse, "BackgroundColor3", "live")
-        self._profileDot, self._profilePulse = dot, pulse
+        -- (ProfileDot = false: no dot; Window:SetProfileStatus then does nothing)
+        if self.cfg.ProfileDot ~= false then
+            local dot = create("Frame", {
+                Name = "Online", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 1, 1, 1), Size = UDim2.fromOffset(8, 8),
+                BorderSizePixel = 0, ZIndex = 45, Parent = picture,
+            })
+            corner(dot, 4)
+            Theme.bind(dot, "BackgroundColor3", "live")
+            Theme.bind(stroke(dot, nil, 0, 1.5), "Color", "input")
+            -- the pulse behind the dot while something runs (Window:SetProfileStatus("live"))
+            local pulse = create("Frame", {
+                Name = "Pulse", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(8, 8),
+                BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 44, Parent = dot,
+            })
+            corner(pulse, 8)
+            Theme.bind(pulse, "BackgroundColor3", "live")
+            self._profileDot, self._profilePulse = dot, pulse
+        end
         local name = Util.label(card, player.DisplayName, 11, {
             Name = "Name", Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -66, 0, 15), Font = Enum.Font.GothamBold, ZIndex = 43,
         })

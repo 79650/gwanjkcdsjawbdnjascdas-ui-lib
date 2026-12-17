@@ -8,14 +8,15 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 
 local Parts = {}
 
--- a state name -> theme role: "on" / "ok" green, "limited" / "warn" amber, "error" red, anything else muted
+-- a state name -> theme role: "on" / "ok" the live colour (the footer dot's: the accent on a coloured theme, else
+-- green), "limited" / "warn" amber, "error" red, anything else muted
 Parts.STATE = {
-    on = "success", ok = "success", running = "success", success = "success", good = "success",
+    on = "live", ok = "live", running = "live", success = "live", good = "live",
     limited = "warning", warn = "warning", warning = "warning", pending = "warning",
     error = "danger", danger = "danger", failed = "danger", off = "muted", idle = "muted", none = "muted",
 }
 function Parts.stateRole(state)
-    if state == true then return "success" elseif state == false or state == nil then return "muted" end
+    if state == true then return "live" elseif state == false or state == nil then return "muted" end
     return Parts.STATE[string.lower(tostring(state))] or "muted"
 end
 

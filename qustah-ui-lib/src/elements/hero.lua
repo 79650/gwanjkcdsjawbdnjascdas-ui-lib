@@ -20,7 +20,7 @@ return function(card, cfg)
     Theme.bind(Util.stroke(avatar, nil, 0.1, 2), "Color", "buttonEdge")
     local online = create("Frame", { Name = "Online", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(math.floor(size * 0.24), math.floor(size * 0.24)), BorderSizePixel = 0, ZIndex = 2, Parent = avatar })
     corner(online, size)
-    Theme.bind(online, "BackgroundColor3", "success")
+    Theme.bind(online, "BackgroundColor3", "live")
     Theme.bind(Util.stroke(online, nil, 0, 2), "Color", "card")
     local x = size + 12
     local title = label(holder, tostring(cfg.Title or ""), 15, { Name = "Title", Position = UDim2.fromOffset(x, 2), Size = UDim2.new(1, -x - 110, 0, 20), Font = Enum.Font.GothamBold })

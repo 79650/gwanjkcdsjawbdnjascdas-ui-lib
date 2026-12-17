@@ -904,7 +904,7 @@ local function srvRow(order, s, current)
     local pingBars = {}
     for k = 1, 4 do
         local b = util.create("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.52, (k - 1) * 4, 0.5, 6), Size = UDim2.fromOffset(2.5, 2 + k * 2), BorderSizePixel = 0, Parent = row })
-        theme.bind(b, "BackgroundColor3", k <= lvl and (lvl >= 3 and "success" or "warning") or "buttonEdge")
+        theme.bind(b, "BackgroundColor3", k <= lvl and (lvl >= 3 and "live" or "warning") or "buttonEdge")
         util.corner(b, 1)
         pingBars[k] = b
     end
@@ -975,7 +975,7 @@ local function updateCurrentServer()
     if srvCurrent.pingLevel ~= level then
         srvCurrent.pingLevel = level
         for k, bar in ipairs(srvCurrent.pingBars) do
-            theme.bind(bar, "BackgroundColor3", k <= level and (level >= 3 and "success" or "warning") or "buttonEdge")
+            theme.bind(bar, "BackgroundColor3", k <= level and (level >= 3 and "live" or "warning") or "buttonEdge")
         end
     end
 end

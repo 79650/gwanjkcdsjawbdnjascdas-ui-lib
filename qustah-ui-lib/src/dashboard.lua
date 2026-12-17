@@ -161,7 +161,7 @@ return function(window, cfg)
             end
             return holder
         end
-        local COLORS = { On = "success", Limited = "warning", Error = "danger" }
+        local COLORS = { On = "live", Limited = "warning", Error = "danger" }
         local function tabNamed(name)
             for _, t in ipairs(window.Tabs) do if t.Title == name then return t end end
         end
