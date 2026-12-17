@@ -14700,7 +14700,7 @@ local footerLine=create("Frame",{Name="Line",Size=UDim2.new(1,0,0,1),BorderSizeP
 Theme.bind(footerLine,"BackgroundColor3","line")
 local dot=create("ImageLabel",{
 Name="StatusDot",Image="rbxassetid://122485335253573",BackgroundTransparency=1,BorderSizePixel=0,
-AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,16,0.5,0),Size=UDim2.fromOffset(9,9),Parent=footer,
+AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,16,0.5,0),Size=UDim2.fromOffset(10,10),Parent=footer,
 })
 Theme.bind(dot,"ImageColor3","live")
 local status=label(footer,"Connected",10,{Name="Status",Position=UDim2.fromOffset(31,0),Size=UDim2.fromScale(0,1),AutomaticSize=Enum.AutomaticSize.X,TextTruncate=Enum.TextTruncate.None})
