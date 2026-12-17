@@ -12335,7 +12335,7 @@ button.MouseEnter:Connect(function()if tab.current~=self then Theme.tweenTo(butt
 button.MouseLeave:Connect(function()
 if tab.current~=self then Theme.tweenTo(button,"TextColor3","muted",0.12)end
 end)
-button.Activated:Connect(function(input)Util.ripple(button,input)self:Select()end)
+button.Activated:Connect(function()self:Select()end)
 self:_columns(window.width)
 return self
 end

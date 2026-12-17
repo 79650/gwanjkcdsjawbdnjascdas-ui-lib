@@ -135,7 +135,8 @@ function Page.new(tab, name, cfg)
     button.MouseLeave:Connect(function()
         if tab.current ~= self then Theme.tweenTo(button, "TextColor3", "muted", 0.12) end
     end)
-    button.Activated:Connect(function(input) Util.ripple(button, input) self:Select() end)
+    -- (no ripple: on text with only an underline it shows as a box flashing behind the name)
+    button.Activated:Connect(function() self:Select() end)
     self:_columns(window.width)
     return self
 end
