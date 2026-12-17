@@ -11132,12 +11132,7 @@ return UDim2.new(start,-FIXED*start+10,0,0),UDim2.new(part,-FIXED*part-12,1,0)
 end
 local function fixedX(offset)return UDim2.new(1,-FIXED+offset,0,0)end
 local function edge(frame,atTop)
-corner(frame,7)
-local filler=create("Frame",{Name="EdgeFill",BorderSizePixel=0,AnchorPoint=Vector2.new(0,atTop and 1 or 0),
-Position=UDim2.fromScale(0,atTop and 1 or 0),Size=UDim2.fromScale(1,0.5),
-BackgroundColor3=frame.BackgroundColor3,BackgroundTransparency=frame.BackgroundTransparency,Parent=frame})
-frame:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()filler.BackgroundColor3=frame.BackgroundColor3 end)
-frame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()filler.BackgroundTransparency=frame.BackgroundTransparency end)
+corner(frame,7,atTop and{"TopLeft","TopRight"}or{"BottomLeft","BottomRight"})
 end
 local head=create("Frame",{Name="Head",Size=UDim2.new(1,0,0,HEAD),BorderSizePixel=0,LayoutOrder=0,Parent=box})
 Theme.bind(head,"BackgroundColor3","input")

@@ -370,15 +370,10 @@ return function(window, page, defaults)
     local function fixedX(offset) return UDim2.new(1, -FIXED + offset, 0, 0) end
 
     -- A frame at the top or bottom edge of the table rounds its outer corners like the table (ClipsDescendants does
-    -- not clip to a UICorner): it gets the table's corner, and a half-height filler of its own colour keeps the inner
-    -- side square.
+    -- not clip to a UICorner): only those two corners, so it stays one frame of one even colour (a square patch over
+    -- the other half showed as a line across a see-through theme).
     local function edge(frame, atTop)
-        corner(frame, 7)
-        local filler = create("Frame", { Name = "EdgeFill", BorderSizePixel = 0, AnchorPoint = Vector2.new(0, atTop and 1 or 0),
-            Position = UDim2.fromScale(0, atTop and 1 or 0), Size = UDim2.fromScale(1, 0.5),
-            BackgroundColor3 = frame.BackgroundColor3, BackgroundTransparency = frame.BackgroundTransparency, Parent = frame })
-        frame:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() filler.BackgroundColor3 = frame.BackgroundColor3 end)
-        frame:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function() filler.BackgroundTransparency = frame.BackgroundTransparency end)
+        corner(frame, 7, atTop and { "TopLeft", "TopRight" } or { "BottomLeft", "BottomRight" })
     end
 
     local head = create("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, HEAD), BorderSizePixel = 0, LayoutOrder = 0, Parent = box })
