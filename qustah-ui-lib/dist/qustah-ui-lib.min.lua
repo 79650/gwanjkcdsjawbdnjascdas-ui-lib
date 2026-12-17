@@ -13204,11 +13204,9 @@ for _,property in ipairs({"CanvasPosition","AbsoluteCanvasSize","AbsoluteWindowS
 frame:GetPropertyChangedSignal(property):Connect(refreshFades)
 end
 local button=create("TextButton",{
-Name=name,BackgroundTransparency=1,BorderSizePixel=0,Text=name,TextSize=10,Font=Enum.Font.GothamMedium,
+Name=name,BackgroundTransparency=1,Text=name,TextSize=11,Font=Enum.Font.GothamMedium,
 AutoButtonColor=false,Parent=tab.strip,
 })
-corner(button,6)
-Theme.bind(button,"BackgroundColor3","selected")
 Theme.bind(button,"TextColor3","muted")
 local underline=create("Frame",{
 Name="Underline",AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,0),
@@ -13502,9 +13500,7 @@ tab.current=self
 for _,page in ipairs(tab.Pages)do
 local selected=page==self
 page.frame.Visible=selected and tab.window.current==tab
-local header=tab.window.pagesInHeader and tab.window.current==tab
-page.underline.Visible=selected and header
-page.button.BackgroundTransparency=(selected and not header)and 0 or 1
+page.underline.Visible=selected
 Theme.tweenTo(page.button,"TextColor3",selected and"heading"or"muted",0.12)
 end
 if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab)end
@@ -15814,7 +15810,7 @@ local PAGE_GAP=14
 function Window:_pageTabWidths(tab)
 local widths,total={},0
 for index,page in ipairs(tab.Pages)do
-widths[index]=Util.textWidth(page.Name,11,Enum.Font.GothamMedium)+PAGE_GAP
+widths[index]=math.ceil(Util.textWidth(page.Name,11,Enum.Font.GothamMedium))+PAGE_GAP
 total=total+widths[index]
 end
 return widths,total
@@ -15840,43 +15836,19 @@ end
 self.pagesInHeader=inHeader
 for _,other in ipairs(self.Tabs)do
 local header=inHeader and other==tab
-local widths=header and self:_pageTabWidths(other)or nil
-local box=other.strip:FindFirstChild("Segment")
-if not box and not header then
-box=create("Frame",{
-Name="Segment",BorderSizePixel=0,
-Parent=other.strip,
-})
-corner(box,8)
-Theme.bind(box,"BackgroundColor3","input")
-Theme.bind(stroke(box),"Color","line")
-end
-if box then box.Visible=not header end
-local x=header and 0 or 3
+local widths,total=self:_pageTabWidths(other)
+local x=header and 0 or-math.floor(total/2)
 for index,page in ipairs(other.Pages)do
 local button,underline=page.button,page.underline
 local selected=other.current==page
-if header then
-button.Parent=other.strip
-button.Position,button.Size=UDim2.fromOffset(x,0),UDim2.fromOffset(widths[index],HEADER)
+button.Position=UDim2.new(header and 0 or 0.5,x,0,0)
+button.Size=UDim2.fromOffset(widths[index],header and HEADER or 26)
 button.TextSize=11
 underline.Size=UDim2.new(1,-14,0,2)
+underline.Visible=selected
 Theme.bind(underline,"BackgroundColor3","heading")
-x=x+widths[index]
-else
-local width=math.ceil(Util.textWidth(page.Name,10,Enum.Font.GothamMedium))+24
-button.Parent=box
-button.Position,button.Size=UDim2.fromOffset(x,3),UDim2.fromOffset(width,20)
-button.TextSize=10
-x=x+width+2
-end
-underline.Visible=selected and header
-button.BackgroundTransparency=(selected and not header)and 0 or 1
 Theme.bind(button,"TextColor3",selected and"heading"or"muted")
-end
-if box and not header then
-box.Size=UDim2.fromOffset(x+1,26)
-box.Position=UDim2.new(0.5,-math.floor((x+1)/2),0,0)
+x=x+widths[index]
 end
 end
 if inHeader then

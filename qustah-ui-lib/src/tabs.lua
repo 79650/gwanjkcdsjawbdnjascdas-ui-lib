@@ -120,11 +120,9 @@ function Page.new(tab, name, cfg)
 
     -- strip button (shown when the tab has more than one page)
     local button = create("TextButton", {
-        Name = name, BackgroundTransparency = 1, BorderSizePixel = 0, Text = name, TextSize = 10, Font = Enum.Font.GothamMedium,
+        Name = name, BackgroundTransparency = 1, Text = name, TextSize = 11, Font = Enum.Font.GothamMedium,
         AutoButtonColor = false, Parent = tab.strip,
     })
-    corner(button, 6) -- (the open page's fill in the row's segment box)
-    Theme.bind(button, "BackgroundColor3", "selected")
     Theme.bind(button, "TextColor3", "muted")
     local underline = create("Frame", {
         Name = "Underline", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0),
@@ -458,10 +456,8 @@ function Page:Select()
     for _, page in ipairs(tab.Pages) do
         local selected = page == self
         page.frame.Visible = selected and tab.window.current == tab
-        -- (in the title row: underlined like the header tabs; in the row over the cards: filled in the segment box)
-        local header = tab.window.pagesInHeader and tab.window.current == tab
-        page.underline.Visible = selected and header
-        page.button.BackgroundTransparency = (selected and not header) and 0 or 1
+        -- (underlined like the header tabs, in the title row and in the row over the cards)
+        page.underline.Visible = selected
         Theme.tweenTo(page.button, "TextColor3", selected and "heading" or "muted", 0.12)
     end
     if tab.window.pagesInSidebar then tab.window:_paintSidePages(tab) end
