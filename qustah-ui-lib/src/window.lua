@@ -7,6 +7,7 @@ local Config = require("config")
 local Glow = require("glow")
 local UIFont = require("font")
 local Icons = require("icons")
+local Shape = require("shape")
 
 local Services = Util.Services
 local create, corner, stroke, label, tween = Util.create, Util.corner, Util.stroke, Util.label, Util.tween
@@ -129,6 +130,8 @@ function Window:_build()
     corner(main, windowRadius)
     self.mainStroke = stroke(main)
     Theme.bind(self.mainStroke, "Color", "edge")
+    -- (its rounded edge and outline from antialiased images, over the game: see shape.lua)
+    self.mainShape = Shape.smooth(main, self.mainStroke, { RingZ = 9 })
     self.main = main
     self.scale = create("UIScale", { Scale = 1, Parent = main })
 
@@ -227,8 +230,10 @@ function Window:_build()
     footer:SetAttribute("GlassLayer", true) -- (it lies on the window's own back: see Theme.glass)
     Theme.bind(footer, "BackgroundColor3", "footer")
     -- rounded bottom corners like the window (its clipping is square now), square top edge
-    corner(footer, 12)
-    local footerFill = create("Frame", { Name = "TopFill", Size = UDim2.new(1, 0, 0, 13), BorderSizePixel = 0, ZIndex = 0, Parent = footer })
+    corner(footer, windowRadius)
+    self.footerShape = Shape.smooth(footer)
+    -- (taller than the roundest corner: Round makes it 16 px)
+    local footerFill = create("Frame", { Name = "TopFill", Size = UDim2.new(1, 0, 0, 17), BorderSizePixel = 0, ZIndex = 0, Parent = footer })
     footerFill:SetAttribute("GlassLayer", true)
     Theme.bind(footerFill, "BackgroundColor3", "footer")
     local footerLine = create("Frame", { Name = "Line", Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundTransparency = 0.35, Parent = footer })
@@ -297,6 +302,8 @@ function Window:_build()
     -- the same corner and outline as the window, so Settings › Style › Corners (Sharp / Normal / Round) shapes both
     corner(dock, windowRadius)
     Theme.bind(stroke(dock), "Color", "edge")
+    -- (smooth like the window while it floats; a flat sidebar dock has no corner and is drawn as it is)
+    self.dockShape = Shape.smooth(dock, dock:FindFirstChildOfClass("UIStroke"), { RingZ = 44 })
     self.dock, self.dockParent = dock, gui
     self.dockCorner = dock:FindFirstChildOfClass("UICorner")
     self.dockStroke = dock:FindFirstChildOfClass("UIStroke")
