@@ -202,5 +202,7 @@
   "droplets": "mdi:invert-colors",
   "diameter": "mdi:diameter",
   "alien": "mdi:alien",
-  "arrow-left-right": "mdi:swap-horizontal-bold"
+  "arrow-left-right": "mdi:swap-horizontal-bold",
+  "yin-yang": "mdi:yin-yang",
+  "scope": "solar:target"
 }
