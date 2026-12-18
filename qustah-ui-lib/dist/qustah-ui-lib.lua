@@ -6395,7 +6395,6 @@ return function(card, cfg)
     local top = searchable and 34 or 0
     local holder = create("Frame", { Name = tostring(cfg.Title or "ItemList"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, top + ROW), LayoutOrder = card:_order(), Parent = card.body })
 
-    -- search box
     local box
     if searchable then
         local field = create("Frame", { Name = "Search", Size = UDim2.new(1, 0, 0, 28), BorderSizePixel = 0, Parent = holder })
@@ -8809,7 +8808,6 @@ return function(card, cfg)
     end
     function element:Get(which) local tile = find(which) return tile and tile.value.Text end
 
-    -- live tiles
     local live = {}
     for index, tile in ipairs(tiles) do if tile.spec.Source then live[#live + 1] = index end end
     if #live > 0 then

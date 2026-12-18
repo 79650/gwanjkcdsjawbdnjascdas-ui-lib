@@ -21,7 +21,6 @@ return function(card, cfg)
     local top = searchable and 34 or 0
     local holder = create("Frame", { Name = tostring(cfg.Title or "ItemList"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, top + ROW), LayoutOrder = card:_order(), Parent = card.body })
 
-    -- search box
     local box
     if searchable then
         local field = create("Frame", { Name = "Search", Size = UDim2.new(1, 0, 0, 28), BorderSizePixel = 0, Parent = holder })
