@@ -210,5 +210,12 @@
   "sliders-tune": "mdi:tune-variant",
   "tv-classic": "mdi:television-classic",
   "user-multiple": "mdi:account-multiple",
-  "user-rounded": "solar:user-rounded"
+  "user-rounded": "solar:user-rounded",
+  "home-2": "solar:home-2",
+  "sack": "mdi:sack",
+  "cards-playing": "mdi:cards-playing",
+  "fist": "ph:hand-fist-fill",
+  "eye-solid": "heroicons:eye-solid",
+  "account": "mdi:account",
+  "globe-earth": "mdi:earth"
 }

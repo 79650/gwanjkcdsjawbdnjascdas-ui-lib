@@ -47,10 +47,12 @@ CANDIDATES = {"A": (6, 0.0, False), "B": (6, 0.0, True), "C": (20, 0.4, True), "
 
 # ------------------------------------------------------------------ sources
 def load_sets(folder):
+    """every Iconify set in the folder (solar.json, mdi.json, ph.json...), by its prefix"""
     sets = {}
-    for name in ("solar", "mdi"):
-        with open(os.path.join(folder, name + ".json")) as f:
-            sets[name] = json.load(f)
+    for file in sorted(os.listdir(folder)):
+        if file.endswith(".json"):
+            with open(os.path.join(folder, file)) as f:
+                sets[file[:-5]] = json.load(f)
     return sets
 
 
