@@ -749,6 +749,7 @@ Config:OnDataLoaded(function(data) end)
 ```
 
 - **Early loading:** you can call `LoadAutoLoad` before elements exist. Each value is applied when its element is created.
+- **Key memory:** while the Default profile is active (no profile loaded), every key bind (Keybind elements and keys bound to toggles) saves itself to `<Folder>/keys.json` the moment it changes, so keys need no profile save. `LoadAutoLoad` brings them back when there is no autoload profile, and so does loading Default in Settings › Profiles. A loaded profile uses its own keys (saved with it like any setting). Keys are only written after `LoadAutoLoad` ran (call it once the keys exist). `Config:SaveKeys()`, `Config:LoadKeys()`.
 - **Crash-safe saves:**
   - every file is written to a `.tmp.txt` copy first and checked (where the executor refuses that, straight to the file);
   - if the game closes mid-save, the profile isn't damaged;

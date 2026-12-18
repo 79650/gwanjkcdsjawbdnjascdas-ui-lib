@@ -1280,8 +1280,61 @@ return name~=""and name or nil
 end
 function Config:LoadAutoLoad()
 local name=self:GetAutoLoad()
+self._keysReady=true
 if name and self:Exists(name)then return self:Load(name)end
+self:LoadKeys()
 return false,"No autoload config"
+end
+function Config:_keyElements()
+local list={}
+for flag,element in pairs(self.window.flags)do
+if element.Type=="Keybind"or(element.Type=="Toggle"and element.SetBind)then list[flag]=element end
+end
+return list
+end
+function Config:SaveKeys()
+if not self._keysReady or self.Active~=nil or(self.applying or 0)>0 or self._loadingKeys then return false end
+if not can("writefile")then return false end
+local data={}
+for flag,element in pairs(self:_keyElements())do
+if element.Type=="Keybind"then
+local ok,value=pcall(element._save,element)
+data[self.fileKey(flag)]=ok and value or"None"
+else
+data[self.fileKey(flag)]=element.BindKey and element.BindKey.Name or"None"
+end
+end
+self:_ensure()
+return Util.writeAtomic(self:_scopeFile("keys.json"),Util.prettyJSON(data))
+end
+function Config:_keysChanged()
+if not self._keysReady or self.Active~=nil or(self.applying or 0)>0 or self._loadingKeys then return end
+if self._keysQueued then return end
+self._keysQueued=true
+task.defer(function()
+self._keysQueued=false
+self:SaveKeys()
+end)
+end
+function Config:LoadKeys()
+if not can("readfile","isfile")then return false end
+local data=self:_readFile(self:_scopeFile("keys.json"),"keys")
+if type(data)~="table"then return false end
+local elements=self:_keyElements()
+self._loadingKeys=true
+for key,value in pairs(data)do
+local element=elements[self.flagKey(key)]
+if element and type(value)=="string"then
+local key=value~="None"and value or nil
+if element.Type=="Keybind"then
+pcall(element._load,element,value)
+else
+pcall(element.SetBind,element,key)
+end
+end
+end
+self._loadingKeys=false
+return true
 end
 function Config:ReadMemory()
 return self:_readFile(self.folder.."/window.json","window")or{}
@@ -5231,6 +5284,7 @@ key=nil
 end
 if key and not key[2]then key=nil end
 local changed=chordName(key)~=chordName(self.Value)
+if changed and window.Config then window.Config:_keysChanged()end
 self.Value,self.Chord=key,key
 window:_bind(self,key and key[2]or nil)
 show(chordName(key))
@@ -5242,6 +5296,7 @@ return
 end
 key=Util.toKey(key)
 local changed=key~=self.Value
+if changed and window.Config then window.Config:_keysChanged()end
 self.Value=key
 window:_bind(self,key)
 show(Util.keyName(key))
@@ -8122,6 +8177,7 @@ if desc then desc.Size=UDim2.new(1,-reserve,0,14)end
 end
 function element:SetBind(key)
 key=Util.toKey(key)
+if key~=self.BindKey and window.Config then window.Config:_keysChanged()end
 self.BindKey=key
 window:_bind(self,key)
 if tag then
@@ -10899,6 +10955,7 @@ local function go()
 if locked then
 local failed=store:Apply(defaults)
 store:_setActive(nil,nil)
+store:LoadKeys()
 say(failed>0 and(failed.." setting(s) could not be reset")or"Default settings restored",failed>0)
 else
 local ok,err=store:Load(name)

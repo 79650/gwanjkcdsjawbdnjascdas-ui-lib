@@ -287,11 +287,70 @@ function Config:GetAutoLoad()
     name = ok and cleanName(name) or ""
     return name ~= "" and name or nil
 end
--- Call once after the whole UI is built.
+-- Call once after the whole UI is built. With no autoload profile the keys of the Default profile come back from
+-- keys.json (see below).
 function Config:LoadAutoLoad()
     local name = self:GetAutoLoad()
+    self._keysReady = true -- (keys.json is written only from here on: a key set while the UI is built is no change)
     if name and self:Exists(name) then return self:Load(name) end
+    self:LoadKeys()
     return false, "No autoload config"
+end
+
+-- Key memory: while no profile is active (the Default profile), every key bind (Keybind elements and the keys bound
+-- to toggles) saves itself to keys.json the moment it changes, so keys need no profile save. A loaded profile brings
+-- its own keys and they are saved with that profile, as any setting; going back to Default brings keys.json back.
+function Config:_keyElements()
+    local list = {}
+    for flag, element in pairs(self.window.flags) do
+        if element.Type == "Keybind" or (element.Type == "Toggle" and element.SetBind) then list[flag] = element end
+    end
+    return list
+end
+function Config:SaveKeys()
+    if not self._keysReady or self.Active ~= nil or (self.applying or 0) > 0 or self._loadingKeys then return false end
+    if not can("writefile") then return false end
+    local data = {}
+    for flag, element in pairs(self:_keyElements()) do
+        if element.Type == "Keybind" then
+            local ok, value = pcall(element._save, element)
+            data[self.fileKey(flag)] = ok and value or "None"
+        else
+            data[self.fileKey(flag)] = element.BindKey and element.BindKey.Name or "None"
+        end
+    end
+    self:_ensure()
+    return Util.writeAtomic(self:_scopeFile("keys.json"), Util.prettyJSON(data))
+end
+-- (several keys changed in one frame: one write)
+function Config:_keysChanged()
+    if not self._keysReady or self.Active ~= nil or (self.applying or 0) > 0 or self._loadingKeys then return end
+    if self._keysQueued then return end
+    self._keysQueued = true
+    task.defer(function()
+        self._keysQueued = false
+        self:SaveKeys()
+    end)
+end
+function Config:LoadKeys()
+    if not can("readfile", "isfile") then return false end
+    local data = self:_readFile(self:_scopeFile("keys.json"), "keys")
+    if type(data) ~= "table" then return false end
+    local elements = self:_keyElements()
+    self._loadingKeys = true
+    for key, value in pairs(data) do
+        local element = elements[self.flagKey(key)]
+        if element and type(value) == "string" then
+            local key = value ~= "None" and value or nil
+            if element.Type == "Keybind" then
+                pcall(element._load, element, value)
+            else
+                pcall(element.SetBind, element, key)
+            end
+        end
+    end
+    self._loadingKeys = false
+    return true
 end
 
 -- Window memory: position / size of the window and the floating panels, in <Folder>/window.json.

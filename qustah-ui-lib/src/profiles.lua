@@ -90,6 +90,7 @@ return function(window, page, defaults)
             if locked then
                 local failed = store:Apply(defaults)
                 store:_setActive(nil, nil)
+                store:LoadKeys() -- (Default's keys are the ones in keys.json)
                 say(failed > 0 and (failed .. " setting(s) could not be reset") or "Default settings restored", failed > 0)
             else
                 local ok, err = store:Load(name)

@@ -58,6 +58,7 @@ return function(card, cfg)
             end
             if key and not key[2] then key = nil end
             local changed = chordName(key) ~= chordName(self.Value)
+            if changed and window.Config then window.Config:_keysChanged() end
             self.Value, self.Chord = key, key
             window:_bind(self, key and key[2] or nil)
             show(chordName(key))
@@ -69,6 +70,7 @@ return function(card, cfg)
         end
         key = Util.toKey(key)
         local changed = key ~= self.Value
+        if changed and window.Config then window.Config:_keysChanged() end
         self.Value = key
         window:_bind(self, key)
         show(Util.keyName(key))

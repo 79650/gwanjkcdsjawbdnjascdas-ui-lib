@@ -140,6 +140,7 @@ return function(card, cfg)
     end
     function element:SetBind(key)
         key = Util.toKey(key)
+        if key ~= self.BindKey and window.Config then window.Config:_keysChanged() end
         self.BindKey = key
         window:_bind(self, key)
         if tag then
