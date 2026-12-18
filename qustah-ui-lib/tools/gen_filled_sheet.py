@@ -6,6 +6,7 @@ Reads tools/qustah_icons.json (lucide name -> "solar:NAME" (Solar Bold), "mdi:NA
 icon filled in solid, or "mirror:mdi:NAME" for it facing the other way) and tools/qustah_picks.json
 (choices by eye), draws every icon at every size in SIZES and writes:
     ../qustah/icons/qustah-vN-K.png   the pages (1024 px wide, white icons on transparent)
+    ../qustah/icons/qustah-vN-sK.png  the same pages with smooth (anti-aliased) edges, for big icons such as the dock's
     src/icons_qustah.lua              where each icon is (Names, Sizes = { [size] = { page, y, columns } })
 With --review, also contact sheets (every icon at every size, and the candidates for the small sizes) to look at.
 
@@ -225,7 +226,7 @@ def layout(count):
     return lay
 
 
-def write_sheet(names, pixels, version, folder):
+def write_sheet(names, pixels, version, folder, tag=""):
     lay = layout(len(names))
     pages = {}
     for s in SIZES:
@@ -240,17 +241,17 @@ def write_sheet(names, pixels, version, folder):
             pitch = s + 2
             for i, name in enumerate(names):
                 x, y = (i % cols) * pitch + 1, y0 + (i // cols) * pitch + 1
-                img[y:y + s, x:x + s] = pixels[(name, s)] * 255
+                img[y:y + s, x:x + s] = np.round(pixels[(name, s)] * 255).astype(np.uint8)
         rgba = np.zeros((height, PAGE, 4), np.uint8)
         rgba[..., :3] = 255
         rgba[..., 3] = img
-        file = f"qustah-v{version}-{page}.png"
+        file = f"qustah-v{version}-{tag}{page}.png"
         Image.fromarray(rgba, "RGBA").save(os.path.join(folder, file), optimize=True)
         files.append(file)
     return files, lay
 
 
-def write_manifest(names, files, lay, version, path):
+def write_manifest(names, files, smooth_files, lay, version, path):
     lines = [
         "-- The lib's own icon sheet (repo folder qustah/icons, drawn by tools/gen_filled_sheet.py): filled icons",
         "-- (Solar Bold, a few Material Design Icons) at " + ", ".join(map(str, SIZES)) + " px, pixel for pixel with no grey edges.",
@@ -258,6 +259,7 @@ def write_manifest(names, files, lay, version, path):
         "return {",
         f'    Id = "qustah", Version = {version},',
         "    Files = { " + ", ".join(f'"{f}"' for f in files) + " },",
+        "    SmoothFiles = { " + ", ".join(f'"{f}"' for f in smooth_files) + " }, -- (the same cells, smooth edges)",
         '    Names = "' + ",".join(names) + '",',
         "    Sizes = {",
     ]
@@ -376,8 +378,17 @@ def main():
         if old.startswith("qustah-v") and old.endswith(".png"):
             os.remove(os.path.join(out, old))
     files, lay = write_sheet(names, pixels, args.version, out)
-    write_manifest(names, files, lay, args.version, os.path.join(ROOT, "src", "icons_qustah.lua"))
-    print("wrote", ", ".join(files))
+    # the smooth pages: each pixel's alpha is how much of it the icon covers (hand-drawn icons stay as drawn)
+    smooth = {}
+    for n in names:
+        for s in SIZES:
+            if mapping[n] == "drawn" or s in drawn.get(n, {}):
+                smooth[(n, s)] = pixels[(n, s)].astype(np.float32)
+            else:
+                smooth[(n, s)] = cover(place(big[n], s, 1.0, 0, 0), s)
+    smooth_files, _ = write_sheet(names, smooth, args.version, out, "s")
+    write_manifest(names, files, smooth_files, lay, args.version, os.path.join(ROOT, "src", "icons_qustah.lua"))
+    print("wrote", ", ".join(files + smooth_files))
 
 
 if __name__ == "__main__":

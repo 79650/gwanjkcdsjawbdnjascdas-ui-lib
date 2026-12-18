@@ -497,7 +497,7 @@ function Tab.new(window, cfg)
             Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18),
             BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 43, Parent = button,
         })
-        Icons.Apply(icon, cfg.Icon)
+        Icons.Apply(icon, cfg.Icon, true) -- (smooth edges: the dock's icons are big enough for the pixels to show)
         self.iconProperty = "ImageColor3"
     else
         icon = label(button, self.Title:sub(1, 1):upper(), 13, {

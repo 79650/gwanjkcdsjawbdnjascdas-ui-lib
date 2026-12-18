@@ -11748,7 +11748,10 @@ function Icons.UseSheet(manifest, source)
     for name in string.gmatch(manifest.Names or "", "[^,]+") do i = i + 1 sheet.index[name] = i end
     customSheets[#customSheets + 1] = sheet
     if Icons.Sharp == false then return end
-    loadFiles(tostring(manifest.Id) .. "-v" .. tostring(manifest.Version) .. "-", source, manifest.Files or {}, function(ids)
+    -- (SmoothFiles: the same cells with smooth edges, for images marked Smooth: the dock's icons)
+    local files = table.clone(manifest.Files or {})
+    for _, file in ipairs(manifest.SmoothFiles or {}) do files[#files + 1] = file end
+    loadFiles(tostring(manifest.Id) .. "-v" .. tostring(manifest.Version) .. "-", source, files, function(ids)
         sheet.ids = ids
         sheet.ready = true
         redrawSharp()
@@ -11759,8 +11762,9 @@ end
 -- with Lib.Loader.Wait before its window opens.
 function Icons.Preload() startOwnSheet() end
 
--- the exact cell for an icon `pixels` tall, from a script sheet: image, offset, size
-local function sheetRect(name, pixels)
+-- the exact cell for an icon `pixels` tall, from a script sheet: image, offset, size (smooth: from its smooth pages,
+-- when it has them)
+local function sheetRect(name, pixels, smooth)
     local size = math.floor(pixels + 0.5)
     for _, sheet in ipairs(customSheets) do
         local index = sheet.ready and sheet.index[name]
@@ -11768,7 +11772,8 @@ local function sheetRect(name, pixels)
         if place then
             local page, y0, cols = place[1], place[2], place[3]
             local pitch = size + 2
-            local image = sheet.ids[sheet.manifest.Files[page]]
+            local smoothFiles = smooth and sheet.manifest.SmoothFiles
+            local image = sheet.ids[(smoothFiles and smoothFiles[page]) or sheet.manifest.Files[page]]
             if image then
                 return image, Vector2.new(((index - 1) % cols) * pitch + 1, y0 + math.floor((index - 1) / cols) * pitch + 1), Vector2.new(size, size)
             end
@@ -11894,18 +11899,24 @@ applySharp = function(image, name)
     pcall(snapToPixels, image, name)
     pcall(snapPosition, image)
     local pixels = pixelsOf(image)
-    local picture, offset, size = sheetRect(name, pixels)
-    -- a sheet cell is drawn 1:1, so nearest-pixel sampling keeps it sharp even half a pixel off; an asset id image
-    -- is scaled and keeps the smooth filter
-    pcall(function() image.ResampleMode = picture and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default end)
+    -- Smooth (an image with the QSmooth attribute, set by Icons.Apply's smooth): the smooth cell, drawn with the
+    -- smooth filter so it stays soft when the UI scale enlarges it; otherwise the pixel cell, nearest-pixel sampled
+    -- so it stays sharp even half a pixel off (an asset id image is scaled and keeps the smooth filter)
+    local smooth = image:GetAttribute("QSmooth") == true
+    local picture, offset, size = sheetRect(name, pixels, smooth)
+    pcall(function()
+        image.ResampleMode = (picture and not smooth) and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
+    end)
     if not picture then return false end
     image.Image, image.ImageRectOffset, image.ImageRectSize = picture, offset, size
     return true
 end
 
--- Puts the icon on an ImageLabel / ImageButton (two-tone icons get their extra parts as children).
-function Icons.Apply(image, name)
+-- Puts the icon on an ImageLabel / ImageButton (two-tone icons get their extra parts as children). smooth: the sheet's
+-- smooth-edged cell (big icons, as in the dock, where the pixel cells look jagged once the UI is scaled up).
+function Icons.Apply(image, name, smooth)
     image:SetAttribute("QIcon", name) -- which icon this is (debugging, previews)
+    if smooth ~= nil then image:SetAttribute("QSmooth", smooth == true) end
     local ticket = (applied[image] or 0) + 1
     applied[image] = ticket
     if partColour[image] then partColour[image]:Disconnect() partColour[image] = nil end
@@ -12342,8 +12353,9 @@ __modules["icons_qustah"] = function()
 -- (Solar Bold, a few Material Design Icons) at 14, 16, 20, 24, 28, 30 px, pixel for pixel with no grey edges.
 -- Downloaded once and used before the lucide sheets (icons.lua); icons are snapped to these sizes.
 return {
-    Id = "qustah", Version = 41,
-    Files = { "qustah-v41-1.png" },
+    Id = "qustah", Version = 42,
+    Files = { "qustah-v42-1.png" },
+    SmoothFiles = { "qustah-v42-s1.png" }, -- (the same cells, smooth edges)
     Names = "account,activity,alien,app-window,arrow-down-to-line,arrow-left-right,arrow-right,axe,backpack,ban,bed,bell,bell-off,bell-ring,blend,book,bookmark,box,box-expand,boxes,brick-wall,bug,calendar,camera,cards-playing,cart,chart-bar,chart-column,check,check-check,chevron-down,chevron-right,chevron-up,circle,circle-alert,circle-check,circle-dashed,circle-dot,circle-stop,circle-x,clipboard-copy,clock,clock-4,code,coins,copy,crosshair,crown,diameter,dices,dna,dock,dot,download,droplet,droplets,dumbbell,earth,ellipsis,eye,eye-off,eye-solid,fan,fast-forward,fist,flame,folder-open,footprints,frog,gamepad-2,gauge,ghost,gift,globe-earth,graduation-cap,hammer-wrench,hand,hand-fist,hash,hat-glasses,heading,heart,heart-pulse,history,home-2,hourglass,house,id-card,image,import,inbox,info,key,key-round,keyboard,layers,layout-dashboard,layout-grid,lightbulb,link,list,list-checks,loader,loader-circle,lock,log-in,log-out,map,map-pin,maximize-2,menu,message-circle,minimize-2,minus,monitor,mouse,mouse-pointer,move,navigation,newspaper,paint-bucket,paintbrush,palette,pen-line,pencil,percent,person-standing,pin,pistol,plus,power,rabbit,radar,rainbow,record,refresh-cw,repeat,robot,rotate-ccw,ruler,sack,save,scan,scan-eye,scan-search,scope,scroll,scroll-text,search,send,server,server-off,settings,settings-2,share-2,shield,shield-alert,shield-check,shield-half,shirt,shuffle,skull,sliders-horizontal,sliders-tune,sliders-vertical,smile,soup,sparkle,sparkles,spline,square,square-check-fill,square-info-fill,square-terminal,star,star-off,sticky-note,store,sun,sun-moon,switch-camera,sword,swords,table,tag,target,target-in-sight,terminal,text-align-start,timer,toggle-right,toolbox,trash-2,trending-down,trending-up,triangle-alert,trophy,tv-classic,type,undo-2,upload,user,user-multiple,user-round,user-round-cog,user-rounded,users,venetian-mask,video,volume,volume-2,waypoints,wifi,wind,wrench,x,yin-yang,zap",
     Sizes = {
         [14] = { 1, 0, 64 },
@@ -15656,7 +15668,7 @@ function Tab.new(window, cfg)
             Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 18),
             BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, ZIndex = 43, Parent = button,
         })
-        Icons.Apply(icon, cfg.Icon)
+        Icons.Apply(icon, cfg.Icon, true) -- (smooth edges: the dock's icons are big enough for the pixels to show)
         self.iconProperty = "ImageColor3"
     else
         icon = label(button, self.Title:sub(1, 1):upper(), 13, {

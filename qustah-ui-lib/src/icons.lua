@@ -198,7 +198,10 @@ function Icons.UseSheet(manifest, source)
     for name in string.gmatch(manifest.Names or "", "[^,]+") do i = i + 1 sheet.index[name] = i end
     customSheets[#customSheets + 1] = sheet
     if Icons.Sharp == false then return end
-    loadFiles(tostring(manifest.Id) .. "-v" .. tostring(manifest.Version) .. "-", source, manifest.Files or {}, function(ids)
+    -- (SmoothFiles: the same cells with smooth edges, for images marked Smooth: the dock's icons)
+    local files = table.clone(manifest.Files or {})
+    for _, file in ipairs(manifest.SmoothFiles or {}) do files[#files + 1] = file end
+    loadFiles(tostring(manifest.Id) .. "-v" .. tostring(manifest.Version) .. "-", source, files, function(ids)
         sheet.ids = ids
         sheet.ready = true
         redrawSharp()
@@ -209,8 +212,9 @@ end
 -- with Lib.Loader.Wait before its window opens.
 function Icons.Preload() startOwnSheet() end
 
--- the exact cell for an icon `pixels` tall, from a script sheet: image, offset, size
-local function sheetRect(name, pixels)
+-- the exact cell for an icon `pixels` tall, from a script sheet: image, offset, size (smooth: from its smooth pages,
+-- when it has them)
+local function sheetRect(name, pixels, smooth)
     local size = math.floor(pixels + 0.5)
     for _, sheet in ipairs(customSheets) do
         local index = sheet.ready and sheet.index[name]
@@ -218,7 +222,8 @@ local function sheetRect(name, pixels)
         if place then
             local page, y0, cols = place[1], place[2], place[3]
             local pitch = size + 2
-            local image = sheet.ids[sheet.manifest.Files[page]]
+            local smoothFiles = smooth and sheet.manifest.SmoothFiles
+            local image = sheet.ids[(smoothFiles and smoothFiles[page]) or sheet.manifest.Files[page]]
             if image then
                 return image, Vector2.new(((index - 1) % cols) * pitch + 1, y0 + math.floor((index - 1) / cols) * pitch + 1), Vector2.new(size, size)
             end
@@ -344,18 +349,24 @@ applySharp = function(image, name)
     pcall(snapToPixels, image, name)
     pcall(snapPosition, image)
     local pixels = pixelsOf(image)
-    local picture, offset, size = sheetRect(name, pixels)
-    -- a sheet cell is drawn 1:1, so nearest-pixel sampling keeps it sharp even half a pixel off; an asset id image
-    -- is scaled and keeps the smooth filter
-    pcall(function() image.ResampleMode = picture and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default end)
+    -- Smooth (an image with the QSmooth attribute, set by Icons.Apply's smooth): the smooth cell, drawn with the
+    -- smooth filter so it stays soft when the UI scale enlarges it; otherwise the pixel cell, nearest-pixel sampled
+    -- so it stays sharp even half a pixel off (an asset id image is scaled and keeps the smooth filter)
+    local smooth = image:GetAttribute("QSmooth") == true
+    local picture, offset, size = sheetRect(name, pixels, smooth)
+    pcall(function()
+        image.ResampleMode = (picture and not smooth) and Enum.ResamplerMode.Pixelated or Enum.ResamplerMode.Default
+    end)
     if not picture then return false end
     image.Image, image.ImageRectOffset, image.ImageRectSize = picture, offset, size
     return true
 end
 
--- Puts the icon on an ImageLabel / ImageButton (two-tone icons get their extra parts as children).
-function Icons.Apply(image, name)
+-- Puts the icon on an ImageLabel / ImageButton (two-tone icons get their extra parts as children). smooth: the sheet's
+-- smooth-edged cell (big icons, as in the dock, where the pixel cells look jagged once the UI is scaled up).
+function Icons.Apply(image, name, smooth)
     image:SetAttribute("QIcon", name) -- which icon this is (debugging, previews)
+    if smooth ~= nil then image:SetAttribute("QSmooth", smooth == true) end
     local ticket = (applied[image] or 0) + 1
     applied[image] = ticket
     if partColour[image] then partColour[image]:Disconnect() partColour[image] = nil end
