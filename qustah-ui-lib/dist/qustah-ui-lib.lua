@@ -9376,6 +9376,7 @@ local create, corner, stroke, label = Util.create, Util.corner, Util.stroke, Uti
 
 local ROW = 24
 local actionGap = 4
+local actionEdge = 12 -- room right of the last button (clear of the scrollbar)
 
 return function(card, cfg)
     -- columns: widths default to an equal share of what the sized ones leave
@@ -9395,7 +9396,7 @@ return function(card, cfg)
         actionWidths[index] = Util.textWidth(tostring(action.Title or ""), 9, Enum.Font.GothamMedium) + 16
         reserve = reserve + actionWidths[index] + actionGap
     end
-    if reserve > 0 then reserve = reserve + 4 end
+    if reserve > 0 then reserve = reserve + actionEdge end
     local height = tonumber(cfg.Height) or 160
     local top = (cfg.Title and 22 or 0) + (cfg.Search and 30 or 0)
     local holder = create("Frame", { Name = tostring(cfg.Title or "Table"), BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, top + height), LayoutOrder = card:_order(), Parent = card.body })
@@ -9565,7 +9566,7 @@ return function(card, cfg)
                     badge.MouseEnter:Connect(function() if window and window._tip then window:_tip(tostring(info)) end end)
                     badge.MouseLeave:Connect(function() if window and window._hideTip then window:_hideTip() end end)
                 end
-                local right = 4
+                local right = actionEdge
                 for index = #actions, 1, -1 do
                     local action = actions[index]
                     local rowData, rowIndex = item.row, item.index
