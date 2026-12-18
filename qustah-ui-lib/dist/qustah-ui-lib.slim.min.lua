@@ -7457,6 +7457,7 @@ local Base=require("elements/base")
 local Icons=require("icons")
 local create,corner,stroke,label=Util.create,Util.corner,Util.stroke,Util.label
 local ROW=24
+local actionGap=4
 return function(card,cfg)
 local columns,fixed,open={},0,0
 for index,spec in ipairs(cfg.Columns or{"Value"})do
@@ -7468,6 +7469,12 @@ end
 for _,column in ipairs(columns)do
 if not column.width then column.width=open>0 and math.max(0.05,(1-fixed)/open)or 0.1 end
 end
+local actions,actionWidths,reserve=cfg.Actions or{},{},0
+for index,action in ipairs(actions)do
+actionWidths[index]=Util.textWidth(tostring(action.Title or""),9,Enum.Font.GothamMedium)+16
+reserve=reserve+actionWidths[index]+actionGap
+end
+if reserve>0 then reserve=reserve+4 end
 local height=tonumber(cfg.Height)or 160
 local top=(cfg.Title and 22 or 0)+(cfg.Search and 30 or 0)
 local holder=create("Frame",{Name=tostring(cfg.Title or"Table"),BackgroundTransparency=1,Size=UDim2.new(1,0,0,top+height),LayoutOrder=card:_order(),Parent=card.body})
@@ -7501,6 +7508,7 @@ local head=create("Frame",{Name="Head",Size=UDim2.new(1,0,0,ROW),BorderSizePixel
 Theme.bind(head,"BackgroundColor3","input")
 local headLine=create("Frame",{Position=UDim2.new(0,0,1,-1),Size=UDim2.new(1,0,0,1),BorderSizePixel=0,Parent=head})
 Theme.bind(headLine,"BackgroundColor3","line")
+local headCells=create("Frame",{Name="Columns",BackgroundTransparency=1,Size=UDim2.new(1,-reserve,1,0),Parent=head})
 local body=create("ScrollingFrame",{
 Name="Rows",BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(0,ROW),Size=UDim2.new(1,0,1,-ROW),
 CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollBarThickness=3,ScrollingDirection=Enum.ScrollingDirection.Y,Parent=box,
@@ -7531,7 +7539,7 @@ end
 local sortable=cfg.Sortable~=false
 for index,column in ipairs(columns)do
 local x=starts()[index]
-local button=create("TextButton",{Name=column.title,Text="",AutoButtonColor=false,BackgroundTransparency=1,Position=UDim2.fromScale(x,0),Size=UDim2.new(column.width,0,1,0),Parent=head})
+local button=create("TextButton",{Name=column.title,Text="",AutoButtonColor=false,BackgroundTransparency=1,Position=UDim2.fromScale(x,0),Size=UDim2.new(column.width,0,1,0),Parent=headCells})
 local text=label(button,column.title,9,{Name="Text",Position=UDim2.fromOffset(8,0),Size=UDim2.new(1,-16,1,0),TextXAlignment=column.align,Font=Enum.Font.GothamMedium})
 Theme.bind(text,"TextColor3","muted")
 local nameWidth=Util.textWidth(column.title,9,Enum.Font.GothamMedium)
@@ -7592,15 +7600,16 @@ local line=create("TextButton",{Name="Row"..item.index,Text="",AutoButtonColor=f
 Theme.bind(line,"BackgroundColor3","card")
 local stripe=shown%2==0 and 0.4 or 1
 line.BackgroundTransparency=stripe
+local area=reserve>0 and create("Frame",{Name="Cells",BackgroundTransparency=1,Size=UDim2.new(1,-reserve,1,0),Parent=line})or line
 local dotRole=item.row.Dot
 if dotRole then
-local dot=create("Frame",{Name="Dot",BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,9,0.5,0),Size=UDim2.fromOffset(6,6),Parent=line})
+local dot=create("Frame",{Name="Dot",BorderSizePixel=0,AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,9,0.5,0),Size=UDim2.fromOffset(6,6),Parent=area})
 corner(dot,6)
 Theme.bind(dot,"BackgroundColor3",dotRole)
 end
 local firstCell
 for index=1,#columns do
-local object=cell(line,index,item.row[index],x[index],index==1,(index==1 and dotRole)and 12 or 0)
+local object=cell(area,index,item.row[index],x[index],index==1,(index==1 and dotRole)and 12 or 0)
 local role=index==1 and cfg.RowColor and cfg.RowColor(item.row,item.index)or nil
 Theme.bind(object,"TextColor3",role or(index==1 and"heading"or"text"))
 if index==1 then firstCell=object end
@@ -7608,7 +7617,7 @@ end
 local info=item.row.Info
 if info~=nil and info~=""then
 local badge=create("TextButton",{Name="Info",AutoButtonColor=false,Text="?",TextSize=9,Font=Enum.Font.GothamBold,BorderSizePixel=0,
-BackgroundTransparency=0.75,AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(12,12),ZIndex=2,Parent=line})
+BackgroundTransparency=0.75,AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(12,12),ZIndex=2,Parent=area})
 local indent=dotRole and 12 or 0
 firstCell.Size=UDim2.new(columns[1].width,-16-indent-17,1,0)
 Util.hugText(firstCell,10,Enum.Font.GothamMedium,function(width)
@@ -7622,6 +7631,26 @@ corner(badge,6)
 local window=card.window
 badge.MouseEnter:Connect(function()if window and window._tip then window:_tip(tostring(info))end end)
 badge.MouseLeave:Connect(function()if window and window._hideTip then window:_hideTip()end end)
+end
+local right=4
+for index=#actions,1,-1 do
+local action=actions[index]
+local rowData,rowIndex=item.row,item.index
+if not action.Show or action.Show(rowData)then
+local go=create("TextButton",{
+Name=tostring(action.Title),AutoButtonColor=false,AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-right,0.5,0),
+Size=UDim2.fromOffset(actionWidths[index],18),BorderSizePixel=0,Text=tostring(action.Title),TextSize=9,
+Font=Enum.Font.GothamMedium,ZIndex=2,Parent=line,
+})
+Theme.bind(go,"BackgroundColor3","input")
+Theme.bind(go,"TextColor3","text")
+corner(go,5)
+Theme.bind(stroke(go,nil,0.2),"Color","buttonEdge")
+go.MouseEnter:Connect(function()Theme.tweenTo(go,"TextColor3","heading",0.1)end)
+go.MouseLeave:Connect(function()Theme.tweenTo(go,"TextColor3","text",0.1)end)
+go.Activated:Connect(function()element:_call(action.Callback,rowData,rowIndex)end)
+end
+right=right+actionWidths[index]+actionGap
 end
 line.MouseEnter:Connect(function()Theme.tweenTo(line,"BackgroundColor3","hover",0.08)line.BackgroundTransparency=0 end)
 line.MouseLeave:Connect(function()Theme.tweenTo(line,"BackgroundColor3","card",0.08)line.BackgroundTransparency=stripe end)
