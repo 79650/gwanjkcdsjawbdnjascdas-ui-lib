@@ -7334,7 +7334,9 @@ return function(card, cfg)
         Theme.bind(title, "TextColor3", "text")
         top = 22
     end
-    local count = label(holder, "", 9, { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(90, 20), TextXAlignment = Enum.TextXAlignment.Right })
+    -- without a title the count sits inside the search box (above it, at the right)
+    local count = label(holder, "", 9, { Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, cfg.Title and 0 or -9, 0, 0),
+        Size = UDim2.fromOffset(90, cfg.Title and 20 or 26), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 2 })
     Theme.bind(count, "TextColor3", "muted")
     local search = create("TextBox", {
         Name = "Search", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 0, 26), BorderSizePixel = 0, Text = "",
@@ -7346,7 +7348,7 @@ return function(card, cfg)
     Theme.bind(search, "PlaceholderColor3", "muted")
     corner(search, 6)
     Theme.bind(stroke(search), "Color", "buttonEdge")
-    Util.padding(search, 9, 9, 0, 0)
+    Util.padding(search, 9, cfg.Title and 9 or 90, 0, 0)
     local list = create("ScrollingFrame", {
         Name = "List", Position = UDim2.fromOffset(0, top + 32), Size = UDim2.new(1, 0, 0, height), BorderSizePixel = 0,
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 2, ScrollingDirection = Enum.ScrollingDirection.Y,
