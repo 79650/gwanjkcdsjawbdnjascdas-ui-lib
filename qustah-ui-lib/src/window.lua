@@ -232,7 +232,13 @@ function Window:_build()
     -- rounded bottom corners like the window (its clipping is square now), square top edge
     corner(footer, windowRadius, { "BottomLeft", "BottomRight" })
     local footerLine = create("Frame", { Name = "Line", Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, BackgroundTransparency = 0.35, Parent = footer })
-    Theme.bind(footerLine, "BackgroundColor3", "line")
+    Theme.bind(footerLine, "BackgroundColor3", "muted")
+    footerLine.BackgroundTransparency = 0.48
+    do
+        local gradient = Instance.new("UIGradient")
+        gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, 0.75), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(0.82, 0.75), NumberSequenceKeypoint.new(1, 1) })
+        gradient.Parent = footerLine
+    end
     -- status mark: solar "record-bold" (a filled dot) in the status colour; asset id inlined so the solar set is not downloaded
     -- (10 px: centred in the 30 px footer it lands on a whole pixel)
     local dot = create("ImageLabel", {
@@ -773,12 +779,10 @@ function Window:_sidePage(page)
     })
     Theme.bind(button, "BackgroundColor3", "dockSelected")
     corner(button, 7)
-    local ring = stroke(button, nil, 0, 1)
-    Theme.bind(ring, "Color", "line")
     local text = label(button, page.Name, 12, { Name = "Name", Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), ZIndex = 43 })
     local arm = create("Frame", { Name = "Arm", BorderSizePixel = 0, Size = UDim2.fromOffset(PAGE_INDENT - PAGE_LINE - 2, 1), ZIndex = 42, Visible = false, Parent = self.sideList })
     Theme.bind(arm, "BackgroundColor3", "line")
-    item.button, item.label, item.ring, item.arm = button, text, ring, arm
+    item.button, item.label, item.arm = button, text, arm
     button.MouseEnter:Connect(function() item.hovered = true self:_paintSidePages(page.tab) end)
     button.MouseLeave:Connect(function() item.hovered = false self:_paintSidePages(page.tab) end)
     button.Activated:Connect(function(input)
@@ -794,9 +798,8 @@ function Window:_paintSidePages(tab)
         local item = page._side
         if item then
             local selected = tab.current == page
-            item.button.BackgroundTransparency = selected and 0 or 1
-            item.ring.Enabled = selected
-            Theme.tweenTo(item.label, "TextColor3", (selected or item.hovered) and "heading" or "muted", 0.12)
+            Util.tween(item.button, 0.12, { BackgroundTransparency = selected and 0 or (item.hovered and 0.65 or 1) })
+            Theme.tweenTo(item.label, "TextColor3", selected and "accent" or (item.hovered and "heading" or "muted"), 0.12)
         end
     end
 end

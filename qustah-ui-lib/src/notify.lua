@@ -203,7 +203,7 @@ function Notify.show(Lib, cfg)
             end)
         end
     end
-    Util.fadeTree(toast, 0.2, 0, true)
+    Util.fadeTree(toast, 0.15, 0, true)
 
     -- Sound = true (a short built-in ping) or an asset id; Volume 0-1
     if cfg.Sound then
@@ -253,7 +253,7 @@ function Notify.show(Lib, cfg)
         title.Text = plain .. '  <font color="#' .. muted .. '">×' .. entry.count .. "</font>"
         local scale = toast:FindFirstChildOfClass("UIScale") or create("UIScale", { Parent = toast })
         scale.Scale = 1.03
-        tween(scale, 0.18, { Scale = 1 })
+        tween(scale, 0.15, { Scale = 1 })
     end
     if not tracked or cfg.Duration then
         timer = Util.Services.RunService.Heartbeat:Connect(function(dt)

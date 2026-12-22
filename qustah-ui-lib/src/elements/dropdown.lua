@@ -226,6 +226,9 @@ return function(card, cfg)
             Theme.tweenTo(text, "TextColor3", on and "accent" or "text", 0.1)
             if icon and not entry.Image then Theme.tweenTo(icon, "ImageColor3", on and "accent" or "muted", 0.1) end
             check.Visible = on
+            local button = check.Parent
+            Theme.tweenTo(button, "BackgroundColor3", on and "accentDeep" or "hover", 0.12)
+            Util.tween(button, 0.12, { BackgroundTransparency = on and 0.12 or 1 })
         end
         local function setChosen(option, on)
             local list = table.clone(element.Value)
@@ -271,15 +274,17 @@ return function(card, cfg)
             corner(check, 3)
             Theme.bind(check, "BackgroundColor3", "accent")
             items[option] = item
+            Theme.bind(item, "BackgroundColor3", chosen(option) and "accentDeep" or "hover")
+            item.BackgroundTransparency = chosen(option) and 0.12 or 1
             item.MouseEnter:Connect(function()
-                if not locked then item.BackgroundTransparency = 0 end
+                if not locked then Util.tween(item, 0.12, { BackgroundTransparency = 0 }) end
                 -- drag-select: moving over items with the button held paints them
                 if dragging ~= nil and not locked and chosen(option) ~= dragging then
                     setChosen(option, dragging)
                     paint(option, entry, text, icon, check)
                 end
             end)
-            item.MouseLeave:Connect(function() item.BackgroundTransparency = 1 end)
+            item.MouseLeave:Connect(function() Util.tween(item, 0.12, { BackgroundTransparency = chosen(option) and 0.12 or 1 }) end)
             if multi then
                 item.InputBegan:Connect(function(input)
                     if locked or not Util.isPress(input) then return end

@@ -175,7 +175,7 @@ return function(card, cfg)
                 shown = shown + 1
                 local line = create("TextButton", { Name = "Row" .. item.index, Text = "", AutoButtonColor = false, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, ROW), LayoutOrder = position, Parent = body })
                 Theme.bind(line, "BackgroundColor3", "card")
-                local stripe = shown % 2 == 0 and 0.4 or 1 -- every other row slightly lighter
+                local stripe = shown % 2 == 0 and 0.68 or 1 -- subtle alternating rows
                 line.BackgroundTransparency = stripe
                 -- the cells (with the dot and the "?") share the row less the action buttons' room
                 local area = reserve > 0 and create("Frame", { Name = "Cells", BackgroundTransparency = 1, Size = UDim2.new(1, -reserve, 1, 0), Parent = line }) or line

@@ -18,7 +18,7 @@ Textures.styles = {
     Zigzag = { { file = "zigzag", tile = 12, height = 8, transparency = 0.95, role = "heading" } },
     Topo = { { file = "topo", tile = 160, transparency = 0.92, role = "heading" } },
     Dunes = { { file = "dunes", tile = 160, transparency = 0.92, role = "heading" } },
-    Marble = { { file = "marble", tile = 160, transparency = 0.92, role = "heading" } },
+    Marble = { { file = "marble", tile = 160, transparency = 0.96, role = "heading" } },
     Ripples = { { file = "ripples", tile = 160, transparency = 0.92, role = "heading" } },
     Seigaiha = { { file = "seigaiha", tile = 46, height = 23, transparency = 0.93, role = "heading" } },
     Petals = { { file = "petals", tile = 160, transparency = 0.92, role = "heading" } },

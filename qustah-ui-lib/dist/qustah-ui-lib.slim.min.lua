@@ -141,9 +141,9 @@ Name=cfg.Title or"Card",Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize
 BorderSizePixel=0,LayoutOrder=order or 0,Parent=column,
 })
 Theme.bind(frame,"BackgroundColor3","card")
-corner(frame,self.compact and 6 or 8)
+corner(frame,self.compact and 7 or 9)
 Theme.bind(stroke(frame),"Color","line")
-if self.compact then Util.padding(frame,10,10,6,6)Util.list(frame,2)else Util.padding(frame,14,14,cfg.Title and 8 or 10,10)Util.list(frame,4)end
+if self.compact then Util.padding(frame,10,10,8,8)Util.list(frame,3)else Util.padding(frame,14,14,10,10)Util.list(frame,4)end
 if cfg.Title then
 local head=create("Frame",{Name="Heading",BackgroundTransparency=1,Size=UDim2.new(1,0,0,self.compact and 24 or 20),LayoutOrder=0,Parent=frame})
 self._head=head
@@ -4378,6 +4378,9 @@ local on=chosen(option)
 Theme.tweenTo(text,"TextColor3",on and"accent"or"text",0.1)
 if icon and not entry.Image then Theme.tweenTo(icon,"ImageColor3",on and"accent"or"muted",0.1)end
 check.Visible=on
+local button=check.Parent
+Theme.tweenTo(button,"BackgroundColor3",on and"accentDeep"or"hover",0.12)
+Util.tween(button,0.12,{BackgroundTransparency=on and 0.12 or 1})
 end
 local function setChosen(option,on)
 local list=table.clone(element.Value)
@@ -4422,14 +4425,16 @@ local check=create("Frame",{Name="Check",AnchorPoint=Vector2.new(1,0.5),Position
 corner(check,3)
 Theme.bind(check,"BackgroundColor3","accent")
 items[option]=item
+Theme.bind(item,"BackgroundColor3",chosen(option)and"accentDeep"or"hover")
+item.BackgroundTransparency=chosen(option)and 0.12 or 1
 item.MouseEnter:Connect(function()
-if not locked then item.BackgroundTransparency=0 end
+if not locked then Util.tween(item,0.12,{BackgroundTransparency=0})end
 if dragging~=nil and not locked and chosen(option)~=dragging then
 setChosen(option,dragging)
 paint(option,entry,text,icon,check)
 end
 end)
-item.MouseLeave:Connect(function()item.BackgroundTransparency=1 end)
+item.MouseLeave:Connect(function()Util.tween(item,0.12,{BackgroundTransparency=chosen(option)and 0.12 or 1})end)
 if multi then
 item.InputBegan:Connect(function(input)
 if locked or not Util.isPress(input)then return end
@@ -7600,7 +7605,7 @@ if matches(item.row)then
 shown=shown+1
 local line=create("TextButton",{Name="Row"..item.index,Text="",AutoButtonColor=false,BorderSizePixel=0,Size=UDim2.new(1,0,0,ROW),LayoutOrder=position,Parent=body})
 Theme.bind(line,"BackgroundColor3","card")
-local stripe=shown%2==0 and 0.4 or 1
+local stripe=shown%2==0 and 0.68 or 1
 line.BackgroundTransparency=stripe
 local area=reserve>0 and create("Frame",{Name="Cells",BackgroundTransparency=1,Size=UDim2.new(1,-reserve,1,0),Parent=line})or line
 local dotRole=item.row.Dot
@@ -10780,7 +10785,7 @@ if spec.Close~=false then dismiss()end
 end)
 end
 end
-Util.fadeTree(toast,0.2,0,true)
+Util.fadeTree(toast,0.15,0,true)
 if cfg.Sound then
 pcall(function()
 local sound=Instance.new("Sound")
@@ -10823,7 +10828,7 @@ title.RichText=true
 title.Text=plain..'  <font color="#'..muted..'">×'..entry.count.."</font>"
 local scale=toast:FindFirstChildOfClass("UIScale")or create("UIScale",{Parent=toast})
 scale.Scale=1.03
-tween(scale,0.18,{Scale=1})
+tween(scale,0.15,{Scale=1})
 end
 if not tracked or cfg.Duration then
 timer=Util.Services.RunService.Heartbeat:Connect(function(dt)
@@ -13005,7 +13010,7 @@ Checker={{file="checker",tile=16,transparency=0.98,role="heading"}},
 Zigzag={{file="zigzag",tile=12,height=8,transparency=0.95,role="heading"}},
 Topo={{file="topo",tile=160,transparency=0.92,role="heading"}},
 Dunes={{file="dunes",tile=160,transparency=0.92,role="heading"}},
-Marble={{file="marble",tile=160,transparency=0.92,role="heading"}},
+Marble={{file="marble",tile=160,transparency=0.96,role="heading"}},
 Ripples={{file="ripples",tile=160,transparency=0.92,role="heading"}},
 Seigaiha={{file="seigaiha",tile=46,height=23,transparency=0.93,role="heading"}},
 Petals={{file="petals",tile=160,transparency=0.92,role="heading"}},
@@ -14835,7 +14840,13 @@ footer:SetAttribute("GlassLayer",true)
 Theme.bind(footer,"BackgroundColor3","footer")
 corner(footer,windowRadius,{"BottomLeft","BottomRight"})
 local footerLine=create("Frame",{Name="Line",Size=UDim2.new(1,0,0,1),BorderSizePixel=0,BackgroundTransparency=0.35,Parent=footer})
-Theme.bind(footerLine,"BackgroundColor3","line")
+Theme.bind(footerLine,"BackgroundColor3","muted")
+footerLine.BackgroundTransparency=0.48
+do
+local gradient=Instance.new("UIGradient")
+gradient.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.18,0.75),NumberSequenceKeypoint.new(0.5,0),NumberSequenceKeypoint.new(0.82,0.75),NumberSequenceKeypoint.new(1,1)})
+gradient.Parent=footerLine
+end
 local dot=create("ImageLabel",{
 Name="StatusDot",Image="rbxassetid://122485335253573",BackgroundTransparency=1,BorderSizePixel=0,
 AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,16,0.5,0),Size=UDim2.fromOffset(10,10),Parent=footer,
@@ -15305,12 +15316,10 @@ ZIndex=42,Visible=false,Parent=self.sideList,
 })
 Theme.bind(button,"BackgroundColor3","dockSelected")
 corner(button,7)
-local ring=stroke(button,nil,0,1)
-Theme.bind(ring,"Color","line")
 local text=label(button,page.Name,12,{Name="Name",Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-14,1,0),ZIndex=43})
 local arm=create("Frame",{Name="Arm",BorderSizePixel=0,Size=UDim2.fromOffset(PAGE_INDENT-PAGE_LINE-2,1),ZIndex=42,Visible=false,Parent=self.sideList})
 Theme.bind(arm,"BackgroundColor3","line")
-item.button,item.label,item.ring,item.arm=button,text,ring,arm
+item.button,item.label,item.arm=button,text,arm
 button.MouseEnter:Connect(function()item.hovered=true self:_paintSidePages(page.tab)end)
 button.MouseLeave:Connect(function()item.hovered=false self:_paintSidePages(page.tab)end)
 button.Activated:Connect(function(input)
@@ -15326,9 +15335,8 @@ for _,page in ipairs(tab.Pages)do
 local item=page._side
 if item then
 local selected=tab.current==page
-item.button.BackgroundTransparency=selected and 0 or 1
-item.ring.Enabled=selected
-Theme.tweenTo(item.label,"TextColor3",(selected or item.hovered)and"heading"or"muted",0.12)
+Util.tween(item.button,0.12,{BackgroundTransparency=selected and 0 or(item.hovered and 0.65 or 1)})
+Theme.tweenTo(item.label,"TextColor3",selected and"accent"or(item.hovered and"heading"or"muted"),0.12)
 end
 end
 end
