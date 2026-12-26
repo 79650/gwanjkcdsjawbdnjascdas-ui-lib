@@ -1,4 +1,4 @@
--- qustah-ui-lib v1.49.0 slim (no DiffList, Gallery, Gauges, Graph, Image, ImagePicker, Radio, Search, SwitchGrid, TextArea, ThemePreview; minified)
+-- qustah-ui-lib v1.50.0 slim (no DiffList, Gallery, Gauges, Graph, Image, ImagePicker, Radio, Search, SwitchGrid, TextArea, ThemePreview; minified)
 local __modules,__loaded={},{}
 local function require(name)
 local loaded=__loaded[name]
@@ -867,13 +867,11 @@ local srvBtns=SrvCard:Row()
 srvBtns:Button({Title="Emptiest",Hold=1,Callback=function()srvSort="Smallest"drawServers()end})
 srvBtns:Button({Title="Lowest ping",Hold=1,Callback=function()srvSort="Ping"drawServers()end})
 srvBtns:Button({Title="Hop",Style="Primary",Hold=1,Cooldown=5,Callback=function()if cfg.OnHop then cfg.OnHop()end end})
-if Util.watchInView then
+do
 local requested=false
 window.maid:give(Util.watchInView(srvBox,function(visible)
 if visible and Running and not requested then requested=true refreshServers()end
 end))
-else
-task.delay(1,function()if Running then refreshServers()end end)
 end
 local function updateCurrentServer()
 local current=cfg.Current()
@@ -1060,6 +1058,8 @@ name=name:sub(1,60):gsub("%s+$","")
 if RESERVED[name:lower()]then name=name.."_"end
 return name
 end
+local function profileName(name)return cleanName(Util.plainLetters(name))end
+Config.ProfileName=profileName
 function Config.new(window,folder)
 local self=setmetatable({window=window,folder=cleanName(folder)~=""and cleanName(folder)or"QustahUI"},Config)
 self.path=self.folder.."/configs"
@@ -1078,33 +1078,47 @@ local flag=key:gsub(" ","_")
 if flag:sub(1,3)=="ui_"then flag="__"..flag end
 return flag
 end
+local function nameInFile(flag)
+local key=Config.fileKey(flag)
+return Config.flagKey(key)==flag and key or tostring(flag)
+end
+function Config:_flagOf(key)
+if self.Defaults[key]~=nil or self.window.flags[key]then return key end
+return Config.flagKey(key)
+end
 local same
 function Config:_toFile(flags)
 local out={}
 for flag,value in pairs(flags or{})do
 local default=self.Defaults[flag]
-if default==nil or not same(value,default)then out[Config.fileKey(flag)]=value end
+if default==nil or not same(value,default)then out[nameInFile(flag)]=value end
 end
 return out
 end
 function Config:_fromFile(flags)
 local out={}
 for flag,value in pairs(self.Defaults)do out[flag]=value end
-for key,value in pairs(flags or{})do out[Config.flagKey(key)]=value end
+for key,value in pairs(flags or{})do out[self:_flagOf(key)]=value end
 return out
 end
 function Config:_elementReady(flag,element)
 local presets=self.window.cfg.Defaults
-local preset=type(presets)=="table"and(presets[flag]~=nil and presets[flag]or presets[Config.fileKey(flag)])or nil
+local preset
+if type(presets)=="table"then
+preset=presets[flag]
+if preset==nil then preset=presets[Config.fileKey(flag)]end
+end
 if self.Defaults[flag]==nil and preset~=nil then pcall(element._load,element,preset)end
 if self.Defaults[flag]==nil then
 local ok,value=pcall(element._save,element)
 if ok and value~=nil then self.Defaults[flag]=value end
 end
 if element._initReset then pcall(element._initReset,element,self.Defaults[flag])end
-local value=self.pending[flag]
+local waiting=self.pending[flag]~=nil and flag or Config.flagKey(flag)
+if waiting~=flag and self.window.flags[waiting]then waiting=flag end
+local value=self.pending[waiting]
 if value~=nil then
-self.pending[flag]=nil
+self.pending[waiting]=nil
 self.applying=(self.applying or 0)+1
 pcall(element._load,element,value)
 self.applying=self.applying-1
@@ -1131,7 +1145,7 @@ if not isfolder(self.path)then makefolder(self.path)end
 return true
 end
 function Config:Save(name)
-name=cleanName(name)
+name=profileName(name)
 if name==""then return false,"Empty config name"end
 if not can("writefile")then return false,"writefile is not available"end
 self:_ensure()
@@ -1143,7 +1157,7 @@ self:_setActive(name,flags)
 return true
 end
 function Config:SaveFlags(name,flags,custom)
-name=cleanName(name)
+name=profileName(name)
 if name==""then return false,"Empty config name"end
 if not can("writefile")then return false,"writefile is not available"end
 self:_ensure()
@@ -1173,7 +1187,7 @@ data.flags=self:_fromFile(data.flags)
 return data
 end
 function Config:Load(name)
-name=cleanName(name)
+name=profileName(name)
 local data,err=self:_readProfile(name)
 if not data then return false,err end
 local failed=self:Apply(data.flags)
@@ -1183,7 +1197,7 @@ if failed>0 then return true,failed.." setting(s) could not be applied"end
 return true
 end
 function Config:Read(name)
-local data,err=self:_readProfile(cleanName(name))
+local data,err=self:_readProfile(profileName(name))
 if not data then return nil,err end
 return data.flags,data.custom
 end
@@ -1229,10 +1243,10 @@ if not body then return nil,"Not a profile code"end
 local json=Util.base64decode(body)
 local ok,data=pcall(function()return HttpService:JSONDecode(json)end)
 if not ok or type(data)~="table"or type(data.f)~="table"then return nil,"The code is damaged or cut off"end
-return cleanName(data.n)~=""and cleanName(data.n)or"Imported",data.f,data.c
+return profileName(data.n)~=""and profileName(data.n)or"Imported",data.f,data.c
 end
 function Config:FreeName(name)
-name=cleanName(name)
+name=profileName(name)
 if name==""or name:lower()=="default"then name="Profile"end
 if not self:Exists(name)then return name end
 local index=2
@@ -1240,7 +1254,7 @@ while self:Exists(name.." "..index)do index=index+1 end
 return name.." "..index
 end
 function Config:Delete(name)
-name=cleanName(name)
+name=profileName(name)
 if self.Active==name then self:_setActive(nil,nil)end
 if not can("delfile","isfile")then return false,"delfile is not available"end
 local file=self.path.."/"..name..".json"
@@ -1270,12 +1284,12 @@ end
 function Config:SetAutoLoad(name)
 if not can("writefile")then return false end
 self:_ensure()
-return Util.writeAtomic(self:_scopeFile("autoload.txt"),cleanName(name))
+return Util.writeAtomic(self:_scopeFile("autoload.txt"),profileName(name))
 end
 function Config:GetAutoLoad()
 if not can("readfile","isfile")or not isfile(self:_scopeFile("autoload.txt"))then return nil end
 local ok,name=pcall(readfile,self:_scopeFile("autoload.txt"))
-name=ok and cleanName(name)or""
+name=ok and profileName(name)or""
 return name~=""and name or nil
 end
 function Config:LoadAutoLoad()
@@ -1299,9 +1313,9 @@ local data={}
 for flag,element in pairs(self:_keyElements())do
 if element.Type=="Keybind"then
 local ok,value=pcall(element._save,element)
-data[self.fileKey(flag)]=ok and value or"None"
+data[nameInFile(flag)]=ok and value or"None"
 else
-data[self.fileKey(flag)]=element.BindKey and element.BindKey.Name or"None"
+data[nameInFile(flag)]=element.BindKey and element.BindKey.Name or"None"
 end
 end
 self:_ensure()
@@ -1323,7 +1337,7 @@ if type(data)~="table"then return false end
 local elements=self:_keyElements()
 self._loadingKeys=true
 for key,value in pairs(data)do
-local element=elements[self.flagKey(key)]
+local element=elements[self:_flagOf(key)]
 if element and type(value)=="string"then
 local key=value~="None"and value or nil
 if element.Type=="Keybind"then
@@ -1388,14 +1402,14 @@ end
 return failed
 end
 function Config:Exists(name)
-name=cleanName(name)
+name=profileName(name)
 if not can("isfile")or name==""then return false end
 local file=self.path.."/"..name..".json"
 for _,tmp in ipairs(Util.tmpFiles(file))do if isfile(tmp)then return true end end
 return isfile(file)
 end
 function Config:Rename(old,new)
-old,new=cleanName(old),cleanName(new)
+old,new=profileName(old),profileName(new)
 if new==""then return false,"Empty name"end
 if self:Exists(new)then return false,"A profile with that name exists"end
 if not can("readfile","writefile","delfile","isfile")then return false,"File functions are not available"end
@@ -1409,7 +1423,7 @@ if self.Active==old then self:_setActive(new,self.ActiveFlags)end
 return true
 end
 function Config:Copy(name,new)
-name,new=cleanName(name),cleanName(new)
+name,new=profileName(name),profileName(new)
 if self:Exists(new)then return false,"A profile with that name exists"end
 if not can("readfile","writefile")then return false,"File functions are not available"end
 local ok,text=pcall(readfile,self.path.."/"..name..".json")
@@ -2298,7 +2312,7 @@ end
 if self._resetButton then self:_updateReset()end
 if silent then return end
 local dragging=...
-if not(kind=="Slider"and dragging==true)then Sounds.Play((kind=="Toggle"or kind=="Checkbox")and"toggle"or"click")end
+if not(kind=="Slider"and dragging==true)and not self.Rainbow then Sounds.Play((kind=="Toggle"or kind=="Checkbox")and"toggle"or"click")end
 self:_call(cfg.Callback,value,...)
 for _,callback in ipairs(self._changed)do self:_call(callback,value,...)end
 end
@@ -2363,6 +2377,8 @@ function element:Flash(kind)Base.flash(row,kind)end
 function element:Lock(reason)
 self.Locked=true
 self._lockReason=reason
+if not self._depLocking then self._ownLock={reason}end
+if self._onLock then self:_onLock(true)end
 if self.SetOpen then pcall(self.SetOpen,self,false)end
 local popup=window._popup
 if popup and popup.owner and(popup.owner==row or popup.owner:IsDescendantOf(row))then window:_closePopup()end
@@ -2404,7 +2420,8 @@ end
 self._lock.Visible=true
 end
 function element:Unlock()
-self.Locked=false
+self.Locked,self._ownLock=false,nil
+if self._onLock then self:_onLock(false)end
 if self._lock then self._lock.Visible=false end
 if desc and self._descText~=nil then
 desc.Text=self._descText
@@ -2510,10 +2527,15 @@ else
 row.Visible=ok
 end
 elseif ok then
-if element._depLocked then element._depLocked=false element:Unlock()end
+if element._depLocked then
+element._depLocked=false
+local own=element._ownLock
+if own then element:Lock(own[1])else element:Unlock()end
+end
 elseif not element.Locked or element._depLocked then
-element._depLocked=true
+element._depLocked,element._depLocking=true,true
 element:Lock(reason())
+element._depLocking=false
 end
 end)
 end
@@ -3097,7 +3119,7 @@ end)
 end
 if cfg.Flag then
 function element:_save()
-return{Value=isToggle and self.Value or nil,Selected=self.Selected,Bind=self.BindKey and Util.keyName(self.BindKey)or nil}
+return{Value=isToggle and self.Value or nil,Selected=self.Selected,Bind=bindable and(self.BindKey and self.BindKey.Name or"None")or nil}
 end
 function element:_load(data)
 if type(data)~="table"then data={Value=data}end
@@ -4436,12 +4458,20 @@ end
 end)
 item.MouseLeave:Connect(function()Util.tween(item,0.12,{BackgroundTransparency=chosen(option)and 0.12 or 1})end)
 if multi then
-item.InputBegan:Connect(function(input)
-if locked or not Util.isPress(input)then return end
+local function flip()
 local target=not chosen(option)
 setChosen(option,target)
 paint(option,entry,text,icon,check)
-if cfg.DragSelect~=false and input.UserInputType==Enum.UserInputType.MouseButton1 then dragging=target end
+return target
+end
+item.InputBegan:Connect(function(input)
+if locked or input.UserInputType~=Enum.UserInputType.MouseButton1 then return end
+local target=flip()
+if cfg.DragSelect~=false then dragging=target end
+end)
+item.Activated:Connect(function(input)
+if locked or(input and input.UserInputType==Enum.UserInputType.MouseButton1)then return end
+flip()
 end)
 else
 item.Activated:Connect(function()
@@ -4540,6 +4570,14 @@ element.Value={}
 element:Set(cfg.Default or{},true)
 else
 element:Set(cfg.Default,true)
+function element:_save()if self.Value==nil then return false end return self.Value end
+function element:_load(value)
+if value==false then
+if self.Value~=nil then self:Set(nil)end
+else
+self:Set(value)
+end
+end
 end
 return Base.finish(element,cfg)
 end
@@ -5004,7 +5042,7 @@ end)
 end
 element:Set(cfg.Default or"",true)
 if cfg.Validate and element.Value~=""then validate(element.Value)end
-if cfg.Locked then box.TextEditable=false end
+function element:_onLock(on)box.TextEditable=not on end
 return Base.finish(element,cfg)
 end
 end
@@ -7585,9 +7623,15 @@ end
 if tostring(x)==tostring(y)then return a.index<b.index end
 local nx,ny=tonumber(x),tonumber(y)
 local less
-if nx and ny then less=nx<ny
+if nx and ny then
+if nx==ny then return a.index<b.index end
+less=nx<ny
 elseif nx or ny then less=nx~=nil
-else less=tostring(x):lower()<tostring(y):lower()end
+else
+local lx,ly=tostring(x):lower(),tostring(y):lower()
+if lx==ly then return a.index<b.index end
+less=lx<ly
+end
 if descending then return not less end
 return less
 end)
@@ -10138,7 +10182,7 @@ require("kick")(Window)
 require("mobile")(Window)
 require("tour")(Window)
 local Lib={
-Version="1.49.0",
+Version="1.50.0",
 Flags={},
 Windows={},
 Theme=Theme,
@@ -10876,7 +10920,7 @@ local holder=Notify.pillHolder(Lib,bottom)
 Lib._pillOrder=(Lib._pillOrder or 0)+1
 local open={}
 for _,child in ipairs(holder:GetChildren())do if child.Name=="Pill"and child:GetAttribute("Closing")~=true then open[#open+1]=child end end
-table.sort(open,function(a,b)return a.LayoutOrder<b.LayoutOrder end)
+table.sort(open,function(a,b)return math.abs(a.LayoutOrder)<math.abs(b.LayoutOrder)end)
 while#open>=3 do
 local old=table.remove(open,1)
 old:SetAttribute("Closing",true)
@@ -10981,6 +11025,7 @@ return false
 end
 local function count(flags)local n=0 for _ in pairs(flags or{})do n=n+1 end return n end
 local function trim(text)return(tostring(text or""):gsub("^%s+",""):gsub("%s+$",""))end
+local function typed(text)return trim(Util.plainLetters(text))end
 local function badName(name)
 if name==""then return"Type a name"end
 if name:lower()=="default"then return"\"Default\" is reserved"end
@@ -11037,7 +11082,7 @@ local function renameProfile(name)
 window:Dialog({
 Title="Rename \""..name.."\"",Icon="pencil",Input={Text=name,Placeholder="New name"},
 Buttons={{Title="Cancel"},{Title="Rename",Style="Primary",Callback=function(text)
-local new=trim(text)
+local new=typed(text)
 if new==name then return end
 local bad=badName(new)
 if bad then return say(bad,true)end
@@ -11062,7 +11107,7 @@ local function duplicateProfile(name,locked)
 window:Dialog({
 Title="Duplicate \""..name.."\"",Icon="copy",Input={Text=store:FreeName(name),Placeholder="Name for the copy"},
 Buttons={{Title="Cancel"},{Title="Duplicate",Style="Primary",Callback=function(text)
-local new=trim(text)
+local new=typed(text)
 local bad=badName(new)
 if bad then return say(bad,true)end
 if store:Exists(new)then return say("A profile with that name exists",true)end
@@ -11412,12 +11457,14 @@ local create_=card:ActionInput({
 Name="CreateProfile",Icon="bookmark",Placeholder="type a name...",Button="Create",
 ButtonIcon="plus",ButtonBox=true,
 Validate=function(name)
+name=typed(name)
 local bad=badName(name)
 if bad then return false,bad end
 if store:Exists(name)then return false,"\""..name.."\" exists - right click it › Overwrite"end
 return true,"Saves "..count(store:Snapshot()).." settings as \""..name.."\""
 end,
 Callback=function(name)
+name=typed(name)
 if saveProfile(name)then say("Created \""..name.."\"")end
 end,
 })
@@ -11706,7 +11753,7 @@ Callback=function()window:Destroy()end,
 local windowCard=menuTabs and menuTabs.Window or interface:Card({Title="Window",Side="Right",Icon="app-window"})
 local windowTabs=not simple and windowCard:Tabs({"Look","Background","Overlays"})or nil
 local look2=windowTabs and windowTabs.Look or windowCard
-look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=25,Default=math.floor(Theme.glass*100+0.5),Suffix="%",
+look2:Slider({Title="Transparency",Flag="__ui_transparency",Min=0,Max=15,Default=math.floor(Theme.glass*100+0.5),Suffix="%",
 Callback=function(value)window:SetBackgroundTransparency(value/100)end})
 if not simple or cfg.Dock==true then look2:Segment({Title="Dock",Items={"Right","Bottom","Sidebar"},Default=window.dockSide=="Side"and"Sidebar"or window.dockSide,
 Flag="__ui_dock",Callback=function(side)window:SetDockSide(side=="Sidebar"and"Side"or side)end})end
@@ -14389,6 +14436,19 @@ Asterisk="*",Plus="+",Colon=":",LessThan="<",GreaterThan=">",Question="?",At="@"
 Underscore="_",LeftCurly="{",Pipe="|",RightCurly="}",Tilde="~",
 DPadUp="D-UP",DPadDown="D-DOWN",DPadLeft="D-LEFT",DPadRight="D-RIGHT",
 }
+local PLAIN={
+["ç"]="c",["ğ"]="g",["ı"]="i",["ö"]="o",["ş"]="s",["ü"]="u",["Ç"]="C",["Ğ"]="G",
+["İ"]="I",["Ö"]="O",["Ş"]="S",["Ü"]="U",["â"]="a",["î"]="i",["û"]="u",["Â"]="A",
+["Î"]="I",["Û"]="U",["á"]="a",["à"]="a",["ä"]="a",["ã"]="a",["å"]="a",["ā"]="a",
+["é"]="e",["è"]="e",["ê"]="e",["ë"]="e",["í"]="i",["ì"]="i",["ï"]="i",["ó"]="o",
+["ò"]="o",["ô"]="o",["õ"]="o",["ú"]="u",["ù"]="u",["ñ"]="n",["ß"]="ss",["Ä"]="A",
+["Á"]="A",["À"]="A",["É"]="E",["È"]="E",["Ó"]="O",["Ú"]="U",["Ñ"]="N",["ą"]="a",
+["ć"]="c",["ę"]="e",["ł"]="l",["ń"]="n",["ś"]="s",["ź"]="z",["ż"]="z",["č"]="c",
+["š"]="s",["ž"]="z",
+}
+function Util.plainLetters(text)
+return(tostring(text or""):gsub("[\194-\244][\128-\191]*",PLAIN))
+end
 function Util.keyName(key)
 if key==nil then return"None"end
 local name=typeof(key)=="EnumItem"and key.Name or tostring(key)
@@ -14406,6 +14466,7 @@ local ok,key=pcall(function()return Enum.KeyCode[name]end)
 if ok and key then return key end
 ok,key=pcall(function()return Enum.UserInputType[name]end)
 if ok and key then return key end
+for full,short in pairs(SHORT_KEYS)do if short==name then return Util.toKey(full)end end
 return nil
 end
 function Util.inputKey(input,allowPrimary)
@@ -14939,7 +15000,7 @@ local start,origin=Util.pointer(input),self.topLeft
 self:_hideTip()
 self:_beginDrag(input,function(point)
 self.topLeft=origin+(point-start)
-self:_layout()
+self:_place()
 end,function()self:_saveMemory()end)
 end
 maid:connect(header.InputBegan,moveWindow)
@@ -15064,10 +15125,7 @@ else
 self.topLeft=Vector2.new((viewport.X-total*s)/2,(viewport.Y-tall*s)/2)
 end
 end
-local x=math.floor(math.clamp(self.topLeft.X,8,math.max(8,viewport.X-total*s-8))+0.5)
-local y=math.floor(math.clamp(self.topLeft.Y,8,math.max(8,viewport.Y-(self.folded and height or tall)*s-8))+0.5)
-self.topLeft=Vector2.new(x,y)
-self.main.Position=UDim2.fromOffset(x,y)
+self:_place()
 local length=self.dockHeight or DOCK_TOP
 if(self.dock:GetAttribute("GlassLayer")==true)~=(side==true)then
 self.dock:SetAttribute("GlassLayer",side==true)
@@ -15078,16 +15136,28 @@ self.dock.Size=UDim2.fromOffset(SIDE_WIDTH,self.height-HEADER-1-FOOTER)
 self.dock.Position=UDim2.fromOffset(0,HEADER+1)
 elseif self.dockSide=="Bottom"then
 self.dock.Size=UDim2.fromOffset(length,DOCK_WIDTH)
-self.dock.Position=UDim2.fromOffset(math.floor(x+(self.width-length)/2*s+0.5),math.floor(y+(self.height+DOCK_GAP)*s+0.5))
 else
 self.dock.Size=UDim2.fromOffset(DOCK_WIDTH,length)
-self.dock.Position=UDim2.fromOffset(math.floor(x+(self.width+DOCK_GAP)*s+0.5),y)
 end
 self.dock.Visible=self.main.Visible and not self.folded and#self.Tabs>0
 self.grip.Visible=not self.folded
 for _,tab in ipairs(self.Tabs)do for _,page in ipairs(tab.Pages)do page:_columns(self.width)end end
 self:_layoutBody()
 self:_updateLocation()
+end
+function Window:_place()
+local viewport,s=Util.viewport(),self.scale.Scale
+local total,tall=self:_extent()
+local x=math.floor(math.clamp(self.topLeft.X,8,math.max(8,viewport.X-total*s-8))+0.5)
+local y=math.floor(math.clamp(self.topLeft.Y,8,math.max(8,viewport.Y-(self.folded and HEADER or tall)*s-8))+0.5)
+self.topLeft=Vector2.new(x,y)
+self.main.Position=UDim2.fromOffset(x,y)
+if self.dockSide=="Bottom"then
+local length=self.dockHeight or DOCK_TOP
+self.dock.Position=UDim2.fromOffset(math.floor(x+(self.width-length)/2*s+0.5),math.floor(y+(self.height+DOCK_GAP)*s+0.5))
+elseif self.dockSide~="Side"then
+self.dock.Position=UDim2.fromOffset(math.floor(x+(self.width+DOCK_GAP)*s+0.5),y)
+end
 end
 function Window:_mainWidth()
 return self.width+(self.dockSide=="Side"and SIDE_WIDTH or 0)

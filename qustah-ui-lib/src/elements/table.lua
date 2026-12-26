@@ -155,9 +155,15 @@ return function(card, cfg)
                 if tostring(x) == tostring(y) then return a.index < b.index end -- stable
                 local nx, ny = tonumber(x), tonumber(y)
                 local less
-                if nx and ny then less = nx < ny
+                if nx and ny then
+                    if nx == ny then return a.index < b.index end -- ("1" and "1.0")
+                    less = nx < ny
                 elseif nx or ny then less = nx ~= nil -- numbers before text
-                else less = tostring(x):lower() < tostring(y):lower() end
+                else
+                    local lx, ly = tostring(x):lower(), tostring(y):lower()
+                    if lx == ly then return a.index < b.index end -- ("Bob" and "bob": the order they came in)
+                    less = lx < ly
+                end
                 if descending then return not less end
                 return less
             end)

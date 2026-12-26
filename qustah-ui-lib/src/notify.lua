@@ -305,7 +305,7 @@ function Notify.pill(Lib, cfg)
     -- three at most: the oldest goes
     local open = {}
     for _, child in ipairs(holder:GetChildren()) do if child.Name == "Pill" and child:GetAttribute("Closing") ~= true then open[#open + 1] = child end end
-    table.sort(open, function(a, b) return a.LayoutOrder < b.LayoutOrder end)
+    table.sort(open, function(a, b) return math.abs(a.LayoutOrder) < math.abs(b.LayoutOrder) end) -- (at the top they count down)
     while #open >= 3 do
         local old = table.remove(open, 1)
         old:SetAttribute("Closing", true)

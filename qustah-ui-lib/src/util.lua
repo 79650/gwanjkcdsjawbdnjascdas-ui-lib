@@ -738,6 +738,21 @@ local SHORT_KEYS = {
     Underscore = "_", LeftCurly = "{", Pipe = "|", RightCurly = "}", Tilde = "~",
     DPadUp = "D-UP", DPadDown = "D-DOWN", DPadLeft = "D-LEFT", DPadRight = "D-RIGHT",
 }
+-- Letters with marks -> plain ones ("güç" -> "guc"), for names that become files. Other text stays as it is.
+local PLAIN = {
+    ["ç"] = "c", ["ğ"] = "g", ["ı"] = "i", ["ö"] = "o", ["ş"] = "s", ["ü"] = "u", ["Ç"] = "C", ["Ğ"] = "G",
+    ["İ"] = "I", ["Ö"] = "O", ["Ş"] = "S", ["Ü"] = "U", ["â"] = "a", ["î"] = "i", ["û"] = "u", ["Â"] = "A",
+    ["Î"] = "I", ["Û"] = "U", ["á"] = "a", ["à"] = "a", ["ä"] = "a", ["ã"] = "a", ["å"] = "a", ["ā"] = "a",
+    ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e", ["í"] = "i", ["ì"] = "i", ["ï"] = "i", ["ó"] = "o",
+    ["ò"] = "o", ["ô"] = "o", ["õ"] = "o", ["ú"] = "u", ["ù"] = "u", ["ñ"] = "n", ["ß"] = "ss", ["Ä"] = "A",
+    ["Á"] = "A", ["À"] = "A", ["É"] = "E", ["È"] = "E", ["Ó"] = "O", ["Ú"] = "U", ["Ñ"] = "N", ["ą"] = "a",
+    ["ć"] = "c", ["ę"] = "e", ["ł"] = "l", ["ń"] = "n", ["ś"] = "s", ["ź"] = "z", ["ż"] = "z", ["č"] = "c",
+    ["š"] = "s", ["ž"] = "z",
+}
+function Util.plainLetters(text)
+    return (tostring(text or ""):gsub("[\194-\244][\128-\191]*", PLAIN))
+end
+
 -- KeyCode / UserInputType / name -> short label ("RSHIFT", "NUM 8", "F"). Gamepad buttons lose "Button" (ButtonX -> X).
 function Util.keyName(key)
     if key == nil then return "None" end
@@ -757,6 +772,8 @@ function Util.toKey(name)
     if ok and key then return key end
     ok, key = pcall(function() return Enum.UserInputType[name] end)
     if ok and key then return key end
+    -- (a short label, as profiles saved before 1.50 hold for buttons: "RCTRL")
+    for full, short in pairs(SHORT_KEYS) do if short == name then return Util.toKey(full) end end
     return nil
 end
 -- The key an input means for binds: the KeyCode for keyboards, the UserInputType for mouse buttons 2/3

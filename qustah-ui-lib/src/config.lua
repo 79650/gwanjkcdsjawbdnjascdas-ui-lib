@@ -30,6 +30,11 @@ local function cleanName(name)
     return name
 end
 
+-- A profile's file name: letters with marks become plain ones first ("güç" -> "guc", not "g"), so two names don't land on
+-- one file. (Folder names and other files keep cleanName: changing those would lose what is already saved there.)
+local function profileName(name) return cleanName(Util.plainLetters(name)) end
+Config.ProfileName = profileName
+
 function Config.new(window, folder)
     local self = setmetatable({ window = window, folder = cleanName(folder) ~= "" and cleanName(folder) or "QustahUI" }, Config)
     self.path = self.folder .. "/configs"
@@ -51,6 +56,17 @@ function Config.flagKey(key)
     if flag:sub(1, 3) == "ui_" then flag = "__" .. flag end
     return flag
 end
+-- The name a flag gets in a file: in words when that reads back as the same flag; a flag the words can't tell
+-- ("ui_x", "Aim Bot") keeps its own name.
+local function nameInFile(flag)
+    local key = Config.fileKey(flag)
+    return Config.flagKey(key) == flag and key or tostring(flag)
+end
+-- ...and back: a name that is a flag as it stands is that flag, anything else is read as words.
+function Config:_flagOf(key)
+    if self.Defaults[key] ~= nil or self.window.flags[key] then return key end
+    return Config.flagKey(key)
+end
 -- A profile file keeps only the settings that differ from the defaults; reading one fills the rest back in from
 -- them, so loading a profile also puts every unlisted setting back to its default.
 local same
@@ -58,14 +74,14 @@ function Config:_toFile(flags)
     local out = {}
     for flag, value in pairs(flags or {}) do
         local default = self.Defaults[flag]
-        if default == nil or not same(value, default) then out[Config.fileKey(flag)] = value end
+        if default == nil or not same(value, default) then out[nameInFile(flag)] = value end
     end
     return out
 end
 function Config:_fromFile(flags)
     local out = {}
     for flag, value in pairs(self.Defaults) do out[flag] = value end
-    for key, value in pairs(flags or {}) do out[Config.flagKey(key)] = value end
+    for key, value in pairs(flags or {}) do out[self:_flagOf(key)] = value end
     return out
 end
 
@@ -75,7 +91,11 @@ function Config:_elementReady(flag, element)
     -- saved profile holds them); they become the defaults that reset and "changes" compare against
     -- (named either way: the flag, or in words as profile files have it - "ui accent")
     local presets = self.window.cfg.Defaults
-    local preset = type(presets) == "table" and (presets[flag] ~= nil and presets[flag] or presets[Config.fileKey(flag)]) or nil
+    local preset -- (a preset of false counts: no "and / or" here)
+    if type(presets) == "table" then
+        preset = presets[flag]
+        if preset == nil then preset = presets[Config.fileKey(flag)] end
+    end
     if self.Defaults[flag] == nil and preset ~= nil then pcall(element._load, element, preset) end
     if self.Defaults[flag] == nil then
         local ok, value = pcall(element._save, element)
@@ -83,9 +103,12 @@ function Config:_elementReady(flag, element)
     end
     -- the reset button compares against this default
     if element._initReset then pcall(element._initReset, element, self.Defaults[flag]) end
-    local value = self.pending[flag]
+    -- (loaded before the element existed, a flag with spaces waits under its words' name)
+    local waiting = self.pending[flag] ~= nil and flag or Config.flagKey(flag)
+    if waiting ~= flag and self.window.flags[waiting] then waiting = flag end
+    local value = self.pending[waiting]
     if value ~= nil then
-        self.pending[flag] = nil
+        self.pending[waiting] = nil
         self.applying = (self.applying or 0) + 1
         pcall(element._load, element, value)
         self.applying = self.applying - 1
@@ -120,7 +143,7 @@ end
 
 -- Returns true, or false and the reason.
 function Config:Save(name)
-    name = cleanName(name)
+    name = profileName(name)
     if name == "" then return false, "Empty config name" end
     if not can("writefile") then return false, "writefile is not available" end
     self:_ensure()
@@ -134,7 +157,7 @@ end
 
 -- Writes a profile from a flag table (Snapshot format) without touching the current values.
 function Config:SaveFlags(name, flags, custom)
-    name = cleanName(name)
+    name = profileName(name)
     if name == "" then return false, "Empty config name" end
     if not can("writefile") then return false, "writefile is not available" end
     self:_ensure()
@@ -168,7 +191,7 @@ function Config:_readProfile(name)
 end
 
 function Config:Load(name)
-    name = cleanName(name)
+    name = profileName(name)
     local data, err = self:_readProfile(name)
     if not data then return false, err end
     local failed = self:Apply(data.flags)
@@ -180,7 +203,7 @@ end
 
 -- Reads a profile's flags without applying them.
 function Config:Read(name)
-    local data, err = self:_readProfile(cleanName(name))
+    local data, err = self:_readProfile(profileName(name))
     if not data then return nil, err end
     return data.flags, data.custom
 end
@@ -233,11 +256,11 @@ function Config:Decode(code)
     local json = Util.base64decode(body)
     local ok, data = pcall(function() return HttpService:JSONDecode(json) end)
     if not ok or type(data) ~= "table" or type(data.f) ~= "table" then return nil, "The code is damaged or cut off" end
-    return cleanName(data.n) ~= "" and cleanName(data.n) or "Imported", data.f, data.c
+    return profileName(data.n) ~= "" and profileName(data.n) or "Imported", data.f, data.c
 end
 -- A free name: "pvp", "pvp 2", "pvp 3"...
 function Config:FreeName(name)
-    name = cleanName(name)
+    name = profileName(name)
     if name == "" or name:lower() == "default" then name = "Profile" end
     if not self:Exists(name) then return name end
     local index = 2
@@ -246,7 +269,7 @@ function Config:FreeName(name)
 end
 
 function Config:Delete(name)
-    name = cleanName(name)
+    name = profileName(name)
     if self.Active == name then self:_setActive(nil, nil) end
     if not can("delfile", "isfile") then return false, "delfile is not available" end
     local file = self.path .. "/" .. name .. ".json"
@@ -279,12 +302,12 @@ end
 function Config:SetAutoLoad(name)
     if not can("writefile") then return false end
     self:_ensure()
-    return Util.writeAtomic(self:_scopeFile("autoload.txt"), cleanName(name))
+    return Util.writeAtomic(self:_scopeFile("autoload.txt"), profileName(name))
 end
 function Config:GetAutoLoad()
     if not can("readfile", "isfile") or not isfile(self:_scopeFile("autoload.txt")) then return nil end
     local ok, name = pcall(readfile, self:_scopeFile("autoload.txt"))
-    name = ok and cleanName(name) or ""
+    name = ok and profileName(name) or ""
     return name ~= "" and name or nil
 end
 -- Call once after the whole UI is built. With no autoload profile the keys of the Default profile come back from
@@ -314,9 +337,9 @@ function Config:SaveKeys()
     for flag, element in pairs(self:_keyElements()) do
         if element.Type == "Keybind" then
             local ok, value = pcall(element._save, element)
-            data[self.fileKey(flag)] = ok and value or "None"
+            data[nameInFile(flag)] = ok and value or "None"
         else
-            data[self.fileKey(flag)] = element.BindKey and element.BindKey.Name or "None"
+            data[nameInFile(flag)] = element.BindKey and element.BindKey.Name or "None"
         end
     end
     self:_ensure()
@@ -339,7 +362,7 @@ function Config:LoadKeys()
     local elements = self:_keyElements()
     self._loadingKeys = true
     for key, value in pairs(data) do
-        local element = elements[self.flagKey(key)]
+        local element = elements[self:_flagOf(key)]
         if element and type(value) == "string" then
             local key = value ~= "None" and value or nil
             if element.Type == "Keybind" then
@@ -412,14 +435,14 @@ function Config:Apply(flags)
     return failed
 end
 function Config:Exists(name)
-    name = cleanName(name)
+    name = profileName(name)
     if not can("isfile") or name == "" then return false end
     local file = self.path .. "/" .. name .. ".json"
     for _, tmp in ipairs(Util.tmpFiles(file)) do if isfile(tmp) then return true end end
     return isfile(file)
 end
 function Config:Rename(old, new)
-    old, new = cleanName(old), cleanName(new)
+    old, new = profileName(old), profileName(new)
     if new == "" then return false, "Empty name" end
     if self:Exists(new) then return false, "A profile with that name exists" end
     if not can("readfile", "writefile", "delfile", "isfile") then return false, "File functions are not available" end
@@ -433,7 +456,7 @@ function Config:Rename(old, new)
     return true
 end
 function Config:Copy(name, new)
-    name, new = cleanName(name), cleanName(new)
+    name, new = profileName(name), profileName(new)
     if self:Exists(new) then return false, "A profile with that name exists" end
     if not can("readfile", "writefile") then return false, "File functions are not available" end
     local ok, text = pcall(readfile, self.path .. "/" .. name .. ".json")

@@ -286,12 +286,22 @@ return function(card, cfg)
             end)
             item.MouseLeave:Connect(function() Util.tween(item, 0.12, { BackgroundTransparency = chosen(option) and 0.12 or 1 }) end)
             if multi then
-                item.InputBegan:Connect(function(input)
-                    if locked or not Util.isPress(input) then return end
+                local function flip()
                     local target = not chosen(option)
                     setChosen(option, target)
                     paint(option, entry, text, icon, check)
-                    if cfg.DragSelect ~= false and input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = target end
+                    return target
+                end
+                -- the mouse ticks on press (and can go on dragging over more rows); a finger or a controller ticks when
+                -- the tap is done, so scrolling the list with a finger ticks nothing
+                item.InputBegan:Connect(function(input)
+                    if locked or input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+                    local target = flip()
+                    if cfg.DragSelect ~= false then dragging = target end
+                end)
+                item.Activated:Connect(function(input)
+                    if locked or (input and input.UserInputType == Enum.UserInputType.MouseButton1) then return end
+                    flip()
                 end)
             else
                 item.Activated:Connect(function()
@@ -399,6 +409,15 @@ return function(card, cfg)
         element:Set(cfg.Default or {}, true)
     else
         element:Set(cfg.Default, true)
+        -- an empty choice is saved too (as false: a file can't hold nil), or loading that profile would leave the old one
+        function element:_save() if self.Value == nil then return false end return self.Value end
+        function element:_load(value)
+            if value == false then
+                if self.Value ~= nil then self:Set(nil) end
+            else
+                self:Set(value)
+            end
+        end
     end
     return Base.finish(element, cfg)
 end

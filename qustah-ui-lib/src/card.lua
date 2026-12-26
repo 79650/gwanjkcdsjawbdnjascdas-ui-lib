@@ -955,13 +955,11 @@ srvBtns:Button({ Title = "Emptiest", Hold = 1, Callback = function() srvSort = "
 srvBtns:Button({ Title = "Lowest ping", Hold = 1, Callback = function() srvSort = "Ping" drawServers() end })
 srvBtns:Button({ Title = "Hop", Style = "Primary", Hold = 1, Cooldown = 5, Callback = function() if cfg.OnHop then cfg.OnHop() end end })
 
-if Util.watchInView then
+do
     local requested = false
     window.maid:give( Util.watchInView(srvBox, function(visible)
         if visible and Running and not requested then requested = true refreshServers() end
     end))
-else
-    task.delay(1, function() if Running then refreshServers() end end)
 end
 
 -- the "you are here" row: player count and your ping

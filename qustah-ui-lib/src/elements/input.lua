@@ -128,6 +128,6 @@ return function(card, cfg)
     end
     element:Set(cfg.Default or "", true)
     if cfg.Validate and element.Value ~= "" then validate(element.Value) end
-    if cfg.Locked then box.TextEditable = false end
+    function element:_onLock(on) box.TextEditable = not on end
     return Base.finish(element, cfg)
 end

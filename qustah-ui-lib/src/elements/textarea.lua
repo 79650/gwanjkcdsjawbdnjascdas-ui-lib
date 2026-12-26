@@ -70,6 +70,6 @@ return function(card, cfg)
         element:Set(box.Text)
     end)
     element:Set(cfg.Default or "", true)
-    if cfg.Locked then box.TextEditable = false end
+    function element:_onLock(on) box.TextEditable = not on end
     return Base.finish(element, cfg)
 end

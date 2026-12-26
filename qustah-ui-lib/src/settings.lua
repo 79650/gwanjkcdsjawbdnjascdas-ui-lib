@@ -204,7 +204,7 @@ return function(window, cfg)
     local windowTabs = not simple and windowCard:Tabs({ "Look", "Background", "Overlays" }) or nil
     local look2 = windowTabs and windowTabs.Look or windowCard
     -- (the default is what the script asked for with CreateWindow({ BackgroundTransparency = ... }))
-    look2:Slider({ Title = "Transparency", Flag = "__ui_transparency", Min = 0, Max = 25, Default = math.floor(Theme.glass * 100 + 0.5), Suffix = "%",
+    look2:Slider({ Title = "Transparency", Flag = "__ui_transparency", Min = 0, Max = 15, Default = math.floor(Theme.glass * 100 + 0.5), Suffix = "%",
         Callback = function(value) window:SetBackgroundTransparency(value / 100) end })
     -- Right / Bottom: the dock outside the window; Sidebar: the tabs with their names inside it (DockSide "Side")
     -- (Simple: no dock choice - the dock stays where the script put it - unless SettingsTab({ Dock = true }))

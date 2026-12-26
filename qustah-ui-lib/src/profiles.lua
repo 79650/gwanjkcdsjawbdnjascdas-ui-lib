@@ -68,6 +68,8 @@ return function(window, page, defaults)
     end
     local function count(flags) local n = 0 for _ in pairs(flags or {}) do n = n + 1 end return n end
     local function trim(text) return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+    -- a typed profile name as it will be saved ("güç" -> "guc")
+    local function typed(text) return trim(Util.plainLetters(text)) end
     local function badName(name)
         if name == "" then return "Type a name" end
         if name:lower() == "default" then return "\"Default\" is reserved" end
@@ -129,7 +131,7 @@ return function(window, page, defaults)
         window:Dialog({
             Title = "Rename \"" .. name .. "\"", Icon = "pencil", Input = { Text = name, Placeholder = "New name" },
             Buttons = { { Title = "Cancel" }, { Title = "Rename", Style = "Primary", Callback = function(text)
-                local new = trim(text)
+                local new = typed(text)
                 if new == name then return end
                 local bad = badName(new)
                 if bad then return say(bad, true) end
@@ -154,7 +156,7 @@ return function(window, page, defaults)
         window:Dialog({
             Title = "Duplicate \"" .. name .. "\"", Icon = "copy", Input = { Text = store:FreeName(name), Placeholder = "Name for the copy" },
             Buttons = { { Title = "Cancel" }, { Title = "Duplicate", Style = "Primary", Callback = function(text)
-                local new = trim(text)
+                local new = typed(text)
                 local bad = badName(new)
                 if bad then return say(bad, true) end
                 if store:Exists(new) then return say("A profile with that name exists", true) end
@@ -546,12 +548,14 @@ return function(window, page, defaults)
         Name = "CreateProfile", Icon = "bookmark", Placeholder = "type a name...", Button = "Create",
         ButtonIcon = "plus", ButtonBox = true,
         Validate = function(name)
+            name = typed(name)
             local bad = badName(name)
             if bad then return false, bad end
             if store:Exists(name) then return false, "\"" .. name .. "\" exists - right click it › Overwrite" end
             return true, "Saves " .. count(store:Snapshot()) .. " settings as \"" .. name .. "\""
         end,
         Callback = function(name)
+            name = typed(name)
             if saveProfile(name) then say("Created \"" .. name .. "\"") end
         end,
     })

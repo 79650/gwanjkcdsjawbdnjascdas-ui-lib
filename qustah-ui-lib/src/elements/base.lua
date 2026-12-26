@@ -273,9 +273,9 @@ function Base.element(card, kind, cfg, row, title, desc)
         end
         if self._resetButton then self:_updateReset() end
         if silent then return end
-        -- UI sound (a dragged slider only clicks when it is let go)
+        -- UI sound (a dragged slider only clicks when it is let go, a colour going round by itself never)
         local dragging = ...
-        if not (kind == "Slider" and dragging == true) then Sounds.Play((kind == "Toggle" or kind == "Checkbox") and "toggle" or "click") end
+        if not (kind == "Slider" and dragging == true) and not self.Rainbow then Sounds.Play((kind == "Toggle" or kind == "Checkbox") and "toggle" or "click") end
         -- errors in user callbacks are reported to the window (footer "Errors: N", Settings › Info)
         self:_call(cfg.Callback, value, ...)
         for _, callback in ipairs(self._changed) do self:_call(callback, value, ...) end
@@ -351,6 +351,9 @@ function Base.element(card, kind, cfg, row, title, desc)
     function element:Lock(reason)
         self.Locked = true
         self._lockReason = reason
+        -- (a lock set by hand outlives the one DependsOn puts on and takes off)
+        if not self._depLocking then self._ownLock = { reason } end
+        if self._onLock then self:_onLock(true) end
         -- an open colour panel / dropdown list of this element closes
         if self.SetOpen then pcall(self.SetOpen, self, false) end
         local popup = window._popup
@@ -395,7 +398,8 @@ function Base.element(card, kind, cfg, row, title, desc)
         self._lock.Visible = true
     end
     function element:Unlock()
-        self.Locked = false
+        self.Locked, self._ownLock = false, nil
+        if self._onLock then self:_onLock(false) end
         if self._lock then self._lock.Visible = false end
         if desc and self._descText ~= nil then
             desc.Text = self._descText
@@ -513,10 +517,15 @@ function Base.element(card, kind, cfg, row, title, desc)
                     row.Visible = ok
                 end
             elseif ok then
-                if element._depLocked then element._depLocked = false element:Unlock() end
+                if element._depLocked then
+                    element._depLocked = false
+                    local own = element._ownLock
+                    if own then element:Lock(own[1]) else element:Unlock() end
+                end
             elseif not element.Locked or element._depLocked then
-                element._depLocked = true
+                element._depLocked, element._depLocking = true, true
                 element:Lock(reason())
+                element._depLocking = false
             end
         end)
     end

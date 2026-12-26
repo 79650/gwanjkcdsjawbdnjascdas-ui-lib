@@ -582,7 +582,7 @@ return function(card, cfg)
     ------------------------------------------------------------ saving (Flag): toggle value, menu choice, key
     if cfg.Flag then
         function element:_save()
-            return { Value = isToggle and self.Value or nil, Selected = self.Selected, Bind = self.BindKey and Util.keyName(self.BindKey) or nil }
+            return { Value = isToggle and self.Value or nil, Selected = self.Selected, Bind = bindable and (self.BindKey and self.BindKey.Name or "None") or nil }
         end
         function element:_load(data)
             if type(data) ~= "table" then data = { Value = data } end

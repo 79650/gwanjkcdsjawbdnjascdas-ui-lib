@@ -347,7 +347,7 @@ function Window:_build()
         self:_hideTip()
         self:_beginDrag(input, function(point)
             self.topLeft = origin + (point - start)
-            self:_layout()
+            self:_place()
         end, function() self:_saveMemory() end)
     end
     maid:connect(header.InputBegan, moveWindow)
@@ -489,11 +489,7 @@ function Window:_layout()
             self.topLeft = Vector2.new((viewport.X - total * s) / 2, (viewport.Y - tall * s) / 2)
         end
     end
-    -- (on whole pixels: a window at y = 96.5 puts every icon and line inside it between two pixels, a little blurred)
-    local x = math.floor(math.clamp(self.topLeft.X, 8, math.max(8, viewport.X - total * s - 8)) + 0.5)
-    local y = math.floor(math.clamp(self.topLeft.Y, 8, math.max(8, viewport.Y - (self.folded and height or tall) * s - 8)) + 0.5)
-    self.topLeft = Vector2.new(x, y)
-    self.main.Position = UDim2.fromOffset(x, y)
+    self:_place()
     local length = self.dockHeight or DOCK_TOP
     -- (a side dock lies on the window's own back: see Theme.glass, GlassLayer)
     if (self.dock:GetAttribute("GlassLayer") == true) ~= (side == true) then
@@ -505,10 +501,8 @@ function Window:_layout()
         self.dock.Position = UDim2.fromOffset(0, HEADER + 1)
     elseif self.dockSide == "Bottom" then
         self.dock.Size = UDim2.fromOffset(length, DOCK_WIDTH)
-        self.dock.Position = UDim2.fromOffset(math.floor(x + (self.width - length) / 2 * s + 0.5), math.floor(y + (self.height + DOCK_GAP) * s + 0.5))
     else
         self.dock.Size = UDim2.fromOffset(DOCK_WIDTH, length)
-        self.dock.Position = UDim2.fromOffset(math.floor(x + (self.width + DOCK_GAP) * s + 0.5), y)
     end
     self.dock.Visible = self.main.Visible and not self.folded and #self.Tabs > 0
     self.grip.Visible = not self.folded
@@ -516,6 +510,24 @@ function Window:_layout()
     -- (the page names, and the room the cards leave for their row: a dock moved off the sidebar brings the row back)
     self:_layoutBody()
     self:_updateLocation()
+end
+
+-- Puts the window (and a dock beside it) at topLeft, kept on the screen. All that a drag needs: sizes, columns and
+-- pages stay as they are.
+function Window:_place()
+    local viewport, s = Util.viewport(), self.scale.Scale
+    local total, tall = self:_extent()
+    -- (on whole pixels: a window at y = 96.5 puts every icon and line inside it between two pixels, a little blurred)
+    local x = math.floor(math.clamp(self.topLeft.X, 8, math.max(8, viewport.X - total * s - 8)) + 0.5)
+    local y = math.floor(math.clamp(self.topLeft.Y, 8, math.max(8, viewport.Y - (self.folded and HEADER or tall) * s - 8)) + 0.5)
+    self.topLeft = Vector2.new(x, y)
+    self.main.Position = UDim2.fromOffset(x, y)
+    if self.dockSide == "Bottom" then
+        local length = self.dockHeight or DOCK_TOP
+        self.dock.Position = UDim2.fromOffset(math.floor(x + (self.width - length) / 2 * s + 0.5), math.floor(y + (self.height + DOCK_GAP) * s + 0.5))
+    elseif self.dockSide ~= "Side" then
+        self.dock.Position = UDim2.fromOffset(math.floor(x + (self.width + DOCK_GAP) * s + 0.5), y)
+    end
 end
 
 -- Width of the window frame: the page area, plus the sidebar when the tabs are in one.
@@ -982,7 +994,8 @@ function Window:_autoFlag(card, title)
     return name
 end
 
--- Window.Flags.Speed = 50 sets the element (UI and callback); Window.Flags.Speed reads the value; pairs() works.
+-- Window.Flags.Speed = 50 sets the element (UI and callback); Window.Flags.Speed reads the value;
+-- for flag, value in Window.Flags do ... end goes over all of them (not pairs(): Luau has no __pairs).
 -- Window:SetFlag(flag, value), :GetFlag(flag), :GetElement(flag)
 function Window:_makeFlags()
     local window = self
